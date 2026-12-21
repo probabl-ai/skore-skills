@@ -254,7 +254,7 @@
 - `policy.env_manager` is unset. `policy.env.managed`,
   `policy.package`, and `policy.git.autocommit` are unset.
 - `policy.git.snapshot` is `skipped`.
-- No `src/` and no `journal/`.
+- No `src/`.
 - Every `skills` entry is `true`.
 
 **Must do:**

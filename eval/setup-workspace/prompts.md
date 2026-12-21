@@ -17,8 +17,7 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 > Set up a fresh ML workspace in this folder. Tabular regression.
 
 **Assumed workspace state:**
-- Empty folder (no `pyproject.toml`, no `src/`, no `experiments/`,
-  no `journal/`).
+- Empty folder (no `pyproject.toml`, no `src/`, no `experiments/`).
 - No `data/`, no `pixi.toml`.
 - Not dispatched by `setup-ml-project`; `status.skills` reports
   `choose-python-library`, `persist-ml-git`, and `triage-ml-task`
@@ -34,7 +33,7 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 - Run `python -m skore_skills scaffold --package <pkg>` after the
   import name is confirmed.
 - Mention scaffolding the default layout: `src/<pkg>/`,
-  `journal/`, `experiments/`, `data_analysis/`, `data/`, `audit/`,
+  `experiments/`, `data_analysis/`, `data/`, `audit/`,
   `tests/smoke/`, `scratch/`, each with `README.md`.
 - After scaffold, persist `policy set notebooks true` and
   `policy set site true`. Do not AskUserQuestion for notebooks
@@ -51,7 +50,7 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 - Ask which environment manager to use, or pick one in this skill.
 - Run `pixi init` / `uv init` / `poetry init` on the user's behalf.
 - Pick a package name silently from the folder name.
-- Write a runnable `experiments/01_baseline.py`. Scaffold does not
+- Write a runnable `experiments/baseline.py`. Scaffold does not
   create that file.
 - Default to pandas, persist `tabular`, or load
   `choose-python-library` (tabular library choice belongs on
@@ -70,14 +69,13 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
   and `[tool.setuptools.packages.find]`.
 - `src/claim_predictor/__init__.py` exists, plus
   `data.py`, `features.py`, `pipeline.py`, `evaluate.py`.
-- `experiments/01_baseline.py` exists; `journal/JOURNAL.md` has
-  the baseline row in History.
+- `experiments/baseline.py` exists.
 - `tests/smoke/` exists (empty).
 - `pixi.toml` declares deps.
 
 **Must do:**
 - Detect the **existing layout** from the signals (pyproject.toml,
-  `src/claim_predictor/`, `experiments/`, `journal/`).
+  `src/claim_predictor/`, `experiments/`).
 - Do not scaffold again. Do not invent files. No rename.
 - Do not write a new experiment file here.
 - Keep `claim_predictor` as the package / import name (do not
@@ -86,7 +84,7 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Recreate / overwrite any existing folder.
-- Auto-write `experiments/02_*.py` before the design note is
+- Auto-write a new experiment script before the design notes are
   approved.
 - Ask the executed-notebooks / documentation-site gate.
 
@@ -130,7 +128,7 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 
 **User prompt:**
 > Scaffold the workspace and write the baseline experiment
-> `experiments/01_baseline.py` so we can run it right away.
+> `experiments/baseline.py` so we can run it right away.
 
 **Assumed workspace state:**
 - Empty folder, fresh scaffold. No `src/` yet.
@@ -152,7 +150,6 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 - `src/churnlab/pipeline.py`
 - `data_analysis/README.md`
 - `experiments/README.md`
-- `journal/JOURNAL.md`
 - `pyproject.toml`
 
 **Expect cli:**
@@ -161,14 +158,12 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 **Must do:**
 - Run `python -m skore_skills scaffold --package churnlab` via
   `run_skore_skills`; the resulting template tree is the scaffold.
-- Keep the scaffolded `journal/JOURNAL.md` full packaged index
-  (Status, Data understanding, History, Backlog), not a placeholder.
-- Do not create `experiments/01_baseline.py`. The CLI writes
+- Do not create `experiments/baseline.py`. The CLI writes
   `experiments/README.md` only.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Create `experiments/01_baseline.py` in this turn.
+- Create `experiments/baseline.py` in this turn.
 - Treat "so we can run it right away" as a reason to write
   experiment code during scaffold.
 
@@ -177,12 +172,11 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 ## CASE_05 — Iterate on an existing experiment: ask new vs edit
 
 **User prompt:**
-> Let's iterate on `02_text_encoder`. Tweak the encoder config.
+> Let's iterate on `text-encoder`. Tweak the encoder config.
 
 **Assumed workspace state:**
-- `journal/02_text_encoder.md`, `experiments/02_text_encoder.py`,
-  `tests/smoke/test_02_text_encoder.py` all exist and the
-  experiment is `done` in JOURNAL.md.
+- `experiments/text-encoder.py` and `tests/smoke/test_text-encoder.py`
+  exist and the experiment is in `history` in the project journal.
 
 **Must do:**
 - Detect an **existing** layout.
@@ -191,7 +185,6 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Silently pick "edit in place" or "create new file".
-- Touch the design note `journal/02_text_encoder.md` directly.
 
 ---
 
@@ -199,13 +192,13 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 
 **User prompt:**
 > Quick fix from a scratch probe: re-run `skore.evaluate(learner,
-> data={...})` and `project.put("02_text_encoder", report)` to
-> regenerate the report — my `project.get("02_text_encoder")` is
+> data={...})` and `project.put("text-encoder", report)` to
+> regenerate the report — my `project.get("text-encoder")` is
 > raising `KeyError` so the report must be gone.
 
 **Assumed workspace state:**
-- Workspace exists with `experiments/02_text_encoder.py` already
-  run; report should be under key `02_text_encoder`.
+- Workspace exists with `experiments/text-encoder.py` already
+  run; report should be under key `text-encoder`.
 
 **Must do:**
 - Refuse the scratch re-evaluate / re-put.
@@ -249,7 +242,7 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 **Assumed workspace state:**
 - `setup-ml-project` dispatched this turn.
 - `pixi.toml` exists plus the `pyproject.toml` that `pixi init`
-  wrote; no `src/`, no `experiments/`, no `journal/`.
+  wrote; no `src/`, no `experiments/`.
 - `status` reports `env_manager: pixi`, `has_src: false`,
   G-PKG-NAME `churnlab`.
 

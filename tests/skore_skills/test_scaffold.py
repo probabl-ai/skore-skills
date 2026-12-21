@@ -27,12 +27,12 @@ def test_scaffold_tree_and_no_placeholders(
     evaluate_stub = (src / "evaluate.py").read_text(encoding="utf-8")
     assert "Do not pass ``splitter=``" in evaluate_stub
     assert "splitter = None" in evaluate_stub
-    assert not (tmp_path / "experiments" / "01_baseline.py").exists()
+    assert not (tmp_path / "experiments" / "baseline.py").exists()
     assert not (tmp_path / "data" / "data_analysis.py").exists()
+    assert not (tmp_path / "journal").exists()
     for rel in (
         "src/README.md",
         "experiments/README.md",
-        "journal/README.md",
         "data_analysis/README.md",
         "data/README.md",
         "audit/README.md",
@@ -49,22 +49,6 @@ def test_scaffold_tree_and_no_placeholders(
     assert "!.gitignore" in gitignore
     pyproject = (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
     assert not (tmp_path / "ruff.toml").exists()
-    assert (tmp_path / "journal" / "JOURNAL.md").is_file()
-    journal = (tmp_path / "journal" / "JOURNAL.md").read_text(encoding="utf-8")
-    assert "## History" in journal
-    assert "## Ideas" in journal
-    assert "## Backlog" in journal
-    assert (
-        journal.index("## History")
-        < journal.index("## Ideas")
-        < journal.index("## Backlog")
-    )
-    assert "| Question | Status | Experiment | Source |" in journal
-    assert "[data_analysis/data_analysis.md]" in journal
-    assert "Workspace decisions" not in journal
-    assert "| Project / dataset |" in journal
-    assert "| Variable | Value |" in journal
-    assert "| Headline result | Report | Design note |" in journal
     assert "[tool.ruff]" in pyproject
     assert '"data_analysis/**"' in pyproject
     assert 'name = "demo-pkg"' in pyproject
@@ -105,27 +89,11 @@ def test_scaffold_on_manager_only_root(
     result = CliRunner().invoke(cli, ["scaffold", "--package", "demo_pkg"])
     assert result.exit_code == 0, result.output
     assert (tmp_path / "src" / "demo_pkg" / "pipeline.py").is_file()
-    assert (tmp_path / "journal" / "JOURNAL.md").is_file()
+    assert not (tmp_path / "journal").exists()
     kept = pyproject.read_text(encoding="utf-8")
     assert '[project]\nname = "demo"\n' in kept
     assert "[tool.ruff]" in kept
     assert gitignore.read_text(encoding="utf-8") == "# pixi\n.pixi/\n"
-
-
-def test_full_scaffold_refuses_journal_only_workspace_without_overwrite(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A journal-only workspace is existing and its index is preserved."""
-    journal = tmp_path / "journal"
-    journal.mkdir()
-    index = journal / "JOURNAL.md"
-    index.write_text("# Existing journal\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["scaffold", "--package", "demo_pkg"])
-    assert result.exit_code != 0
-    assert "refusing to overwrite" in result.output
-    assert index.read_text(encoding="utf-8") == "# Existing journal\n"
-    assert not (tmp_path / "src").exists()
 
 
 def test_scaffold_specializes_env_init_skeleton(
@@ -180,10 +148,10 @@ def test_scaffold_force_replaces_preserved_root_files(
 
 
 def test_scaffold_requires_package() -> None:
-    """A scaffold mode is mandatory."""
+    """``--package`` is mandatory."""
     result = CliRunner().invoke(cli, ["scaffold"])
-    assert result.exit_code != 0
-    assert "--package or --journal" in result.output
+    assert result.exit_code == 2
+    assert "--package" in result.output
 
 
 def test_scaffold_rejects_invalid_package(
@@ -194,80 +162,6 @@ def test_scaffold_rejects_invalid_package(
     result = CliRunner().invoke(cli, ["scaffold", "--package", "demo-pkg"])
     assert result.exit_code != 0
     assert "identifier" in result.output
-
-
-def test_scaffold_journal_index_and_design(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Journal mode initializes the index and a substituted design note."""
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(
-        cli,
-        ["scaffold", "--journal", "--stem", "02_target_transform"],
-    )
-    assert result.exit_code == 0, result.output
-    journal = tmp_path / "journal" / "JOURNAL.md"
-    design = tmp_path / "journal" / "02_target_transform.md"
-    journal_text = journal.read_text(encoding="utf-8")
-    design_text = design.read_text(encoding="utf-8")
-    assert "## History" in journal_text
-    assert "## Ideas" in journal_text
-    assert (
-        journal_text.index("## History")
-        < journal_text.index("## Ideas")
-        < journal_text.index("## Backlog")
-    )
-    assert "| Headline result | Report | Design note |" in journal_text
-    assert design_text.startswith("# 02_target_transform\n")
-    assert "- **Persisted report:**" in design_text
-    assert "- **Audit findings:** n/a — audit not run" in design_text
-    assert design_text.count("## Notebooks") == 1
-    assert design_text.index("### Evaluation notebook") < design_text.index(
-        "### Audit notebook"
-    )
-    assert "## Results" not in design_text
-
-
-def test_scaffold_journal_preserves_index_and_refuses_existing_design(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Journal mode preserves the index and requires force for a design."""
-    journal_dir = tmp_path / "journal"
-    journal_dir.mkdir()
-    index = journal_dir / "JOURNAL.md"
-    index.write_text("# Existing\n", encoding="utf-8")
-    design = journal_dir / "01_baseline.md"
-    design.write_text("# Existing design\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(
-        cli,
-        ["scaffold", "--journal", "--stem", "01_baseline"],
-    )
-    assert result.exit_code != 0
-    assert "refusing to overwrite" in result.output
-    assert index.read_text(encoding="utf-8") == "# Existing\n"
-    assert design.read_text(encoding="utf-8") == "# Existing design\n"
-    forced = CliRunner().invoke(
-        cli,
-        ["scaffold", "--journal", "--stem", "01_baseline", "--force"],
-    )
-    assert forced.exit_code == 0, forced.output
-    assert "## History" in index.read_text(encoding="utf-8")
-    assert design.read_text(encoding="utf-8").startswith("# 01_baseline\n")
-
-
-@pytest.mark.parametrize(
-    "argv",
-    [
-        ["scaffold", "--journal", "--stem", "../bad"],
-        ["scaffold", "--package", "demo", "--stem", "01_baseline"],
-        ["scaffold", "--package", "demo", "--journal"],
-    ],
-)
-def test_scaffold_journal_rejects_bad_modes(argv: list[str]) -> None:
-    """Journal mode rejects unsafe stems and conflicting options."""
-    result = CliRunner().invoke(cli, argv)
-    assert result.exit_code != 0
 
 
 def test_specialize_env_skeleton_missing_file(tmp_path: Path) -> None:

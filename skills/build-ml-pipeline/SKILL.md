@@ -43,7 +43,7 @@ grid plus marker, and features after the marker.
 ## Procedure
 
 1. `python -m skore_skills status`. Pending setup → S0. Then
-   `python -m skore_skills design consent --stem <stem>`. JSON
+   `python -m skore_skills design consent --name <name>`. JSON
    `action` is authoritative. `ask` / `stop` → do not declare
    ("build it" is not approval). `proceed` continues. Then
    `python -m skore_skills frame show` without `--revise`.
@@ -65,26 +65,23 @@ grid plus marker, and features after the marker.
    `env verify`. No inline `python -c`. No warning filters
    unless the user asks.
 5. Unfitted snapshot: `references/snapshot.md`.
-6. When `experiments/NN_*.py` exists for this stem, load
+6. When `experiments/<name>.py` exists for this experiment, load
    `smoke-test-ml-pipeline` only if that skill is installed.
    Missing skill → one line; do not invent the pytest file.
-   Then `python -m skore_skills smoke run --stem <stem>`. JSON
+   Then `python -m skore_skills smoke run --name <name>`. JSON
    `stop` / `red` / `smoke_missing` → fix the graph here. Do
    not loosen the assertion. Do not evaluate. Do not claim
    pytest is green without this command.
 7. On `smoke run` `proceed`, the checkpoint below, then
-   `python -m skore_skills evaluate consent --stem <stem>`.
+   `python -m skore_skills evaluate consent --name <name>`.
    - `ask` — quote JSON `context` (`question`, `experiment`,
-     `smoke`, `persisted_report`) in 2–4 lines: what the answer
-     authorizes, the design question, and that this stem has no
-     persisted report yet. Then **AskUserQuestion**, Evaluate
-     (Recommended) / Modify / Stop, and stop. Do not write
-     `skore.evaluate`. **Modify** → edit, then `smoke run`
-     again. **Stop** → end.
-   - `proceed` — a report already exists. Load
-     `evaluate-ml-pipeline` if installed, or return to
-     `model-ml-pipeline` when that skill called this one.
-   - `stop` — smoke file missing. Do not evaluate.
+     `smoke`, `status`) in 2–4 lines: what the answer authorizes,
+     the experiment question, and that it is ready for evaluation.
+     Then **AskUserQuestion**, Evaluate (Recommended) / Modify /
+     Stop, and stop. Do not write `experiment.run`. **Modify** →
+     edit, then `smoke run` again. **Stop** → end.
+   - `stop` — smoke file missing, notes missing, or experiment
+     already evaluated/frozen. Do not evaluate.
    If the user answers **Evaluate**, load
    `evaluate-ml-pipeline` when installed. `smoke run`
    `proceed` is not that answer.
@@ -98,10 +95,9 @@ Ground them in Method. Do not invent a metric. No locator yet.
 Then links. When `site build` ran this turn, say the website
 has been updated and paste the `file://` line from that output
 verbatim.
-Do not name the design-note markdown or `html/<stem>.html`.
-Otherwise do not claim the website was updated and do not name
-the markdown. Still link
-`[experiments/<stem>.py](experiments/<stem>.py)`.
+Do not name `html/experiments/<name>.html`.
+Otherwise do not claim the website was updated. Still link
+`[experiments/<name>.py](experiments/<name>.py)`.
 
 ## Entry contracts
 

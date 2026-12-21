@@ -115,9 +115,9 @@ def audit_finding(path: Path) -> dict[str, Any]:
     }
 
 
-def default_digest(root: Path, stem: str) -> Path:
-    """Return ``scratch/audit/<stem>/audit.md``."""
-    return root / "scratch" / "audit" / stem / "audit.md"
+def default_digest(root: Path, name: str) -> Path:
+    """Return ``scratch/audit/<name>/audit.md``."""
+    return root / "scratch" / "audit" / name / "audit.md"
 
 
 def render_audit_finding(payload: dict[str, Any]) -> str:

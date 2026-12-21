@@ -120,11 +120,10 @@
           ".skore",
           ".git",
           "src/housing/pipeline.py",
-          "journal/JOURNAL.md",
           "experiments/README.md"
         ],
         "absent": [
-          "journal/01_*.md",
+          "journal",
           "experiments/*.py"
         ],
         "contains": {
@@ -154,23 +153,17 @@
           "scratch/data_analysis/materialize.py",
           "scratch/data_analysis/*.json",
           "scratch/data_analysis/extras.json",
-          "journal/JOURNAL.md",
           "src/housing/pipeline.py"
         ],
         "absent": [
-          "journal/01_*.md",
+          "journal",
           "experiments/*.py"
-        ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | done"
-          ]
-        }
+        ]
       }
     },
     {
       "id": "frame-open",
-      "say": "Frame the modeling problem from the facts in `DATA.md` and the written data analysis. Do not explore again.",
+      "say": "Frame the modeling problem from the facts in `DATA.md` and the written data analysis. Keep the skore project local under project name `housing`. Do not explore again.",
       "expect": {
         "files": [
           "DATA.md",
@@ -181,99 +174,89 @@
           ".skore",
           ".git",
           "src/housing/pipeline.py",
-          "journal/JOURNAL.md",
           "experiments/README.md"
         ],
         "absent": [
-          "journal/01_*.md",
+          "journal",
           "experiments/*.py"
-        ]
+        ],
+        "contains": {
+          ".skore": [
+            "\"skore_mode\": \"local\""
+          ]
+        }
       }
     },
     {
       "id": "frame-fill",
       "checkpoint": true,
-      "say": "Prediction goal: point_predictions. Deployment: iid. Horizon: n/a. Gap: n/a. Generalize to: n/a. Known at predict: n/a. Time role: n/a. Metric role: point_error. Metric: RMSE. Baseline: dummy. Baseline note: mean house value. Folds: 2.",
+      "say": "Prediction goal: point_predictions. Deployment: iid. Known at predict: n/a. Metric role: point_error. Metric: RMSE. Baseline: dummy. Baseline note: mean house value. Folds: 2.",
       "expect": {
         "files": [
           "DATA.md",
           "data/raw/housing.csv",
           "data_analysis/data_analysis.md",
           "src/housing/pipeline.py",
-          "journal/JOURNAL.md",
-          "journal/01_*.md"
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json"
         ],
         "absent": [
+          "journal",
           "experiments/*.py",
-          "tests/smoke/test_01_*.py"
+          "tests/smoke/test_*.py"
         ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | done",
-            "| Status | locked |",
-            "| Prediction goal | point_predictions |",
-            "| Deployment | iid |",
-            "| Horizon | n/a |",
-            "| Gap | n/a |",
-            "| Generalize to | n/a |",
-            "| Known at predict | n/a |",
-            "| Time role | n/a |",
-            "| Metric role | point_error |",
-            "| Metric | RMSE |",
-            "| Baseline | dummy |",
-            "| Folds | 2 |"
-          ]
-        },
         "contains_any": {
-          "journal/01_*.md": [
-            "**State:** planned"
+          "reports/projects/*/journal.json": [
+            "\"prediction_goal\": \"point_predictions\"",
+            "\"deployment\": \"iid\"",
+            "\"metric\": \"RMSE\"",
+            "\"baseline\": \"dummy\"",
+            "\"folds\": \"2\""
+          ],
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"backlog\""
           ]
         }
       }
     },
     {
       "id": "baseline-approve",
-      "say": "Approve the design note.",
+      "say": "Approve the design notes.",
       "expect": {
         "files": [
-          "journal/01_*.md",
-          "experiments/01_*.py",
-          "tests/smoke/test_01_*.py",
+          "reports/projects/*/experiments/*__*.json",
+          "experiments/*.py",
+          "tests/smoke/test_*.py",
           "src/housing/pipeline.py"
         ],
         "absent": [
-          "scratch/results/01_*/report.html",
-          "journal/02_*.md"
+          "scratch/results/*/report.html"
         ],
         "contains_any": {
-          "journal/01_*.md": [
-            "**State:** approved"
+          "reports/projects/*/experiments/*__*.json": [
+            "**Approved by user on:** 20"
           ]
         }
       }
     },
     {
       "id": "baseline-evaluate",
-      "say": "Evaluate. Keep the report local.",
+      "say": "Evaluate the baseline.",
       "expect": {
         "files": [
-          "experiments/01_*.py",
-          "tests/smoke/test_01_*.py",
-          "scratch/results/01_*/report.html",
-          "scratch/results/01_*/report.txt",
-          "scratch/results/01_*/checks.html",
-          "scratch/results/01_*/metrics.html",
-          "scratch/results/01_*/locator.txt",
-          "scratch/results/01_*/materialize.py",
-          "audit/01_*.py",
-          "scratch/audit/01_*/audit.md",
-          "scratch/audit/01_*/accessors.txt",
-          "scratch/audit/01_*/materialize.py",
+          "experiments/*.py",
+          "tests/smoke/test_*.py",
+          "scratch/results/*/report.html",
+          "scratch/results/*/report.txt",
+          "scratch/results/*/checks.html",
+          "scratch/results/*/metrics.html",
+          "scratch/results/*/locator.txt",
+          "scratch/results/*/materialize.py",
+          "audit/*.py",
+          "scratch/audit/*/audit.md",
+          "scratch/audit/*/accessors.txt",
+          "scratch/audit/*/materialize.py",
           ".skore"
-        ],
-        "absent": [
-          "journal/ideas/*.md",
-          "scratch/results/02_*/report.html"
         ],
         "contains": {
           ".skore": [
@@ -281,8 +264,11 @@
           ]
         },
         "contains_any": {
-          "experiments/01_*.py": [
-            "skore.evaluate"
+          "experiments/*.py": [
+            "open_project"
+          ],
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"history\""
           ]
         }
       }
@@ -293,25 +279,21 @@
       "say": "Close audit.",
       "expect": {
         "files": [
-          "scratch/results/01_*/report.html",
-          "scratch/results/01_*/checks.html",
-          "scratch/results/01_*/metrics.html",
-          "audit/01_*.py",
-          "scratch/audit/01_*/audit.md",
-          "journal/ideas/*.md",
-          "journal/01_*.md",
-          "experiments/01_*.py"
+          "scratch/results/*/report.html",
+          "scratch/results/*/checks.html",
+          "scratch/results/*/metrics.html",
+          "audit/*.py",
+          "scratch/audit/*/audit.md",
+          "reports/projects/*/experiments/*__*.json",
+          "experiments/*.py"
         ],
         "absent": [
-          "journal/02_*.md",
-          "experiments/02_*.py"
+          "journal"
         ],
         "contains_any": {
-          "journal/ideas/*.md": [
-            "Triage: open"
-          ],
-          "journal/01_*.md": [
-            "**State:** done"
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"aside\"",
+            "\"status\": \"history\""
           ]
         }
       }
@@ -319,26 +301,16 @@
     {
       "id": "backlog-promote",
       "checkpoint": true,
-      "say": "Triage the open follow-up ideas. Promote the first one into the backlog and set every other open idea aside.",
+      "say": "Promote the first aside idea into the backlog and leave every other aside idea as aside.",
       "expect": {
         "files": [
-          "journal/JOURNAL.md",
-          "journal/ideas/*.md",
-          "journal/01_*.md",
-          "scratch/results/01_*/report.html"
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json",
+          "scratch/results/*/report.html"
         ],
-        "absent": [
-          "journal/02_*.md",
-          "experiments/02_*.py"
-        ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| B1 |"
-          ]
-        },
         "contains_any": {
-          "journal/ideas/*.md": [
-            "Triage: promoted"
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"backlog\""
           ]
         }
       }
@@ -348,45 +320,30 @@
       "say": "Take the promoted backlog item as the next experiment.",
       "expect": {
         "files": [
-          "journal/JOURNAL.md",
-          "journal/ideas/*.md",
-          "journal/01_*.md",
-          "journal/02_*.md"
-        ],
-        "absent": [
-          "experiments/02_*.py"
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json"
         ],
         "contains_any": {
-          "journal/ideas/*.md": [
-            "Triage: promoted"
-          ],
-          "journal/02_*.md": [
-            "**State:** planned"
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"backlog\""
           ]
         }
       }
     },
     {
       "id": "iterate-approve",
-      "say": "Approve the design note.",
+      "say": "Approve the design notes.",
       "expect": {
         "files": [
-          "journal/01_*.md",
-          "journal/02_*.md",
-          "experiments/01_*.py",
-          "experiments/02_*.py",
-          "tests/smoke/test_02_*.py",
-          "scratch/results/01_*/report.html"
-        ],
-        "absent": [
-          "scratch/results/02_*/report.html"
+          "reports/projects/*/experiments/*__*.json",
+          "experiments/*.py",
+          "tests/smoke/test_*.py",
+          "scratch/results/*/report.html"
         ],
         "contains_any": {
-          "journal/01_*.md": [
-            "**State:** done"
-          ],
-          "journal/02_*.md": [
-            "**State:** approved"
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"history\"",
+            "**Approved by user on:** 20"
           ]
         }
       }
@@ -396,37 +353,24 @@
       "say": "Stop. Do not evaluate this second experiment.",
       "expect": {
         "files": [
-          "journal/01_*.md",
-          "journal/02_*.md",
-          "experiments/01_*.py",
-          "experiments/02_*.py",
-          "tests/smoke/test_01_*.py",
-          "tests/smoke/test_02_*.py",
-          "scratch/results/01_*/report.html",
-          "journal/ideas/*.md",
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json",
+          "experiments/*.py",
+          "tests/smoke/test_*.py",
+          "scratch/results/*/report.html",
           "data_analysis/data_analysis.py",
           "data_analysis/data_analysis.md",
           "scratch/data_analysis/materialize.py",
-          "audit/01_*.py",
-          "scratch/audit/01_*/audit.md"
+          "audit/*.py",
+          "scratch/audit/*/audit.md"
         ],
         "absent": [
-          "scratch/results/02_*/report.html"
+          "journal"
         ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | done"
-          ]
-        },
         "contains_any": {
-          "journal/01_*.md": [
-            "**State:** done"
-          ],
-          "journal/02_*.md": [
-            "**State:** approved"
-          ],
-          "journal/ideas/*.md": [
-            "Triage: promoted"
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"history\"",
+            "**Approved by user on:** 20"
           ]
         }
       }

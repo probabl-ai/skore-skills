@@ -1,38 +1,31 @@
-"""Agent-only materialize. Copy to scratch/audit/<stem>/materialize.py.
+"""Agent-only materialize. Copy to scratch/audit/<name>/materialize.py.
 
 Do not commit. This is the only audit run. Do not execute
-``audit/<stem>.py``, do not ``cells run`` it, and do not
+``audit/<name>.py``, do not ``cells run`` it, and do not
 ``notebook convert`` it. Re-open the stored report. Do not call
-``skore.evaluate`` or ``project.put``. Writes ``checks.html``,
-``metrics.html``, ``report.html``, ``locator.txt``,
+``skore.evaluate``, ``experiment.run``, or ``project.put``. Writes
+``checks.html``, ``metrics.html``, ``report.html``, ``locator.txt``,
 ``accessors.txt``, and ``audit.md`` (``repr`` of the checks and
 metrics). Append extra Displays to ``EXTRA``; put a custom query
-or plot in the ``<CALL>`` block. The audit notebook stays a bare
-display and is filled with empty outputs.
+or plot in the ``<CALL>`` block.
 """
 
 import io
 from contextlib import redirect_stdout
 
-import skore
-
 from <pkg> import PROJECT_ROOT
+from skore_skills.project import open_project
 
-STEM = "<NN>_<short_name>"
+NAME = "<name>"
 REPORT_ID = "<id>"
 LOCATOR = "<REPORT_LOCATOR>"
 
-# <SKORE_PROJECT_INIT>
-project = skore.Project(
-    name="<project-name>",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
-)
+project = open_project(PROJECT_ROOT)
 
 report = project.get(REPORT_ID)
-results = PROJECT_ROOT / "scratch" / "results" / STEM
+results = PROJECT_ROOT / "scratch" / "results" / NAME
 results.mkdir(parents=True, exist_ok=True)
-audit_out = PROJECT_ROOT / "scratch" / "audit" / STEM
+audit_out = PROJECT_ROOT / "scratch" / "audit" / NAME
 audit_out.mkdir(parents=True, exist_ok=True)
 
 (results / "report.html").write_text(report._repr_html_(), encoding="utf-8")
@@ -54,7 +47,7 @@ with redirect_stdout(buffer):
 
 # <CALL>
 # ("<namespace>", "<slug>") from this turn's Displays group in accessors.txt.
-# Custom query or plot code copied from audit/<stem>.py goes here.
+# Custom query or plot code copied from audit/<name>.py goes here.
 EXTRA: list[tuple[str, str]] = []
 # </CALL>
 

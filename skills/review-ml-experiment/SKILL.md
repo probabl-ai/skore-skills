@@ -1,82 +1,89 @@
 ---
 name: review-ml-experiment
 description: >
-  Read the stored report, then write one idea file and one Ideas row per
-  candidate. Trigger after a successful evaluate, on "review
-  this stem", or when review consent is audit or proceed. Do not write
-  History, Backlog, or a design note.
+  Coordinate post-run experiment review: run `audit-ml-pipeline` when the
+  digest is missing, then create `aside` design-gap ideas in the skore project
+  journal for methodological gaps named in the experiment's notes that this
+  run did not test. Trigger after a successful evaluate, on "review this
+  experiment", or when review consent is audit or proceed.
 metadata:
+  role: helper
   modelTier: medium
 ---
 
 # Review ML Experiment
 
 Optional loop step after evaluate. Record-outcome stays with the
-caller. This skill writes idea files and their Ideas rows. The
-stem is whichever experiment was reviewed. Check results were
-stored with the report, so the audit reads them.
+caller (`model-ml-pipeline` / `evaluate-ml-pipeline` via
+`manage-ml-backlog`). `audit-ml-pipeline` creates `aside` ideas for
+fired skore checks; this skill adds `aside` ideas for methodological
+gaps named in the experiment's notes and returns the review bundle.
 
 ## Human-facing prose
 
 Details: `setup-workspace` `references/human_facing_prose.md`.
-Idea files describe this report and the follow-up — not skill
-ids, `cells run`, or the wrapper CLI.
+Idea notes describe this report and follow-up — not skill ids,
+`cells run`, or the wrapper CLI.
 
 ## Procedure
 
 1. Run `python -m skore_skills status` and
-   `python -m skore_skills review consent --stem <stem>`. Treat
-   JSON `action` as authoritative.
-   - `stop` — no `scratch/results/<stem>/report.html`. Name that
-     file and stop. Do not audit. Do not record-outcome.
+   `python -m skore_skills review consent --name <name>`. Treat JSON
+   `action` as authoritative.
+   - `stop` — no `scratch/results/<name>/report.html`. Name that file
+     and stop. Do not audit. Do not record-outcome.
    - `audit` — report exists, digest does not. Load
      `audit-ml-pipeline` when installed. That skill runs
-     `materialize.py` once and does not execute the audit file.
+     `materialize.py` once, derives G-AUDIT-FINDING, and creates one
+     `aside` idea per fired issue or tip check (`--source-id <id>
+     --check-code <code>`).
    - `proceed` — digest already on disk. Do not re-run
-     `materialize.py` unless the user asked to re-audit. A
-     re-audit loads `audit-ml-pipeline`; that skill runs
-     `materialize.py` once.
-     Otherwise refresh idea files from the existing digest.
-2. Missing audit skill → one-line skip. Return
-   `n/a — audit not run` and write no idea files. Do not open
-   the Project or call `report.*` here.
-3. Read the design note, the EDA summary, the last History row,
-   and the digest. One candidate per `Issues:` / `Tips:` line.
-   A methodological gap the design note named and this run did
-   not test is another candidate. A user idea or a literature
-   query is not a candidate here: after this skill returns,
-   `shape-user-idea` or `search-ml-literature` writes that file
-   and its Ideas row when the user asks. Load `research-ml-practice` only if
-   `status.skills.research-ml-practice` is true and an audit or
-   design candidate needs sources; otherwise one-line skip. Do
-   not invent papers, metrics, or a winner.
-4. Write one file per candidate at
-   `journal/ideas/<stem>-<slug>.md` with Experiment, Source
-   (`audit:<stem>:checks.<code>` or `design:<stem>`), Triage
-   `open`, Question, Why now, What changes, Open gaps. No
-   acceptance criteria. For a check candidate, read the
-   documentation URL on that line and apply that page's
-   recommendation in What changes. On a refresh, keep an existing file's
-   `Triage` value and the matching Ideas status. A new candidate
-   is `open`.
-5. Upsert one `## Ideas` row per file in `journal/JOURNAL.md`.
-   If that table is missing, insert it between History and
-   Backlog. Columns: Question, Status, Experiment, Source.
-   Question is the file's Question as plain text, not a link.
-   Status is `open`, `discarded`, or `aside`, matching `Triage`.
-   A `promoted` file has no Ideas row. Experiment is this run's
-   stem. Source is copied verbatim. Edit only that table.
-6. Return the digest, JSON `finding` from
-   `python -m skore_skills audit finding --stem <stem>`, the
-   locator from `python -m skore_skills loop locator --stem <stem>`,
-   and the idea paths.
+     `materialize.py` unless the user asked to re-audit (which loads
+     `audit-ml-pipeline`).
+2. Missing audit skill → one-line skip. Return `n/a — audit not run`
+   and create no ideas. Do not open the Project or call `report.*`
+   here.
+3. Read the experiment via
+   `python -m skore_skills experiment show --name <name>`, the EDA
+   summary (`data_analysis/data_analysis.md` when present), and the
+   audit digest (`scratch/audit/<name>/audit.md`).
+   - Check candidates (`Issues:` / `Tips:`) are already raised by
+     `audit-ml-pipeline` with `--check-code`.
+   - Identify any methodological gap that the experiment's notes named
+     (e.g. under Risks or Out of scope) and this run did not test.
+   - A user idea or literature query does not belong here: after this
+     skill returns, `shape-user-idea` or `search-ml-literature`
+     handles those when requested. Load `research-ml-practice` only if
+     `status.skills.research-ml-practice` is true and a candidate
+     needs sources. Do not invent papers, metrics, or a winner.
+4. For each design-gap candidate, create one `aside` idea linked to
+   this experiment's id (no `--check-code`, so its source label is
+   `design:<name>`):
+
+   ```bash
+   python -m skore_skills experiment create \
+     --name <short-slug> \
+     --question "<one-line question>" \
+     --status aside \
+     --source-id <experiment-id> \
+     --notes-file scratch/audit/<name>/<short-slug>.md
+   ```
+
+   If `experiment create` returns `conflict` (duplicate name), pick
+   another readable slug and retry. Do not promote ideas to `backlog`
+   here.
+5. Return the digest, JSON `finding` from
+   `python -m skore_skills audit finding --name <name>`, JSON
+   `locator` from `python -m skore_skills loop locator --name <name>`,
+   and the created idea names (both check ideas and design-gap ideas)
+   to the caller.
 
 ## Stop conditions
 
-- On `proceed`, do not re-run `materialize.py` unless the user
-  asked to re-audit.
-- Do not write History, Backlog, Status, or a design note.
-  The Ideas table is the only `JOURNAL.md` edit.
-- Do not call `skore.evaluate` or `project.put`.
+- On `proceed`, do not re-run `materialize.py` unless the user asked
+  to re-audit.
+- Do not promote ideas to `backlog`, modify `experiment.notes` on the
+  reviewed run, or start another experiment.
+- Do not call `skore.evaluate`, `experiment.run`, or `project.put`.
 - Do not pick a winning idea.
 - Do not invent a missing child's procedure.

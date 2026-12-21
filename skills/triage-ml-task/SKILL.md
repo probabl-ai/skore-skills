@@ -33,7 +33,7 @@ context.
 1. Run `python -m skore_skills status`. Read `skills`, `data_analysis`,
    `loop_stage`, `setup.pending`, and the filesystem snapshot. If `.skore` is
    missing, that is expected. Do not treat a missing file as an
-   empty project when `src/` or `journal/` exist.
+   empty project when `src/` exists.
 2. **Certain request** — load that skill, after the setup gate
    below. Tell the user the work
    you are starting, not the catalog id. Do not list the catalog.
@@ -69,7 +69,7 @@ context.
    | build / model a pipeline | `model-ml-pipeline` |
    | smoke / pytest row-count / why is smoke failing | `smoke-test-ml-pipeline` (debug; does not start evaluate) |
    | backlog / history / record the run / what next | `manage-ml-backlog` |
-   | review this stem / review the last experiment | `review-ml-experiment` |
+   | review this experiment / review the last experiment | `review-ml-experiment` |
    | I want to try X / here is an idea / what if we / a pasted URL or issue | `shape-user-idea` |
    | papers / literature / what do people do for (no design note in progress) | `search-ml-literature` |
    | notebook / ipynb | `export-ml-notebook` |
@@ -146,7 +146,7 @@ context.
 - Do not load every skill.
 - Do not invent workspace facts when status is unavailable.
 - Do not treat a missing `.skore` as an empty project when `src/`
-  or `journal/` exist.
+  exists.
 - Do not invent a missing skill's steps from memory.
 - Do not put `evaluate-ml-pipeline` or `audit-ml-pipeline` on the
   uncertain entry board (certain requests still load them).

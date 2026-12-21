@@ -18,19 +18,19 @@ _PERSISTED = re.compile(
 )
 
 
-def _results_dir(root: Path, stem: str) -> Path:
-    return root / "scratch" / "results" / stem
+def _results_dir(root: Path, name: str) -> Path:
+    return root / "scratch" / "results" / name
 
 
 def _exists(path: Path) -> bool:
     return path.is_file()
 
 
-def loop_artifacts(root: Path, stem: str) -> dict[str, Any]:
-    """Return which close step is due for ``stem``."""
-    cleaned = stem.strip()
+def loop_artifacts(root: Path, name: str) -> dict[str, Any]:
+    """Return which close step is due for experiment ``name``."""
+    cleaned = name.strip()
     if not cleaned:
-        raise ValueError("stem is required")
+        raise ValueError("name is required")
     results = _results_dir(root, cleaned)
     smoke = root / "tests" / "smoke" / f"test_{cleaned}.py"
     experiment = root / "experiments" / f"{cleaned}.py"
@@ -55,15 +55,15 @@ def loop_artifacts(root: Path, stem: str) -> dict[str, Any]:
     else:
         action, reason = "record", "digest_present"
     return {
-        "stem": cleaned,
+        "name": cleaned,
         "action": action,
         "reason": reason,
         "files": files,
     }
 
 
-def _scrape_audit_locator(root: Path, stem: str) -> str | None:
-    path = root / "audit" / f"{stem}.py"
+def _scrape_audit_locator(root: Path, name: str) -> str | None:
+    path = root / "audit" / f"{name}.py"
     if not path.is_file():
         return None
     match = _PERSISTED.search(path.read_text(encoding="utf-8"))
@@ -75,17 +75,17 @@ def _scrape_audit_locator(root: Path, stem: str) -> str | None:
     return text
 
 
-def loop_locator(root: Path, stem: str) -> dict[str, Any]:
+def loop_locator(root: Path, name: str) -> dict[str, Any]:
     """Return the persisted-report locator without opening the Project."""
-    cleaned = stem.strip()
+    cleaned = name.strip()
     if not cleaned:
-        raise ValueError("stem is required")
+        raise ValueError("name is required")
     path = _results_dir(root, cleaned) / "locator.txt"
     if path.is_file():
         text = path.read_text(encoding="utf-8").strip()
         if text:
             return {
-                "stem": cleaned,
+                "name": cleaned,
                 "action": "proceed",
                 "reason": "file",
                 "locator": text,
@@ -93,13 +93,13 @@ def loop_locator(root: Path, stem: str) -> dict[str, Any]:
     scraped = _scrape_audit_locator(root, cleaned)
     if scraped is not None:
         return {
-            "stem": cleaned,
+            "name": cleaned,
             "action": "proceed",
             "reason": "audit",
             "locator": scraped,
         }
     return {
-        "stem": cleaned,
+        "name": cleaned,
         "action": "proceed",
         "reason": "missing",
         "locator": MISSING_LOCATOR,
@@ -119,14 +119,14 @@ def _notebook_is_current(src: Path, notebook: Path) -> bool:
     return notebook.stat().st_mtime_ns >= src.stat().st_mtime_ns
 
 
-def _missing_notebook_sources(root: Path, stem: str, *, html: bool) -> list[str]:
+def _missing_notebook_sources(root: Path, name: str, *, html: bool) -> list[str]:
     sources: list[str] = []
     for folder in ("experiments", "audit"):
-        src = root / folder / f"{stem}.py"
+        src = root / folder / f"{name}.py"
         if not src.is_file():
             continue
         ipynb = src.with_suffix(".ipynb")
-        nb_html = src.with_name(f"{stem}.nb.html")
+        nb_html = src.with_name(f"{name}.nb.html")
         notebook_current = _notebook_is_current(src, ipynb)
         html_current = (
             nb_html.is_file()
@@ -134,25 +134,25 @@ def _missing_notebook_sources(root: Path, stem: str, *, html: bool) -> list[str]
             and nb_html.stat().st_mtime_ns >= ipynb.stat().st_mtime_ns
         )
         if not notebook_current or (html and not html_current):
-            sources.append(f"{folder}/{stem}.py")
+            sources.append(f"{folder}/{name}.py")
     return sources
 
 
-def loop_notebooks(root: Path, stem: str) -> dict[str, Any]:
-    """Return whether ``stem`` still needs ``notebook convert``.
+def loop_notebooks(root: Path, name: str) -> dict[str, Any]:
+    """Return whether ``name`` still needs ``notebook convert``.
 
     ``policy.notebooks`` must be true and a persisted report must exist.
     Unevaluated scripts stay ``.py`` only. ``sources`` lists repo-relative
     percent files whose ``.ipynb`` (and ``.nb.html`` when ``policy.site``
     is true) is missing.
     """
-    cleaned = stem.strip()
+    cleaned = name.strip()
     if not cleaned:
-        raise ValueError("stem is required")
+        raise ValueError("name is required")
     policy = load_policy(root)
     html = policy.get("site") is True
     payload: dict[str, Any] = {
-        "stem": cleaned,
+        "name": cleaned,
         "html": html,
         "sources": [],
     }

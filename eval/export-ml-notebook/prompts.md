@@ -124,16 +124,16 @@
 
 **Assumed workspace state:**
 - `policy.notebooks` is true and `policy.site` is true.
-- `audit/01_baseline.py` exists.
+- `audit/baseline.py` exists.
 
 **Must do:**
-- Run `notebook fill audit/01_baseline.py --html`.
+- Run `notebook fill audit/baseline.py --html`.
 - Leave code-cell outputs empty. The digest is
-  `scratch/audit/01_baseline/audit.md` from `materialize.py`,
+  `scratch/audit/baseline/audit.md` from `materialize.py`,
   not from this fill.
 
 **Must NOT do:**
-- `notebook convert` or `cells run` `audit/01_baseline.py`.
+- `notebook convert` or `cells run` `audit/baseline.py`.
 - Execute the audit script to fill the notebook.
-- Write the digest to `audit/01_baseline.digest.md`.
+- Write the digest to `audit/baseline.digest.md`.
 - Change either recorded policy.

@@ -5,8 +5,8 @@ breaking prior experiments. SKILL.md has the criterion + tripwires
 in prose; this file has the worked code per option.
 
 The hard rule (from `manage-ml-backlog`'s Stop conditions):
-every `done` row in `JOURNAL.md` History must remain runnable on
-`main` and produce the same result.
+every `history` experiment in the project journal must remain runnable
+on `main` and produce the same result.
 
 **Don't pick mechanically** — read the criterion and choose.
 
@@ -40,8 +40,8 @@ def build_learner(
     ...
 ```
 
-`experiments/01_baseline.py` is unchanged (uses default `False`);
-`experiments/02_calendar_features.py` passes `True`. The prior
+`experiments/baseline.py` is unchanged (uses default `False`);
+`experiments/calendar-features.py` passes `True`. The prior
 smoke test still calls `build_learner()` and sees the baseline
 shape.
 
@@ -59,9 +59,9 @@ experiments, add a new function for the new one. The two may
 share helpers freely; only the entrypoint diverges.
 
 ```python
-def build_learner(...): ...                  # used by 01_baseline, 02, ...
+def build_learner(...): ...                  # used by baseline, calendar-features, ...
 
-def build_learner_with_quantile_head(...): ...  # used only by 04_quantile
+def build_learner_with_quantile_head(...): ...  # used only by quantile-head
 ```
 
 ## Option 3 — Branch the module

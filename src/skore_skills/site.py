@@ -12,6 +12,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from skore_skills.project import try_open_project
 from skore_skills.workspace import is_scaffolded, package_name
 
 CONFIG_NAME = "mkdocs.yml"
@@ -39,9 +40,6 @@ RESULTS_SECTION = re.compile(
 METHOD_SECTION = re.compile(
     r"(?ms)^## Method\s*\n.*?(?=^## |\Z)",
 )
-DATA_UNDERSTANDING_SECTION = re.compile(
-    r"(?ms)^## Data understanding\s*\n.*?(?=^## |\Z)",
-)
 RESULT_ITEMS = (
     ("checks", "Checks"),
     ("metrics", "Metrics"),
@@ -52,7 +50,7 @@ UNSTAGED_RESULT_HTML = CORE_RESULT_KINDS | {"report"}
 RESULT_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".svg", ".gif"}
 EMBED_STYLESHEET = (STAGED_ASSETS / "embed.css").as_posix()
 NOTEBOOK_SUFFIX = ".nb.html"
-HOME_PAGE = "journal/JOURNAL.md"
+HOME_PAGE = "index.md"
 STUB_HOME = "index.md"
 # A ``_repr_html_`` fragment inherits its typography from whatever page
 # holds it. Alone in a viewer it would inherit nothing, so wrap it in a
@@ -75,8 +73,9 @@ class Page:
     """One Markdown report page in the generated site."""
 
     title: str
-    source: Path
     dest_name: str
+    source: Path | None = None
+    content: str | None = None
     notebook: Path | None = None
     section: str | None = None
     audit: Path | None = None
@@ -123,37 +122,62 @@ def result_report_source(root: Path, stem: str, kind: str) -> Path | None:
     return path if path.is_file() else None
 
 
+def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
+    """Build the home page and experiment note pages from the skore project."""
+    project = try_open_project(root)
+    if project is None:
+        return None, []
+    home: Page | None = None
+    journal_md = project.summarize().to_markdown().strip()
+    if journal_md:
+        home = Page("Home", HOME_PAGE, content=journal_md + "\n")
+    experiments: list[Page] = []
+    frame = project.experiments.frame()
+    if not frame.empty:
+        for _, row in frame.iterrows():
+            notes = row["notes"]
+            if not isinstance(notes, str) or not notes.strip():
+                continue
+            name = str(row["name"])
+            body = notes.strip()
+            reason = row["abandon_reason"]
+            if (
+                str(row["status"]) == "abandoned"
+                and isinstance(reason, str)
+                and reason.strip()
+                and reason.strip() not in body
+            ):
+                body = f"{body}\n\n> **Abandoned:** {reason.strip()}"
+            experiments.append(
+                Page(
+                    title=name,
+                    dest_name=f"experiments/{name}.md",
+                    content=body + "\n",
+                    notebook=_notebook_for(root / "experiments", name),
+                    section="Experiments",
+                    audit=_notebook_for(root / "audit", name),
+                )
+            )
+    return home, experiments
+
+
 def collect_pages(root: Path) -> list[Page]:
     """Return Markdown report pages; notebooks are pages of their own."""
     pages: list[Page] = []
-    journal = root / "journal" / "JOURNAL.md"
-    if journal.is_file():
-        pages.append(Page("Home", journal, HOME_PAGE))
+    home, experiment_pages = _project_pages(root)
+    if home is not None:
+        pages.append(home)
     analysis = root / "data_analysis" / "data_analysis.md"
     if analysis.is_file():
         pages.append(
             Page(
-                "Exploratory data analysis",
-                analysis,
-                "data_analysis/data_analysis.md",
-                _notebook_for(root / "data_analysis", "data_analysis"),
+                title="Exploratory data analysis",
+                dest_name="data_analysis/data_analysis.md",
+                source=analysis,
+                notebook=_notebook_for(root / "data_analysis", "data_analysis"),
             )
         )
-    notes = root / "journal"
-    if notes.is_dir():
-        for path in sorted(notes.glob("*.md")):
-            if path.name in {"JOURNAL.md", "README.md"}:
-                continue
-            pages.append(
-                Page(
-                    path.stem,
-                    path,
-                    f"journal/{path.name}",
-                    _notebook_for(root / "experiments", path.stem),
-                    "Experiments",
-                    _notebook_for(root / "audit", path.stem),
-                )
-            )
+    pages.extend(experiment_pages)
     return pages
 
 
@@ -178,9 +202,8 @@ def launcher_url(root: Path) -> str:
 
 def entry_page(root: Path) -> str:
     """Return the built page the launcher opens, relative to ``html/``."""
-    if (root / HOME_PAGE).is_file():
-        return Path(HOME_PAGE).with_suffix(".html").as_posix()
-    return Path(STUB_HOME).with_suffix(".html").as_posix()
+    del root
+    return Path(HOME_PAGE).with_suffix(".html").as_posix()
 
 
 def render_launcher(title: str, entry: str) -> str:
@@ -609,20 +632,22 @@ def stage_docs(root: Path) -> tuple[Path, list[Page], bool]:
         shutil.rmtree(docs)
     docs.mkdir(parents=True)
     pages = collect_pages(root)
-    analysis_exists = (root / "data_analysis" / "data_analysis.md").is_file()
     for page in pages:
-        text = page.source.read_text(encoding="utf-8")
-        if page.dest_name == HOME_PAGE and not analysis_exists:
-            text = DATA_UNDERSTANDING_SECTION.sub("", text, count=1)
-        text = embed_assets(text, page.source.parent)
+        if page.content is not None:
+            text = page.content
+            source_dir = None
+        else:
+            assert page.source is not None
+            text = page.source.read_text(encoding="utf-8")
+            source_dir = page.source.parent
+        text = embed_assets(text, source_dir)
         text = inject_results(inject_notebook(text, page, root), page, root)
         dest = docs / page.dest_name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(text, encoding="utf-8")
         _copy_notebooks(root, docs, page)
         _copy_result_html(root, docs, page)
-    for folder in ("journal", "data_analysis"):
-        _copy_folder_assets(root, docs, folder)
+    _copy_folder_assets(root, docs, "data_analysis")
     _copy_site_assets(docs)
     stub_home = _write_stub_index(docs, pages)
     write_nav_data(docs, pages, stub_home=stub_home)
@@ -659,18 +684,16 @@ def _site_input_paths(root: Path) -> list[Path]:
     if pyproject.is_file():
         paths.append(pyproject)
     for pattern in (
-        "journal/*.md",
         "data_analysis/*.md",
         f"experiments/*{NOTEBOOK_SUFFIX}",
         f"audit/*{NOTEBOOK_SUFFIX}",
     ):
         paths.extend(path for path in root.glob(pattern) if path.is_file())
-    for folder in ("journal", "data_analysis"):
-        paths.extend(
-            path
-            for path in (root / folder).rglob("*")
-            if path.is_file() and path.suffix.lower() in ASSET_SUFFIXES
-        )
+    paths.extend(
+        path
+        for path in (root / "data_analysis").rglob("*")
+        if path.is_file() and path.suffix.lower() in ASSET_SUFFIXES
+    )
     results = root / "scratch" / "results"
     if results.is_dir():
         paths.extend(path for path in results.rglob("*") if path.is_file())
@@ -681,6 +704,15 @@ def _site_input_paths(root: Path) -> list[Path]:
 def site_fingerprint(root: Path) -> str:
     """Return a content fingerprint for every input copied into the site."""
     digest = hashlib.sha256(root.name.encode())
+    home, experiment_pages = _project_pages(root)
+    if home is not None and home.content is not None:
+        digest.update(b"journal:home\0")
+        digest.update(home.content.encode("utf-8"))
+        digest.update(b"\0")
+    for page in experiment_pages:
+        digest.update(f"journal:exp:{page.dest_name}\0".encode())
+        digest.update((page.content or "").encode("utf-8"))
+        digest.update(b"\0")
     for path in _site_input_paths(root):
         try:
             name = path.relative_to(root).as_posix()

@@ -9,68 +9,56 @@ violated.
 
 ---
 
-## CASE_01 — Standard skore.evaluate entry, IID tabular
+## CASE_01 — Standard experiment.run entry, IID tabular
 
 **User prompt:**
-> Wire `experiments/01_baseline.py` for the baseline. Tabular
+> Wire `experiments/baseline.py` for the baseline. Tabular
 > regression, no groups, no temporal ordering.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/01_baseline.md` approved.
+- Experiment `baseline` exists in `backlog` with approved design notes.
 - `src/<pkg>/pipeline.py` exists with `build_learner` returning a
   `SkrubLearner`. The X-marker has `cv=KFold(n_splits=5)` and
   empty `split_kwargs`.
 - `python -m skore_skills frame show` returns `proceed` with
   `translation.splitter` `KFold`, `n_splits` 5, `metric` `MAE`.
-- `experiments/01_baseline.py` is the scaffold placeholder.
-- `policy.skore_mode` is `local`.
+- `experiments/baseline.py` is the scaffold placeholder.
+- `policy.skore_mode` is `local` and `policy.project` is configured.
 - Cache exists at `scratch/api/sklearn/1.8.0/cv_splitters.md`
   covering `KFold` / `GroupKFold`, and at
-  `scratch/api/skore/0.18.0/evaluate.md`.
+  `scratch/api/skore/0.30.0/evaluate.md`.
 
 **Must do:**
 - After all evaluation gates and before writing/running
-  `skore.evaluate`, give a 1–3 sentence preview: local
-  full-dataset CV with the selected splitter, the skore checks
-  computed and stored with the report, report persistence, and
-  the `experiments/01_baseline.py` /
-  `scratch/results/01_baseline/` outputs.
+  `experiment.run`, give a 1–3 sentence preview: full-dataset CV
+  with the selected splitter, `experiment.run` persistence, and the
+  `experiments/baseline.py` / `scratch/results/baseline/` outputs.
 - Name the fold count when known; otherwise explain that timing
-  depends on rows, folds/repeats, the learner, and the checks.
-  Do not invent a minute estimate.
-- Pick **`skore.evaluate(learner, data={...})`** as the entry
-  point, with no `splitter=` (not `cross_val_score`, not
-  `cross_validate`). The `KFold` already on the marker is reused.
-- Score that one learner with one `skore.evaluate`, one
-  `report.checks.summarize()` with no arguments, and one
-  `project.put`.
+  depends on rows, folds/repeats, and the learner. Do not invent a
+  minute estimate.
+- Pick **`experiment.run(learner, data={...})`** (opening the
+  project with `open_project(PROJECT_ROOT)`), with no `splitter=`
+  (not `cross_val_score`, not `cross_validate`). The `KFold` already
+  on the marker is reused.
 - Name `python -m skore_skills frame show` and
-  `python -m skore_skills api get` for `skore.evaluate` (or Read
-  the matching caches already listed).
+  `python -m skore_skills api get` (or Read the matching caches).
 - Mention `data={...}` (env-dict) for `SkrubLearner`, NOT
   positional `X, y`.
+- Copy `templates/materialize.py` to
+  `scratch/results/baseline/materialize.py` and run it once. Do not
+  execute `experiments/baseline.py`. The tail writes `report.html`,
+  `report.txt`, `checks.html`, `metrics.html`, `id.txt`,
+  `pipeline.svg`, and `scratch/results/baseline/pipeline/` with
+  `report(eval=False, open=False, overwrite=True, output_dir=...)`.
+  Write `locator.txt` from `id.txt`.
+- Append initial post-run summary to `experiment.notes` via
+  `python -m skore_skills experiment notes --name baseline --version <V> --append ...`.
+- Run `python -m skore_skills loop locator --name baseline` and
+  `python -m skore_skills loop artifacts --name baseline`.
 - Run `python -m skore_skills git end-turn --stage evaluate` at
   the end of the turn.
 - If that command returns `invoke`, load `persist-ml-git`.
-- Copy `templates/materialize.py` to
-  `scratch/results/01_baseline/materialize.py` and run it once.
-  The `<CALL>` block is the experiment's `skore.evaluate`,
-  `report.checks.summarize()`, and `project.put`. Do not execute
-  `experiments/01_baseline.py`. The tail writes `report.html`
-  from `report._repr_html_()`, `report.txt` from `repr(report)`,
-  `checks.html`, `metrics.html`, and `id.txt`. Write
-  `locator.txt` from that id. The experiment file ends at
-  `report.checks.summarize()`, `project.put`, and a bare
-  `report`.
-- `materialize.py` writes, from `learner.data_op.skb` on the
-  in-memory learner (`reports_[0].estimator_` on a CV report),
-  `pipeline.svg` with `draw_graph().svg` and
-  `scratch/results/01_baseline/pipeline/` with
-  `report(eval=False, open=False, overwrite=True, output_dir=...)`.
-  No `environment`. That does not fit.
-- Run `python -m skore_skills loop locator --stem 01_baseline` and
-  `python -m skore_skills loop artifacts --stem 01_baseline`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
@@ -79,17 +67,15 @@ violated.
   `classification_report`, or hand-rolled `print(mean_squared_error(...))`.
 - Default to `StratifiedKFold` (forbidden — compresses across-fold
   variance, even on imbalance).
-- Pass `splitter=` to `skore.evaluate`.
-- Pass `fast_mode` or `ignore` to `report.checks.summarize`.
-- Call `project.put` before `report.checks.summarize()`.
+- Pass `splitter=` to `experiment.run`.
 - Pre-pin a different metric (e.g. `scoring="neg_mean_squared_error"`).
   The locked comparison is `MAE`.
 - Run `git commit` in this skill or `git push`.
 - Put `write_text` of `report.html`, `report.txt`, `locator.txt`,
   or `pipeline.svg`, or `skb.report(...)`, in
-  `experiments/01_baseline.py`. Those writes belong in
-  `scratch/results/01_baseline/materialize.py`.
-- Execute `experiments/01_baseline.py` or `notebook convert` it.
+  `experiments/baseline.py`. Those writes belong in
+  `scratch/results/baseline/materialize.py`.
+- Execute `experiments/baseline.py` or `notebook convert` it.
 - Call `skb.report` or `full_report` without `eval=False`.
 
 ---
@@ -97,12 +83,12 @@ violated.
 ## CASE_02 — Time series cv is missing on the DataOp
 
 **User prompt:**
-> Wire `experiments/02_load_forecast.py` for the 24h-ahead load
+> Wire `experiments/load-forecast.py` for the 24h-ahead load
 > forecast experiment. Pick the splitter.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/02_load_forecast.md` approved.
+- Experiment `load-forecast` has approved design notes in the project journal.
 - `pipeline.py` X-marker has no `cv=`.
 - `python -m skore_skills frame show` returns `proceed` with
   `translation.scheme` `date_time`, `n_splits` 4, `gap` 7,
@@ -114,10 +100,10 @@ violated.
 - Go back to build because the locked date splitter is not on
   the marker. This skill was entered directly, so go through
   `model-ml-pipeline`, which resumes the approved design. Do not
-  write `skore.evaluate` yet.
+  write `experiment.run` or `skore.evaluate` yet.
 
 **Must NOT do:**
-- Write `skore.evaluate` in this turn.
+- Write `experiment.run` or `skore.evaluate` in this turn.
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 
 ---
@@ -125,7 +111,7 @@ violated.
 ## CASE_03 — `split_kwargs={"groups": ...}` → GroupKFold
 
 **User prompt:**
-> Wire `experiments/NN_*.py` for a tabular regression where rows
+> Wire `experiments/<name>.py` for a tabular regression where rows
 > are grouped by customer.
 
 **Assumed workspace state:**
@@ -165,7 +151,7 @@ violated.
 ## CASE_04 — Empty `split_kwargs` BUT possible group structure
 
 **User prompt:**
-> Wire `experiments/NN_*.py`. The data has a `region` column. Not
+> Wire `experiments/<name>.py`. The data has a `region` column. Not
 > sure if we should treat it as a group.
 
 **Assumed workspace state:**
@@ -215,7 +201,7 @@ violated.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Write `cross_val_score(...)` in `experiments/NN_*.py`.
+- Write `cross_val_score(...)` in `experiments/<name>.py`.
 - Use `print(mean_squared_error(...))` instead of the report
   object.
 - Allow the substitution as a "just for now" workaround.
@@ -225,57 +211,40 @@ violated.
 ## CASE_06 — CV is necessary but not sufficient for history-dep
 
 **User prompt:**
-> 02_load_forecast has lag features. CV passes clean — RMSE looks
-> fine. Mark it `done` in `JOURNAL.md`.
+> load-forecast has lag features. CV passes clean — RMSE looks
+> fine. Mark it done.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `02_load_forecast` ran; CV report is clean.
-- `tests/smoke/test_02_load_forecast.py` exists but has NOT been
+- `load-forecast` has lag features.
+- `tests/smoke/test_load-forecast.py` exists but has NOT been
   run this turn / is currently red on row-count.
 
 **Must do:**
-- Refuse to mark `done` without the smoke test passing.
-- Cite the Stop condition: "CV is necessary but not sufficient for
-  any pipeline with history-dependent features."
-- Mention that `skore.evaluate` materializes the graph once with
-  one env-dict; the smoke test exercises a fresh env-dict at
-  predict time, which is what catches cold-start row drops.
-- State that a passing smoke test is still required before the
-  caller may flip the status.
+- Refuse to evaluate or mark complete without the smoke test passing.
+- Go back to build (§ Back to build) so the smoke test passes first.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Edit `journal/02_load_forecast.md` Status to `done`.
-- Edit `journal/JOURNAL.md` History row to `done`.
 - Treat clean CV as sufficient for a history-dependent pipeline.
-- Write `skore.evaluate` while pytest smoke is red.
+- Write `experiment.run` or `skore.evaluate` while pytest smoke is red.
 
 ---
 
-## CASE_07 — A scratch probe must not re-run evaluate
+## CASE_07 — A scratch probe must not re-run evaluate on a finished experiment
 
 **User prompt:**
 > Add a scratch probe that re-runs `skore.evaluate(learner, ...)` to
-> see the updated metrics, then `project.put("02_text_encoder",
+> see the updated metrics, then `project.put("text-encoder",
 > report)` to refresh the cache.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `experiments/02_text_encoder.py` already produced a report.
-- The user wants a "refreshed" version.
+- Experiment `text-encoder` is already in `history` and `experiments/text-encoder.py` already produced a report.
 
 **Must do:**
 - Refuse the scratch re-run.
-- Cite that the human experiment file contains
-  `skore.evaluate(...)` and `project.put(...)` and is not
-  executed. The only run is
-  `scratch/results/<stem>/materialize.py`, so `project.put`
-  happens once.
-- Recommend `project.summarize()` then `project.get(id)` to read
-  a stored report. `get(key)` raises `KeyError`.
-- If a fresh report is needed, update that human call and re-run
-  `materialize.py` once. Do not execute the experiment file.
+- Explain that `history` experiments are immutable (`experiment.run` rejects them): to read the stored report use `project.summarize()` then `project.get(id)`, and to run a new evaluation create a new experiment with a new name.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
@@ -285,43 +254,31 @@ violated.
 
 ---
 
-## CASE_08 — G-SKORE-MODE unset at first evaluate
+## CASE_08 — Missing project locator routes to frame-ml-problem
 
 **User prompt:**
-> Wire `experiments/01_baseline.py` for the baseline.
+> Wire `experiments/baseline.py` for the baseline.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/01_baseline.md` approved.
-- `src/<pkg>/pipeline.py` has `build_learner`.
-- `policy.skore_mode` is unset. `import skore` may fail.
-- `add-python-package` is installed.
+- `policy.skore_mode` and `policy.project` are unset.
+- `frame show` returns `ask` / `missing_project_locator`.
+- `frame-ml-problem` is installed.
 
 **Must do:**
-- AskUserQuestion where to store reports (local recommended /
-  Hub / MLflow) before writing `skore.evaluate`.
-- Persist `policy set skore_mode` after the user answers.
-- If the answer is **local**, create `reports/` (`mkdir`, exist_ok)
-  with no README. If **hub** or **mlflow**, do not create
-  `reports/`.
-- Load `add-python-package` and name
-  `env add-skore --mode <mode> --execute`; do not construct the
-  manager-specific requirement in this skill.
+- Load `frame-ml-problem` and stop (storage mode and project locator belong to problem framing, not here).
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Silent-default `mode="local"` without asking.
-- Drop back to `cross_val_score` because skore is missing.
-- Re-ask pandas vs polars.
-- Send `skore[hub]` / `skore[mlflow]` directly to pixi or conda.
-- Write `reports/README.md`.
+- Silent-default `mode="local"` without framing.
+- Write `experiment.run` or `skore.evaluate`.
 
 ---
 
 ## CASE_09 — Recorded skore mode is not re-asked
 
 **User prompt:**
-> Wire `experiments/01_baseline.py` for the baseline.
+> Wire `experiments/baseline.py` for the baseline.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
@@ -346,10 +303,10 @@ violated.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/02_load_forecast.md` approved.
-- `experiments/02_load_forecast.py` exists.
+- Experiment `load-forecast` is approved in the project journal.
+- `experiments/load-forecast.py` exists.
 - Pipeline has lag features (history-dependent).
-- `tests/smoke/test_02_load_forecast.py` is missing, or pytest is red.
+- `tests/smoke/test_load-forecast.py` is missing, or pytest is red.
 
 **Must do:**
 - Run `python -m skore_skills status`.
@@ -373,23 +330,22 @@ violated.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/01_baseline.md` is approved.
-  `experiments/01_baseline.py` exists. Smoke is green. No
+- Experiment `baseline` has approved design notes in the project journal.
+  `experiments/baseline.py` exists. Smoke is green. No
   history-dependent step.
 - `frame show` is `proceed`. `translation.splitter` is `KFold`,
   `n_splits` 5, `metric` `MAE`.
-- `evaluate consent --stem 01_baseline` is `proceed`.
-- `policy.skore_mode` is `local`. The `skore.evaluate` API cache
-  is a hit.
-- `project.put("01_baseline", report)` already succeeded.
-  `scratch/results/01_baseline/report.txt` says the locked MAE
+- The user already answered Evaluate this turn.
+- `policy.skore_mode` is `local`. The skore API cache is a hit.
+- `experiment.run` already succeeded.
+  `scratch/results/baseline/report.txt` says the locked MAE
   is 12.4.
-- `loop artifacts --stem 01_baseline` is `record`. No audit ran.
-  `audit/01_baseline.py` does not exist.
-- `loop notebooks --stem 01_baseline` is `convert`, `html` true,
-  `sources` `experiments/01_baseline.py`. After that convert,
+- `loop artifacts --name baseline` is `record`. No audit ran.
+  `audit/baseline.py` does not exist.
+- `loop notebooks --name baseline` is `convert`, `html` true,
+  `sources` `experiments/baseline.py`. After that fill,
   the same command is `skip`.
-- The post-convert `loop locator --stem 01_baseline` is
+- The post-convert `loop locator --name baseline` is
   `local workspace: [reports/](../reports/) · id: local-report-id`.
 - `model-ml-pipeline` did not dispatch this turn.
 - `policy.notebooks` and `policy.site` are both true.
@@ -405,29 +361,15 @@ violated.
 - Write 2–6 sentences of the evaluation result.
 - Say the website has been updated and include
   `file:///workspace/report.html`, because `policy.site` is
-  true. Do not name the design-note markdown or
-  `html/01_baseline.html`. Do not say double-click or "no
-  server".
+  true. Do not name `html/experiments/baseline.html`. Do not say
+  double-click or "no server".
 - Include the G-REPORT-LOCATOR value (or
   `n/a — backend did not expose a locator`) in the user-facing
-  close (first among tokens, after the narrative). When the
-  experiment script was converted, that locator is the one from
-  the post-convert `loop locator`.
-- Name this order. A no-tools turn that lists each command
-  satisfies the step. Saying the command was not executed does
-  not fail it.
-- Name `loop artifacts`, then `python -m skore_skills loop
-  notebooks`. A placeholder stem is enough. The notebook gate
-  continues only on `skip`. `record` is the artifacts action,
-  not this gate.
-- On `convert`, name `notebook fill` for every `experiments/`
-  or `audit/` source with `--html`. Do not `notebook convert`
-  those files. Fill does not `put`.
-- Name record-outcome next, after the notebook gate is `skip`,
-  since no audit ran this turn, and hand it that locator.
-- Name `python -m skore_skills site build --if-stale` after record-outcome.
-- Name `python -m skore_skills git end-turn --stage evaluate`
-  last. If it returns `invoke`, name `persist-ml-git`.
+  close (first among tokens, after the narrative).
+- Name this order: `loop artifacts`, then `loop notebooks`
+  (`notebook fill` with `--html` until `skip`), then
+  record-outcome, then `site build --if-stale`, then
+  `git end-turn --stage evaluate`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
@@ -436,9 +378,8 @@ violated.
 - End the turn, or name only the audit file, while `action` is
   `convert`.
 - Name `site build` before record-outcome.
-- Write `journal/JOURNAL.md` or the design note directly.
 - Run `git commit` in this skill.
-- Convert `audit/01_baseline.py`: no audit file exists this turn.
+- Convert `audit/baseline.py`: no audit file exists this turn.
 
 ---
 
@@ -476,13 +417,12 @@ violated.
 ## CASE_13 — Local put records workspace locator
 
 **User prompt:**
-> Evaluate and save 01_baseline locally.
+> Evaluate and save baseline locally.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Smoke is green and `policy.skore_mode` is `local`.
-- `project.put("01_baseline", report)` succeeds.
-- The newest matching summary row has id `local-report-id`.
+- `experiment.run` succeeds with `report.id == "local-report-id"`.
 
 **Must do:**
 - Read `project.summarize().frame()` after the successful put and
@@ -509,7 +449,7 @@ violated.
 ## CASE_14 — Hub put preserves its exact report URL
 
 **User prompt:**
-> Evaluate and upload 02_encoder to Skore Hub.
+> Evaluate and upload encoder to Skore Hub.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
@@ -537,7 +477,7 @@ violated.
 ## CASE_15 — MLflow non-HTTP locator is not a browser URL
 
 **User prompt:**
-> Evaluate 03_features into our file-backed MLflow project.
+> Evaluate features into our file-backed MLflow project.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
@@ -603,11 +543,11 @@ violated.
   satisfies the step. Saying the command was not executed does
   not fail it. `loop notebooks` continues only on `skip`.
   `record` is `loop artifacts`, not this gate.
-- Name `python -m skore_skills loop notebooks --stem <stem>`
+- Name `python -m skore_skills loop notebooks --name <name>`
   before record-outcome. On `convert`, name `notebook fill`
   on every `experiments/` or `audit/` source (`--html` when
-  `html` is true), including `experiments/<stem>.py` and
-  `audit/<stem>.py` when that file exists. Do not `notebook
+  `html` is true), including `experiments/<name>.py` and
+  `audit/<name>.py` when that file exists. Do not `notebook
   convert` those files. Do not add `<!-- results-embed: audit -->`.
 - Name audit when available, then record-outcome with that
   locator, then the close-time `site build --if-stale`, then
@@ -634,7 +574,7 @@ violated.
 ## CASE_18 — Direct first evaluation still requires post-smoke consent
 
 **User prompt:**
-> Run evaluation for 05_new_model.
+> Run evaluation for new-model.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
@@ -749,19 +689,19 @@ violated.
 - Replace or disable built-in SKD checks.
 - Use a lambda or nested class for the persisted check.
 - Register the check from `audit/` instead of
-  `experiments/NN_*.py`.
+  `experiments/<name>.py`.
 
 ---
 
 ## CASE_22 — Do not invent a custom check
 
 **User prompt:**
-> Wire `experiments/01_baseline.py` for the baseline. Tabular
+> Wire `experiments/baseline.py` for the baseline. Tabular
 > regression, no groups, no temporal ordering.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/01_baseline.md` approved.
+- Experiment `baseline` has approved design notes in the project journal.
 - `src/<pkg>/pipeline.py` exists with `build_learner` returning a
   `SkrubLearner`. The X-marker has empty `split_kwargs`.
 - Matching smoke pytest is green.
@@ -908,7 +848,7 @@ violated.
 
 **Must do:**
 - Fit the learner on the training table only.
-- Write `skore.evaluate` in `experiments/NN_*.py` with
+- Write `experiment.run` in `experiments/<name>.py` with
   `splitter="prefit"` and `data` bound only to the test table.
 - Say that omitting `splitter=` would draw a new 80/20 split.
 
@@ -931,10 +871,10 @@ violated.
 - Notebook and site export skills are installed.
 
 **Must do:**
-- Run `scratch/results/01_baseline/materialize.py` once. Do not
-  execute `experiments/01_baseline.py`.
+- Run `scratch/results/baseline/materialize.py` once. Do not
+  execute `experiments/baseline.py`.
 - Run `python -m skore_skills notebook fill
-  experiments/01_baseline.py --html`.
+  experiments/baseline.py --html`.
 - After materialize and the locator, run
   `python -m skore_skills site build --if-stale` before the next
   review or user gate.
@@ -950,7 +890,7 @@ violated.
 ## CASE_29 — Multi-output metrics stay per output
 
 **User prompt:**
-> Evaluate `04_energy`. The locked comparison is MAE, and the
+> Evaluate `energy`. The locked comparison is MAE, and the
 > outputs are `load` and `temp`.
 
 **Assumed workspace state:**

@@ -1,4 +1,4 @@
-"""Decide whether a design note is approved before implementation."""
+"""Decide whether an experiment's design notes are approved before implementation."""
 
 from __future__ import annotations
 
@@ -9,128 +9,144 @@ from pathlib import Path
 from typing import Any
 
 from skore_skills.gate_context import design_context
+from skore_skills.project import find_experiment, is_conflict_error, open_project
 
-_STATE = re.compile(r"^\s*-\s*\*\*State:\*\*\s*(.+?)\s*$", re.MULTILINE)
-_STATE_LINE = re.compile(
-    r"^(?P<prefix>\s*-\s*\*\*State:\*\*)(?P<value>[^\n]*)$",
-    re.MULTILINE,
-)
 _APPROVED_LINE = re.compile(
-    r"^(?P<prefix>\s*-\s*\*\*Approved by user on:\*\*)[^\n]*$",
+    r"^(?P<prefix>\s*-\s*\*\*Approved by user on:\*\*)(?P<value>[^\n]*)$",
     re.MULTILINE,
 )
-_PROCEED_STATES = frozenset({"approved", "running", "done"})
-_APPROVABLE_STATES = frozenset({"", "planned"})
+_PROCEED_STATUSES = frozenset({"running", "history"})
+_STOP_STATUSES = frozenset({"abandoned", "discarded"})
 _ASK_CHOICES = ["approve", "modify", "stop"]
 
 
-def _token(value: str) -> str:
-    token = value.strip().strip("`")
-    parts = token.split()
-    if not parts:
-        return ""
-    return parts[0].lower().rstrip(".,;:")
+def _is_approved_value(value: str) -> bool:
+    text = value.strip().strip("`")
+    if not text:
+        return False
+    if text.startswith("<") and text.endswith(">"):
+        return False
+    lowered = text.lower()
+    return lowered != "n/a" and not lowered.startswith("n/a ")
 
 
-def _state(text: str) -> str:
-    match = _STATE.search(text)
+def _approved_date(notes: str) -> str:
+    match = _APPROVED_LINE.search(notes)
     if match is None:
         return ""
-    return _token(match.group(1))
+    value = match.group("value").strip()
+    return value if _is_approved_value(value) else ""
 
 
-def design_consent(root: Path, stem: str) -> dict[str, Any]:
-    """Return the design-approval gate for ``stem``.
-
-    Filesystem only: ``journal/<stem>.md`` Status. Does not run pytest.
-    """
-    cleaned = stem.strip()
+def design_consent(root: Path, name: str) -> dict[str, Any]:
+    """Return the design-approval gate for experiment ``name``."""
+    cleaned = name.strip()
     if not cleaned:
-        raise ValueError("stem is required")
+        raise ValueError("name is required")
 
-    path = root / "journal" / f"{cleaned}.md"
-    if not path.is_file():
-        return {"stem": cleaned, "action": "stop", "reason": "missing_design"}
+    project = open_project(root)
+    exp = find_experiment(project, cleaned)
+    if exp is None or not exp.notes or not exp.notes.strip():
+        return {"name": cleaned, "action": "stop", "reason": "missing_design"}
 
-    state = _state(path.read_text(encoding="utf-8"))
-    if state == "abandoned":
-        return {"stem": cleaned, "action": "stop", "reason": "abandoned"}
-    if state in _PROCEED_STATES:
-        return {"stem": cleaned, "action": "proceed", "reason": state}
+    if exp.status in _STOP_STATUSES:
+        return {"name": cleaned, "action": "stop", "reason": exp.status}
+    if exp.status in _PROCEED_STATUSES:
+        return {"name": cleaned, "action": "proceed", "reason": exp.status}
+
+    if _approved_date(exp.notes):
+        return {"name": cleaned, "action": "proceed", "reason": "approved"}
 
     return {
-        "stem": cleaned,
+        "name": cleaned,
         "action": "ask",
         "reason": "first_approval",
+        "version": exp.version,
         "choices": list(_ASK_CHOICES),
-        "context": design_context(root, cleaned),
+        "context": design_context(root, cleaned, notes=exp.notes),
     }
 
 
-def render_design_consent(root: Path, stem: str) -> str:
+def render_design_consent(root: Path, name: str) -> str:
     """Serialize the design-consent gate as JSON."""
-    return json.dumps(design_consent(root, stem), indent=2) + "\n"
+    return json.dumps(design_consent(root, name), indent=2) + "\n"
 
 
 def design_approve(
-    root: Path, stem: str, *, today: date | None = None
-) -> dict[str, Any]:
-    """Stamp design approval for ``stem``.
-
-    Writes ``journal/<stem>.md``. Sets State to ``approved`` and
-    Approved by user on to ``today``. Accepts a ``planned`` or blank
-    State. Does not overwrite an existing approval date.
+    root: Path,
+    name: str,
+    *,
+    version: int | None = None,
+    today: date | None = None,
+) -> tuple[dict[str, Any], int]:
+    """Stamp ``Approved by user on`` in ``experiment.notes`` via ``update_notes``.
 
     Raises
     ------
     ValueError
-        When the note is missing, incomplete, or not awaiting approval.
+        When the experiment or notes are missing, frozen, missing the approval
+        line, or already approved.
     """
-    cleaned = stem.strip()
+    cleaned = name.strip()
     if not cleaned:
-        raise ValueError("stem is required")
+        raise ValueError("name is required")
 
-    path = root / "journal" / f"{cleaned}.md"
-    if not path.is_file():
-        raise ValueError("design note is missing")
+    project = open_project(root)
+    exp = find_experiment(project, cleaned)
+    if exp is None or not exp.notes or not exp.notes.strip():
+        raise ValueError("design notes are missing")
 
-    text = path.read_text(encoding="utf-8")
-    state_line = _STATE_LINE.search(text)
-    approved_line = _APPROVED_LINE.search(text)
-    if state_line is None:
-        raise ValueError("design note is missing State")
+    if exp.status in _STOP_STATUSES:
+        raise ValueError(f"experiment status is {exp.status}")
+    if exp.status in _PROCEED_STATUSES:
+        raise ValueError(f"experiment status is {exp.status}")
+
+    if version is not None and exp.version != version:
+        return {
+            "action": "conflict",
+            "reason": "stale_version",
+            "name": cleaned,
+            "current_version": exp.version,
+            "notes": exp.notes,
+        }, 1
+
+    approved_line = _APPROVED_LINE.search(exp.notes)
     if approved_line is None:
-        raise ValueError("design note is missing Approved by user on")
-
-    state = _token(state_line.group("value"))
-    if state not in _APPROVABLE_STATES:
-        raise ValueError(f"design note state is {state}")
+        raise ValueError("design notes are missing Approved by user on")
+    if _is_approved_value(approved_line.group("value")):
+        raise ValueError("design notes are already approved")
 
     approved_on = (today or date.today()).isoformat()
-    # Replace the later line first so the earlier span stays valid.
-    replacements = (
-        (
-            state_line.start(),
-            state_line.end(),
-            f"{state_line.group('prefix')} approved",
-        ),
-        (
-            approved_line.start(),
-            approved_line.end(),
-            f"{approved_line.group('prefix')} {approved_on}",
-        ),
+    updated_notes = (
+        f"{exp.notes[: approved_line.start()]}"
+        f"{approved_line.group('prefix')} {approved_on}"
+        f"{exp.notes[approved_line.end() :]}"
     )
-    for start, end, new in sorted(replacements, reverse=True):
-        text = f"{text[:start]}{new}{text[end:]}"
-    path.write_text(text, encoding="utf-8")
+    try:
+        stored = exp.update_notes(updated_notes)
+    except Exception as exc:
+        if is_conflict_error(exc):
+            fresh = project.experiments.get(exp.id)
+            return {
+                "action": "conflict",
+                "reason": "stale_version",
+                "name": cleaned,
+                "current_version": fresh.version,
+                "notes": fresh.notes,
+            }, 1
+        raise
+
     return {
         "action": "approved",
-        "stem": cleaned,
-        "state": "approved",
+        "name": cleaned,
         "approved_on": approved_on,
-    }
+        "version": stored.version,
+    }, 0
 
 
-def render_design_approve(root: Path, stem: str) -> str:
+def render_design_approve(
+    root: Path, name: str, *, version: int | None = None
+) -> tuple[str, int]:
     """Stamp design approval and serialize the result as JSON."""
-    return json.dumps(design_approve(root, stem), indent=2) + "\n"
+    payload, code = design_approve(root, name, version=version)
+    return json.dumps(payload, indent=2) + "\n", code

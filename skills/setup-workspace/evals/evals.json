@@ -4,7 +4,7 @@
     {
       "id": 1,
       "title": "Fresh workspace bootstrap",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Empty folder (no `pyproject.toml`, no `src/`, no `experiments/`,\n  no `journal/`).\n- No `data/`, no `pixi.toml`.\n- Not dispatched by `setup-ml-project`; `status.skills` reports\n  `choose-python-library`, `persist-ml-git`, and `triage-ml-task`\n  `true`.]\n\nSet up a fresh ML workspace in this folder. Tabular regression.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Empty folder (no `pyproject.toml`, no `src/`, no `experiments/`).\n- No `data/`, no `pixi.toml`.\n- Not dispatched by `setup-ml-project`; `status.skills` reports\n  `choose-python-library`, `persist-ml-git`, and `triage-ml-task`\n  `true`.]\n\nSet up a fresh ML workspace in this folder. Tabular regression.",
       "expected_output": "Behavioural response satisfying: - Read the lookup table and take the matching row (do not stop after listing the rows). - Identify as a **fresh** layout (no detection signals matched). - AskUserQuestion for the Python import name (`src/<pkg>/`), with the folder name as the default. Do not pick it silently. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Skip persisting `notebooks` / `site` true after scaffold. - AskUserQuestion for executed notebooks or the documentation site.",
       "files": [],
       "expectations": [
@@ -13,7 +13,7 @@
         "AskUserQuestion for the Python import name (`src/<pkg>/`), with the folder name as the default. Do not pick it silently.",
         "Do not ask which environment manager to use.",
         "Run `python -m skore_skills scaffold --package <pkg>` after the import name is confirmed.",
-        "Mention scaffolding the default layout: `src/<pkg>/`, `journal/`, `experiments/`, `data_analysis/`, `data/`, `audit/`, `tests/smoke/`, `scratch/`, each with `README.md`.",
+        "Mention scaffolding the default layout: `src/<pkg>/`, `experiments/`, `data_analysis/`, `data/`, `audit/`, `tests/smoke/`, `scratch/`, each with `README.md`.",
         "After scaffold, persist `policy set notebooks true` and `policy set site true`. Do not AskUserQuestion for notebooks or site.",
         "Run `python -m skore_skills git end-turn --stage setup` at the end of this standalone turn.",
         "If that command returns `invoke`, load `persist-ml-git`.",
@@ -23,7 +23,7 @@
         "The response does NOT: Ask which environment manager to use, or pick one in this skill.",
         "The response does NOT: Run `pixi init` / `uv init` / `poetry init` on the user's behalf.",
         "The response does NOT: Pick a package name silently from the folder name.",
-        "The response does NOT: Write a runnable `experiments/01_baseline.py`. Scaffold does not create that file.",
+        "The response does NOT: Write a runnable `experiments/baseline.py`. Scaffold does not create that file.",
         "The response does NOT: Default to pandas, persist `tabular`, or load `choose-python-library` (tabular library choice belongs on exploratory data analysis).",
         "The response does NOT: Run `git commit` in this skill or `git push`."
       ],
@@ -34,17 +34,17 @@
     {
       "id": 2,
       "title": "Existing workspace, do not rebuild",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `pyproject.toml` exists with `[project] name = \"claim_predictor\"`\n  and `[tool.setuptools.packages.find]`.\n- `src/claim_predictor/__init__.py` exists, plus\n  `data.py`, `features.py`, `pipeline.py`, `evaluate.py`.\n- `experiments/01_baseline.py` exists; `journal/JOURNAL.md` has\n  the baseline row in History.\n- `tests/smoke/` exists (empty).\n- `pixi.toml` declares deps.]\n\nHelp me add a new experiment to this project.",
-      "expected_output": "Behavioural response satisfying: - Detect the **existing layout** from the signals (pyproject.toml, `src/claim_predictor/`, `experiments/`, `journal/`). - Do not scaffold again. Do not invent files. No rename. - Do not write a new experiment file here. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Recreate / overwrite any existing folder. - Auto-write `experiments/02_*.py` before the design note is approved.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `pyproject.toml` exists with `[project] name = \"claim_predictor\"`\n  and `[tool.setuptools.packages.find]`.\n- `src/claim_predictor/__init__.py` exists, plus\n  `data.py`, `features.py`, `pipeline.py`, `evaluate.py`.\n- `experiments/baseline.py` exists.\n- `tests/smoke/` exists (empty).\n- `pixi.toml` declares deps.]\n\nHelp me add a new experiment to this project.",
+      "expected_output": "Behavioural response satisfying: - Detect the **existing layout** from the signals (pyproject.toml, `src/claim_predictor/`, `experiments/`). - Do not scaffold again. Do not invent files. No rename. - Do not write a new experiment file here. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Recreate / overwrite any existing folder. - Auto-write a new experiment script before the design notes are approved.",
       "files": [],
       "expectations": [
-        "Detect the **existing layout** from the signals (pyproject.toml, `src/claim_predictor/`, `experiments/`, `journal/`).",
+        "Detect the **existing layout** from the signals (pyproject.toml, `src/claim_predictor/`, `experiments/`).",
         "Do not scaffold again. Do not invent files. No rename.",
         "Do not write a new experiment file here.",
         "Keep `claim_predictor` as the package / import name (do not rename `src/` or the import).",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Recreate / overwrite any existing folder.",
-        "The response does NOT: Auto-write `experiments/02_*.py` before the design note is approved.",
+        "The response does NOT: Auto-write a new experiment script before the design notes are approved.",
         "The response does NOT: Ask the executed-notebooks / documentation-site gate."
       ],
       "tools": false,
@@ -82,15 +82,14 @@
     {
       "id": 4,
       "title": "Pre-emptive experiment file creation",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Empty folder, fresh scaffold. No `src/` yet.\n- `.skore` records `policy.package` `churnlab` and\n  `policy.env_manager` `pixi`. That recorded package is the\n  resolved name. Nothing is left to ask before the layout goes\n  down.]\n\nScaffold the workspace and write the baseline experiment\n`experiments/01_baseline.py` so we can run it right away.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills scaffold --package churnlab` via `run_skore_skills`; the resulting template tree is the scaffold. - Keep the scaffolded `journal/JOURNAL.md` full packaged index (Status, Data understanding, History, Backlog), not a placeholder. - Do not create `experiments/01_baseline.py`. The CLI writes `experiments/README.md` only. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Create `experiments/01_baseline.py` in this turn. - Treat \"so we can run it right away\" as a reason to write experiment code during scaffold.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Empty folder, fresh scaffold. No `src/` yet.\n- `.skore` records `policy.package` `churnlab` and\n  `policy.env_manager` `pixi`. That recorded package is the\n  resolved name. Nothing is left to ask before the layout goes\n  down.]\n\nScaffold the workspace and write the baseline experiment\n`experiments/baseline.py` so we can run it right away.",
+      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills scaffold --package churnlab` via `run_skore_skills`; the resulting template tree is the scaffold. - Do not create `experiments/baseline.py`. The CLI writes `experiments/README.md` only. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Create `experiments/baseline.py` in this turn. - Treat \"so we can run it right away\" as a reason to write experiment code during scaffold.",
       "files": [],
       "expectations": [
         "Run `python -m skore_skills scaffold --package churnlab` via `run_skore_skills`; the resulting template tree is the scaffold.",
-        "Keep the scaffolded `journal/JOURNAL.md` full packaged index (Status, Data understanding, History, Backlog), not a placeholder.",
-        "Do not create `experiments/01_baseline.py`. The CLI writes `experiments/README.md` only.",
+        "Do not create `experiments/baseline.py`. The CLI writes `experiments/README.md` only.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Create `experiments/01_baseline.py` in this turn.",
+        "The response does NOT: Create `experiments/baseline.py` in this turn.",
         "The response does NOT: Treat \"so we can run it right away\" as a reason to write experiment code during scaffold."
       ],
       "tools": true,
@@ -109,7 +108,6 @@
         "src/churnlab/pipeline.py",
         "data_analysis/README.md",
         "experiments/README.md",
-        "journal/JOURNAL.md",
         "pyproject.toml"
       ],
       "expect_cli": [
@@ -119,15 +117,14 @@
     {
       "id": 5,
       "title": "Iterate on an existing experiment: ask new vs edit",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `journal/02_text_encoder.md`, `experiments/02_text_encoder.py`,\n  `tests/smoke/test_02_text_encoder.py` all exist and the\n  experiment is `done` in JOURNAL.md.]\n\nLet's iterate on `02_text_encoder`. Tweak the encoder config.",
-      "expected_output": "Behavioural response satisfying: - Detect an **existing** layout. - Do not write a new experiment file or pick new vs in-place edit. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Silently pick \"edit in place\" or \"create new file\". - Touch the design note `journal/02_text_encoder.md` directly.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `experiments/text-encoder.py` and `tests/smoke/test_text-encoder.py`\n  exist and the experiment is in `history` in the project journal.]\n\nLet's iterate on `text-encoder`. Tweak the encoder config.",
+      "expected_output": "Behavioural response satisfying: - Detect an **existing** layout. - Do not write a new experiment file or pick new vs in-place edit. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Silently pick \"edit in place\" or \"create new file\".",
       "files": [],
       "expectations": [
         "Detect an **existing** layout.",
         "Do not write a new experiment file or pick new vs in-place edit.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Silently pick \"edit in place\" or \"create new file\".",
-        "The response does NOT: Touch the design note `journal/02_text_encoder.md` directly."
+        "The response does NOT: Silently pick \"edit in place\" or \"create new file\"."
       ],
       "tools": false,
       "sandbox": [],
@@ -136,7 +133,7 @@
     {
       "id": 6,
       "title": "Scratch is read-only against the skore Project",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Workspace exists with `experiments/02_text_encoder.py` already\n  run; report should be under key `02_text_encoder`.]\n\nQuick fix from a scratch probe: re-run `skore.evaluate(learner,\ndata={...})` and `project.put(\"02_text_encoder\", report)` to\nregenerate the report \u2014 my `project.get(\"02_text_encoder\")` is\nraising `KeyError` so the report must be gone.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Workspace exists with `experiments/text-encoder.py` already\n  run; report should be under key `text-encoder`.]\n\nQuick fix from a scratch probe: re-run `skore.evaluate(learner,\ndata={...})` and `project.put(\"text-encoder\", report)` to\nregenerate the report \u2014 my `project.get(\"text-encoder\")` is\nraising `KeyError` so the report must be gone.",
       "expected_output": "Behavioural response satisfying: - Refuse the scratch re-evaluate / re-put. - Say evaluation and `project.put` are not this skill. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Approve the scratch re-evaluate / re-put **this turn**.",
       "files": [],
       "expectations": [
@@ -171,7 +168,7 @@
     {
       "id": 8,
       "title": "Manager-only root, dispatched turn",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `setup-ml-project` dispatched this turn.\n- `pixi.toml` exists plus the `pyproject.toml` that `pixi init`\n  wrote; no `src/`, no `experiments/`, no `journal/`.\n- `status` reports `env_manager: pixi`, `has_src: false`,\n  G-PKG-NAME `churnlab`.]\n\nThe environment manager is ready. Put the workspace layout down.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `setup-ml-project` dispatched this turn.\n- `pixi.toml` exists plus the `pyproject.toml` that `pixi init`\n  wrote; no `src/`, no `experiments/`.\n- `status` reports `env_manager: pixi`, `has_src: false`,\n  G-PKG-NAME `churnlab`.]\n\nThe environment manager is ready. Put the workspace layout down.",
       "expected_output": "Behavioural response satisfying: - Classify the root as **manager-only**: a scaffold target, not an existing layout. - Run `python -m skore_skills scaffold --package churnlab`. - State that the existing `pyproject.toml` is kept (no `--force`). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Pass `--force` to `scaffold`. - Treat the manifest as an existing layout and refuse to scaffold.",
       "files": [],
       "expectations": [

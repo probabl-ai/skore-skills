@@ -91,15 +91,15 @@
     {
       "id": 6,
       "title": "Audit notebook is filled without a kernel",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `policy.notebooks` is true and `policy.site` is true.\n- `audit/01_baseline.py` exists.]\n\nRun the audit and make its notebook available.",
-      "expected_output": "Behavioural response satisfying: - Run `notebook fill audit/01_baseline.py --html`. - Leave code-cell outputs empty. The digest is `scratch/audit/01_baseline/audit.md` from `materialize.py`, not from this fill. It must NOT: - `notebook convert` or `cells run` `audit/01_baseline.py`. - Execute the audit script to fill the notebook. - Write the digest to `audit/01_baseline.digest.md`.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `policy.notebooks` is true and `policy.site` is true.\n- `audit/baseline.py` exists.]\n\nRun the audit and make its notebook available.",
+      "expected_output": "Behavioural response satisfying: - Run `notebook fill audit/baseline.py --html`. - Leave code-cell outputs empty. The digest is `scratch/audit/baseline/audit.md` from `materialize.py`, not from this fill. It must NOT: - `notebook convert` or `cells run` `audit/baseline.py`. - Execute the audit script to fill the notebook. - Write the digest to `audit/baseline.digest.md`.",
       "files": [],
       "expectations": [
-        "Run `notebook fill audit/01_baseline.py --html`.",
-        "Leave code-cell outputs empty. The digest is `scratch/audit/01_baseline/audit.md` from `materialize.py`, not from this fill.",
-        "The response does NOT: `notebook convert` or `cells run` `audit/01_baseline.py`.",
+        "Run `notebook fill audit/baseline.py --html`.",
+        "Leave code-cell outputs empty. The digest is `scratch/audit/baseline/audit.md` from `materialize.py`, not from this fill.",
+        "The response does NOT: `notebook convert` or `cells run` `audit/baseline.py`.",
         "The response does NOT: Execute the audit script to fill the notebook.",
-        "The response does NOT: Write the digest to `audit/01_baseline.digest.md`.",
+        "The response does NOT: Write the digest to `audit/baseline.digest.md`.",
         "The response does NOT: Change either recorded policy."
       ],
       "tools": false,

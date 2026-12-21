@@ -7,7 +7,7 @@ without `eval=False`.
 A `SkrubLearner` wraps its DataOp in `learner.data_op`. The
 experiment cell builds the unfitted `build_learner()` and writes
 two files from `learner.data_op.skb`. No `environment`.
-`results` is `scratch/results/<stem>`.
+`results` is `scratch/results/<name>`.
 
 ```python
 data_op = learner.data_op.skb
@@ -35,28 +35,29 @@ this skill. Do not run `dot -c` or `pip install graphviz`. If
 that skill is missing, or the retry still fails, name the error in
 one line. Do not rewrite the pipeline.
 
-Ensure `journal/<stem>.md` Method contains
-`<!-- results-embed: pipeline -->` (add the line if the note
-predates the marker). Add or update `experiments/<stem>.py`:
-markdown plus a code cell that builds the unfitted
-`build_learner()`, writes `pipeline.svg` and the report
-directory, and leaves `learner` as the last expression. Do not add `skore.evaluate` or `project.put` here.
+Ensure the experiment's notes Method section contains
+`<!-- results-embed: pipeline -->` (update via
+`experiment notes --name <name> --version <V>` if absent). Add or
+update `experiments/<name>.py`: markdown plus a code cell that builds
+the unfitted `build_learner()`, writes `pipeline.svg` and the report
+directory, and leaves `learner` as the last expression. Do not add
+`experiment.run` or `skore.evaluate` here.
 Do not `notebook convert` this unfitted snapshot if the
-experiment file already contains `skore.evaluate`. That ban is
-only for this snapshot, before the first evaluation.
+experiment file already contains `experiment.run` or `skore.evaluate`.
+That ban is only for this snapshot, before evaluation.
 `model-ml-pipeline` and `evaluate-ml-pipeline` still fill
-`experiments/<stem>.py` at close, without executing it.
+`experiments/<name>.py` at close, without executing it.
 
 For a pre-evaluation experiment (the source contains no
-`skore.evaluate` / `project.put`), read the notebook policy
+`experiment.run` / `skore.evaluate`), read the notebook policy
 before executing these cells. When `policy.notebooks` is `true`,
-`notebook convert experiments/<stem>.py` is the one snapshot
+`notebook convert experiments/<name>.py` is the one snapshot
 execution; add `--html` only when `policy.site` is also `true`.
 Do not separately execute the script. When notebooks is `null`
 or `false`, do not change policy and use the existing
 non-notebook execution. If an existing source already contains
 evaluation, keep the unfitted snapshot path above and do not
-convert it here; the next evaluation runs `materialize.py` once
+convert it here; evaluation runs `materialize.py` once
 and fills the notebook without a kernel.
 
 If `policy.site` is true and `export-ml-site` is installed, run

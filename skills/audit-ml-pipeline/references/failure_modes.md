@@ -15,11 +15,11 @@ Lookup shape is wrong: `get` is by id, not by key.
   `cross-validation`, `estimators` → `estimator`). If the audit
   file's `REPORT_ID` is wrong, update it from the correct URL.
 - **Local mode**: `summarize()` is a Display. Bind
-  `frame = summary.frame()`, then
-  `frame.loc[frame["key"] == "<NN>_<short_name>", "id"].iloc[0]`
-  and set it as `REPORT_ID`. The core template leaves `summary`
-  as the last expression so the digest shows the Display;
-  `.frame()` is for lookup, not for replacing that last line.
+  `frame = summary.frame()`, find the index entry where
+  `frame["key"] == "<name>"` (matching `experiment.id`), and set it as
+  `REPORT_ID`. The core template leaves `summary` as the last
+  expression so the digest shows the Display; `.frame()` is for
+  lookup, not for replacing that last line.
 
 Never substitute by re-running `evaluate` + `put`. See `python -m skore_skills api get`
 § "Lookup failure ≠ artifact missing".
@@ -53,41 +53,37 @@ update the cell, re-run the runner.
 ## Digest contains `**error:**` for the `project.get(REPORT_ID)` cell
 
 `project.get(REPORT_ID)` raised — the id doesn't match any report in
-this Project. Most likely cause: the audit's `<SKORE_PROJECT_INIT>`
-block points to a different Project than the experiment wrote to (wrong
-hub workspace name, wrong mode, wrong project name). Verify it matches
-`experiments/<stem>.py` exactly. For hub mode, also confirm `REPORT_ID`
-was copied from the correct `put()` URL output.
+this Project. Check `.skore` (`policy.skore_mode`, `project.name`,
+`project.workspace`, `project.host`) used by `open_project(PROJECT_ROOT)`
+and verify `REPORT_ID` matches a row in `project.summarize().frame()`.
 
 ## Report differs between runs even when source code didn't change
 
-Most often: the experiment was re-run with a different data slice,
-or a non-deterministic step (RNG seed) shifted. Not a bug in this
-skill; surface to the user before assuming the audit changed.
+Most often: a non-deterministic step (RNG seed) shifted. Surface to
+the user before assuming the audit changed.
 
 ## Hub mode: `RuntimeError: No API key found for this workspace`
 
 No key for this host and workspace, and `SKORE_HUB_API_KEY` is
 unset. Surface the error. Run
 `skore hub api-key generate --host <host> --workspace <workspace>`
-with the host and workspace already in `experiments/<stem>.py`.
+with the host and workspace configured in `.skore`.
 Do not insert `skore.login`. Do not read
-`~/.skore.hub/credentials.json` or `.skore`. Re-run the audit
-runner after the key is stored.
+`~/.skore.hub/credentials.json` or `.skore` for secrets. Re-run the
+audit runner after the key is stored.
 
 ## Hub mode: `ValueError` — host missing
 
 `Project(...)` was opened without `host=` and `SKORE_HUB_URI` is
-unset. Copy `host=` and `workspace=` from `experiments/<stem>.py`.
-Hub requires both. Do not drop `workspace=` to "fix" the call.
+unset. Set `policy set project.host <host>` in `.skore` or export
+`SKORE_HUB_URI`.
 
-## Hub mode: report appears missing in `summarize()` but the experiment script reported a successful `put()`
+## Hub mode: report appears missing in `summarize()` after `experiment.run()`
 
 Two possibilities:
 
-1. **Different hub workspace or host.** The audit is opening a
-   different hub workspace or host than the experiment wrote to.
-   Verify `workspace=` and `host=` match `experiments/<stem>.py`.
+1. **Different hub workspace or host.** Check `project.workspace` and
+   `project.host` in `.skore`.
 2. **No read access.** The user's credentials don't have read access
-   to the workspace they wrote to (rare). Surface the access issue
-   to the user; do not silently fall back to local mode.
+   to the workspace they wrote to. Surface the access issue to the
+   user; do not silently fall back to local mode.

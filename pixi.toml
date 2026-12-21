@@ -91,7 +91,7 @@ ruff = "*"
 pandas = "*"
 
 [feature.test.pypi-dependencies]
-skore = "==0.25.0"
+skore = "==0.30.0"
 
 [feature.test.tasks]
 tests = { cmd = "pytest tests/skore_skills --cov=skore_skills --cov-report=xml", description = "Run skore_skills CLI tests with coverage." }

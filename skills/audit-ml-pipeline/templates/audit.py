@@ -1,23 +1,18 @@
 # %% [markdown]
-# # Audit — <NN>_<short_name>: <what this experiment tested>
+# # Audit — <name>: <what this experiment tested>
 #
 # Read-only review of the stored report: checks and metrics for this
 # experiment.
 
 # %%
-import skore
-
 from <pkg> import PROJECT_ROOT
+from skore_skills.project import open_project
 
 # %% [markdown]
 # ## Open the project
 
 # %%
-project = skore.Project(
-    name="<project-name>",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
-)
+project = open_project(PROJECT_ROOT)
 project
 
 # %% [markdown]
@@ -31,7 +26,7 @@ summary
 # ## Load the report
 
 # %%
-REPORT_ID = "skore:report:<type-singular>:<N>"
+REPORT_ID = "<id>"
 
 report = project.get(REPORT_ID)
 report

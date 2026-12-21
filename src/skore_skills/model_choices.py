@@ -3,62 +3,55 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
 from skore_skills.frame import _raw_rows, modeling_decisions_state
+from skore_skills.journal import _reports_by_canonical_id, _source_label
+from skore_skills.project import open_project
 from skore_skills.workspace import snapshot
 
-_SECTION = re.compile(r"^## (?P<name>History|Backlog)\s*$", re.MULTILINE)
-_BACKLOG_ID = re.compile(r"^B\d+$")
-_MODEL_STATUSES = frozenset({"running", "done", "abandoned"})
+_MODEL_STATUSES = frozenset({"running", "history", "abandoned"})
 
 
-def _sections(text: str) -> dict[str, str]:
-    matches = list(_SECTION.finditer(text))
-    result: dict[str, str] = {}
-    for index, match in enumerate(matches):
-        start = match.end()
-        stop = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        result[match.group("name")] = text[start:stop]
-    return result
-
-
-def _table_rows(section: str, columns: int) -> list[list[str]]:
-    rows: list[list[str]] = []
-    for line in section.splitlines():
-        if not line.strip().startswith("|"):
-            continue
-        cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
-        if len(cells) != columns:
-            continue
-        if any("<!--" in cell for cell in cells):
-            continue
-        if all(not cell or set(cell) <= {"-", ":"} for cell in cells):
-            continue
-        rows.append(cells)
-    return rows
-
-
-def _journal_facts(root: Path) -> tuple[set[str], list[dict[str, str]]]:
-    sections = _sections((root / "journal" / "JOURNAL.md").read_text(encoding="utf-8"))
-
-    history_stems = {
-        row[0]
-        for row in _table_rows(sections.get("History", ""), 6)
-        if row[2].lower() in _MODEL_STATUSES
-    }
-    backlog = [
-        {"id": row[0], "item": row[1], "source": row[2]}
-        for row in _table_rows(sections.get("Backlog", ""), 3)
-        if _BACKLOG_ID.fullmatch(row[0]) and row[1] and row[2]
-    ]
-    return history_stems, backlog
+def _project_facts(
+    root: Path,
+) -> tuple[set[str], list[dict[str, Any]], list[dict[str, Any]]]:
+    project = open_project(root)
+    frame = project.experiments.frame()
+    reports = _reports_by_canonical_id(project)
+    history_names: set[str] = set()
+    backlog: list[dict[str, Any]] = []
+    ideas: list[dict[str, Any]] = []
+    if frame.empty:
+        return history_names, backlog, ideas
+    for _, row in frame.iterrows():
+        status = str(row["status"])
+        name = str(row["name"])
+        if status in _MODEL_STATUSES:
+            history_names.add(name)
+        source = _source_label(
+            row["source_id"] if isinstance(row["source_id"], str) else None,
+            row["check_code"] if isinstance(row["check_code"], str) else None,
+            reports,
+        )
+        entry = {
+            "id": str(row["id"]),
+            "name": name,
+            "question": str(row["question"]),
+            "status": status,
+            "source": source,
+            "version": int(row["version"]),
+        }
+        if status == "backlog":
+            backlog.append(entry)
+        elif status == "aside":
+            ideas.append(entry)
+    return history_names, backlog, ideas
 
 
 def model_choices(root: Path) -> dict[str, Any]:
-    """Return model-entry choices justified by workspace evidence."""
+    """Return model-entry choices justified by workspace and project evidence."""
     status = snapshot(root)
     if modeling_decisions_state(root) != "locked":
         return {
@@ -67,9 +60,9 @@ def model_choices(root: Path) -> dict[str, Any]:
             "modeling_decisions": status["modeling_decisions"],
         }
 
-    history_stems, backlog = _journal_facts(root)
+    history_names, backlog, ideas = _project_facts(root)
     experiments = root / "experiments"
-    experiment_stems = (
+    experiment_names = (
         {
             path.stem
             for path in experiments.glob("*.py")
@@ -78,11 +71,11 @@ def model_choices(root: Path) -> dict[str, Any]:
         if experiments.is_dir()
         else set()
     )
-    model_stems = sorted(history_stems | experiment_stems)
+    model_names = sorted(history_names | experiment_names)
 
     rows = _raw_rows(root)
     choices: list[dict[str, str]] = []
-    if not model_stems:
+    if not model_names:
         choices.append(
             {
                 "id": "baseline",
@@ -112,9 +105,10 @@ def model_choices(root: Path) -> dict[str, Any]:
         }
     )
     return {
-        "model_stems": model_stems,
+        "model_names": model_names,
         "data_analysis": status["data_analysis"],
         "backlog": backlog,
+        "ideas": ideas,
         "choices": choices,
     }
 

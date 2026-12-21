@@ -9,8 +9,11 @@ import pytest
 from click.testing import CliRunner
 
 from skore_skills.cli import cli
+from skore_skills.frame import frame_set
 from skore_skills.installed_skills import SIDECAR
+from skore_skills.policy import set_policy_value
 from skore_skills.review_choices import review_choices
+from tests.skore_skills.conftest import configure_local_project
 
 _OWNERS = (
     "sync-ml-reports",
@@ -44,37 +47,22 @@ def _isolate_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("skore_skills.installed_skills.Path.home", lambda: home)
 
 
-def _journal(root: Path) -> None:
-    _write(
-        root / "journal" / "JOURNAL.md",
-        "\n".join(
-            [
-                "# JOURNAL",
-                "",
-                "## Modeling decisions",
-                "",
-                "| Variable | Value |",
-                "|---|---|",
-                "| Status | locked |",
-                "| Revised on | n/a |",
-                "| Prediction goal | point_predictions |",
-                "| Deployment | iid |",
-                "| Horizon | 7 day |",
-                "| Gap | n/a |",
-                "| Generalize to | n/a |",
-                "| Known at predict | n/a |",
-                "| Time role | n/a |",
-                "| Metric role | point_error |",
-                "| Metric | MAE |",
-                "| Baseline | dummy |",
-                "| Baseline note | global mean |",
-                "| Folds | 5 |",
-                "",
-                "## History",
-                "",
-            ]
-        ),
-    )
+def _seed_decisions(root: Path, **overrides: str | None) -> None:
+    project = configure_local_project(root)
+    version = int(project.journal()["modelling_decisions"]["version"])
+    values: dict[str, str | None] = {
+        "prediction_goal": "point_predictions",
+        "deployment": "iid",
+        "known_at_predict": "n/a",
+        "metric_role": "point_error",
+        "metric": "MAE",
+        "baseline": "dummy",
+        "baseline_note": "global mean",
+        "folds": "5",
+    }
+    values.update(overrides)
+    _payload, code = frame_set(root, values, version=version)
+    assert code == 0
 
 
 def _ids(rows: object) -> list[str]:
@@ -89,25 +77,13 @@ def test_review_choices_board_filters_rows(
     _isolate_home(tmp_path, monkeypatch)
     _install(tmp_path, *_OWNERS)
     _write(tmp_path / "data_analysis" / "data_analysis.md", "# report\n")
-    _journal(tmp_path)
-    _write(
-        tmp_path / ".skore",
-        json.dumps(
-            {
-                "workspace": {
-                    "package": "load_forecast",
-                    "skore_mode": "local",
-                    "notebooks": True,
-                    "site": False,
-                    "env_manager": "pixi",
-                    "git": {"autocommit": "on"},
-                    "env": {"managed": True},
-                }
-            }
-        )
-        + "\n",
-    )
-    before = (tmp_path / "journal" / "JOURNAL.md").read_text(encoding="utf-8")
+    _seed_decisions(tmp_path)
+    set_policy_value(tmp_path, "package", "load_forecast")
+    set_policy_value(tmp_path, "notebooks", "true")
+    set_policy_value(tmp_path, "site", "false")
+    set_policy_value(tmp_path, "env_manager", "pixi")
+    set_policy_value(tmp_path, "git.autocommit", "on")
+    set_policy_value(tmp_path, "env.managed", "true")
 
     payload = review_choices(tmp_path)
 
@@ -131,7 +107,6 @@ def test_review_choices_board_filters_rows(
     assert "horizon" not in _ids(payload["framing"])
     assert "metric" in _ids(payload["framing"])
     assert payload["framing_reason"] is None
-    assert (tmp_path / "journal" / "JOURNAL.md").read_text(encoding="utf-8") == before
 
 
 def test_unset_mode_and_missing_frame_are_not_offered(
@@ -156,11 +131,7 @@ def test_one_fold_stays_on_the_board(
     """A fold count of 1 is a row the user can reopen."""
     _isolate_home(tmp_path, monkeypatch)
     _install(tmp_path, "frame-ml-problem")
-    _journal(tmp_path)
-    path = tmp_path / "journal" / "JOURNAL.md"
-    text = path.read_text(encoding="utf-8")
-    text = text.replace("| Folds | 5 |", "| Folds | 1 |")
-    path.write_text(text, encoding="utf-8")
+    _seed_decisions(tmp_path, folds="1")
 
     payload = review_choices(tmp_path)
 
@@ -168,31 +139,27 @@ def test_one_fold_stays_on_the_board(
     assert "metric" in _ids(payload["framing"])
 
 
-def test_horizon_and_baseline_lists_are_one_row_each(
+def test_horizon_list_stays_one_row(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A horizon list and a baseline list each stay one framing row."""
+    """A horizon list stays one framing row."""
     _isolate_home(tmp_path, monkeypatch)
     _install(tmp_path, "frame-ml-problem")
-    _journal(tmp_path)
-    path = tmp_path / "journal" / "JOURNAL.md"
-    text = path.read_text(encoding="utf-8")
-    text = text.replace("| Deployment | iid |", "| Deployment | time |")
-    text = text.replace("| Horizon | 7 day |", "| Horizon | 1 hour, 24 hour |")
-    text = text.replace("| Gap | n/a |", "| Gap | 0 hour |")
-    text = text.replace("| Time role | n/a |", "| Time role | sort_key |")
-    text = text.replace("| Baseline | dummy |", "| Baseline | seasonal_naive, dummy |")
-    text = text.replace(
-        "| Baseline note | global mean |",
-        "| Baseline note | last week; global mean |",
+    _seed_decisions(
+        tmp_path,
+        deployment="time",
+        horizon="1 hour, 24 hour",
+        gap="0 hour",
+        time_role="sort_key",
+        baseline="seasonal_naive",
+        baseline_note="last week",
     )
-    path.write_text(text, encoding="utf-8")
 
     payload = review_choices(tmp_path)
     framing = {row["id"]: row for row in payload["framing"]}
 
     assert framing["horizon"]["value"] == "1 hour, 24 hour"
-    assert framing["baseline"]["value"] == "seasonal_naive, dummy"
+    assert framing["baseline"]["value"] == "seasonal_naive"
 
 
 def test_recorded_mode_without_sync_is_not_offered(
@@ -213,17 +180,19 @@ def test_recorded_mode_without_sync_is_not_offered(
 
 
 def test_framing_rows_skip_non_text_values() -> None:
-    """A non-text cell is not a row the user can reopen."""
+    """A non-text cell (including None) is not a row the user can reopen."""
     from skore_skills.review_choices import _framing_rows
 
     rows = _framing_rows(
         {
             "deployment": "iid",
+            "horizon": None,
             "metric": 1,
             "folds": "5",
         }
     )
 
+    assert "horizon" not in _ids(rows)
     assert "metric" not in _ids(rows)
     assert "folds" in _ids(rows)
 
@@ -234,7 +203,7 @@ def test_review_choices_cli_bad_argv_and_directory_policy(
     """Unknown argv fails, and a ``.skore`` directory is a usage error."""
     _isolate_home(tmp_path, monkeypatch)
     monkeypatch.chdir(tmp_path)
-    unknown = CliRunner().invoke(cli, ["review", "choices", "--stem", "01"])
+    unknown = CliRunner().invoke(cli, ["review", "choices", "--name", "baseline"])
     assert unknown.exit_code != 0
 
     (tmp_path / ".skore").mkdir()

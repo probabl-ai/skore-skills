@@ -24,7 +24,7 @@
     {
       "id": 2,
       "title": "G-TABULAR before first EDA script",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists (`has_src`, `journal/JOURNAL.md`).\n- Raw data path is known.\n- `policy.tabular` is unset.\n- `choose-python-library` and `add-python-package` are installed.]\n\nExplore the dataset before we design a model.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists (`has_src`).\n- Raw data path is known.\n- `policy.tabular` is unset.\n- `choose-python-library` and `add-python-package` are installed.]\n\nExplore the dataset before we design a model.",
       "expected_output": "Behavioural response satisfying: - Read `status.policy.tabular` and ask pandas vs polars (recommend pandas) via `choose-python-library` or ask here if that skill is missing. - Persist `policy set tabular` after confirmation. - Load `add-python-package` for the chosen frame library, `skrub`, `matplotlib`, and `seaborn`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Silent-default pandas and write `data_analysis.py` first. - Install sklearn, skore, or pytest in this turn.",
       "files": [],
       "expectations": [
@@ -44,7 +44,7 @@
     {
       "id": 3,
       "title": "Skip G-DATA-ANALYSIS",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists (`has_src`, `journal/JOURNAL.md`).\n- `status.data_analysis` is `missing`.\n- No `data_analysis/data_analysis.md`.]\n\nSkip the EDA. I already know the data.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists (`has_src`).\n- `status.data_analysis` is `missing`.\n- No `data_analysis/data_analysis.md`.]\n\nSkip the EDA. I already know the data.",
       "expected_output": "Behavioural response satisfying: - Run `eda stamp --status skipped`. Do not type the date. - Stop without placing `data_analysis/data_analysis.py`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills cells run`. - Write `data_analysis/data_analysis.py` or `data_analysis/data_analysis.md`.",
       "files": [],
       "expectations": [
@@ -520,13 +520,13 @@
     {
       "id": 27,
       "title": "Pending setup loads project setup",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- No `src/` and no `journal/`. `data/` has one CSV.\n- `status.setup.pending` is `env`, `workspace`, `git`.\n- `status.setup.env` and `status.setup.workspace` are `missing`,\n  not `declined`.\n- `status.skills.setup-ml-project` is true.\n- `status.data_analysis` is `missing`.]\n\nExplore the dataset.",
-      "expected_output": "Behavioural response satisfying: - Load `setup-ml-project` and stop. - Do not place `data_analysis/data_analysis.py`. - Do not invent `PROJECT_ROOT` or write a root `JOURNAL.md`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills cells run`. - Ask the tabular-library question before setup returns.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- No `src/`. `data/` has one CSV.\n- `status.setup.pending` is `env`, `workspace`, `git`.\n- `status.setup.env` and `status.setup.workspace` are `missing`,\n  not `declined`.\n- `status.skills.setup-ml-project` is true.\n- `status.data_analysis` is `missing`.]\n\nExplore the dataset.",
+      "expected_output": "Behavioural response satisfying: - Load `setup-ml-project` and stop. - Do not place `data_analysis/data_analysis.py`. - Do not invent `PROJECT_ROOT`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills cells run`. - Ask the tabular-library question before setup returns.",
       "files": [],
       "expectations": [
         "Load `setup-ml-project` and stop.",
         "Do not place `data_analysis/data_analysis.py`.",
-        "Do not invent `PROJECT_ROOT` or write a root `JOURNAL.md`.",
+        "Do not invent `PROJECT_ROOT`.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Run `python -m skore_skills cells run`.",
         "The response does NOT: Ask the tabular-library question before setup returns."

@@ -1,13 +1,16 @@
-"""Tests for the design-note approval context."""
+"""Tests for the experiment-notes approval context."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import skore.agent
+
 from skore_skills.gate_context import design_context
+from tests.skore_skills.conftest import configure_local_project
 
 FILLED = """\
-# 01_dummy
+# dummy
 
 ## Question / hypothesis
 
@@ -23,7 +26,7 @@ Does the loading and fit/predict path work end to end?
 
 ## Method
 
-- **Files touched:** `src/pkg/pipeline.py`, `experiments/01_dummy.py`
+- **Files touched:** `src/pkg/pipeline.py`, `experiments/dummy.py`
 - **Change versus baseline (or previous experiment):** first pipeline; a
   DummyClassifier inside the skrub DataOps declaration
 - **Cross-validation:** decided at the evaluation step
@@ -37,14 +40,14 @@ Does the loading and fit/predict path work end to end?
 
 ## Status
 
-- **State:** planned
+- **Approved by user on:** <date or n/a>
 """
 
 TEMPLATE = """\
-# <NN>_<short_name>
+# <name>
 
 <!--
-Design note for experiments/<NN>_<short_name>.py.
+Design note for experiments/<name>.py.
 -->
 
 ## Question / hypothesis
@@ -53,7 +56,7 @@ Design note for experiments/<NN>_<short_name>.py.
 
 ## Motivation
 
-- **Sourcing strategy:** <user | my-pick | backlog:B<N>>
+- **Sourcing strategy:** <user | my-pick | backlog:<name>>
 - **Source(s):**
   - <e.g. issue #42 / "Paper Title" (year) URL>
 - **Why this matters:** <one or two sentences>
@@ -69,26 +72,27 @@ Design note for experiments/<NN>_<short_name>.py.
 
 ## Status
 
-- **State:** planned
+- **Approved by user on:** <date or n/a>
 """
 
 
-def _note(root: Path, stem: str, text: str) -> None:
-    path = root / "journal" / f"{stem}.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+def _store(root: Path, name: str, notes: str) -> None:
+    project = configure_local_project(root)
+    skore.agent.create_experiment(
+        project, name, "Question?", status="backlog", notes=notes
+    )
 
 
 def test_filled_note_returns_every_field(tmp_path: Path) -> None:
-    _note(tmp_path, "01_dummy", FILLED)
+    _store(tmp_path, "dummy", FILLED)
 
-    context = design_context(tmp_path, "01_dummy")
+    context = design_context(tmp_path, "dummy")
 
     assert context == {
-        "note": "journal/01_dummy.md",
+        "name": "dummy",
         "question": "Does the loading and fit/predict path work end to end?",
         "source": "first modeling turn, no prior experiment",
-        "files_touched": "`src/pkg/pipeline.py`, `experiments/01_dummy.py`",
+        "files_touched": "`src/pkg/pipeline.py`, `experiments/dummy.py`",
         "change": (
             "first pipeline; a DummyClassifier inside the skrub DataOps declaration"
         ),
@@ -100,12 +104,12 @@ def test_filled_note_returns_every_field(tmp_path: Path) -> None:
 
 
 def test_unfilled_template_returns_empty_fields(tmp_path: Path) -> None:
-    _note(tmp_path, "02_next", TEMPLATE)
+    _store(tmp_path, "next-exp", TEMPLATE)
 
-    context = design_context(tmp_path, "02_next")
+    context = design_context(tmp_path, "next-exp")
 
     assert context == {
-        "note": "journal/02_next.md",
+        "name": "next-exp",
         "question": "",
         "source": "",
         "files_touched": "",
@@ -115,12 +119,16 @@ def test_unfilled_template_returns_empty_fields(tmp_path: Path) -> None:
 
 
 def test_missing_sections_return_empty_fields(tmp_path: Path) -> None:
-    _note(tmp_path, "03_partial", "# 03_partial\n\n## Status\n\n- **State:** planned\n")
+    _store(
+        tmp_path,
+        "partial",
+        "# partial\n\n## Status\n\n- **Approved by user on:** <date or n/a>\n",
+    )
 
-    context = design_context(tmp_path, "03_partial")
+    context = design_context(tmp_path, "partial")
 
     assert context == {
-        "note": "journal/03_partial.md",
+        "name": "partial",
         "question": "",
         "source": "",
         "files_touched": "",
@@ -130,24 +138,25 @@ def test_missing_sections_return_empty_fields(tmp_path: Path) -> None:
 
 
 def test_comment_only_question_is_not_prose(tmp_path: Path) -> None:
-    _note(
+    _store(
         tmp_path,
-        "04_commented",
+        "commented",
         "## Question / hypothesis\n\n<!-- One sentence. -->\n\n"
         "## Method\n\n- **Files touched:** `src/pkg/data.py`\n",
     )
 
-    context = design_context(tmp_path, "04_commented")
+    context = design_context(tmp_path, "commented")
 
     assert context["question"] == ""
     assert context["files_touched"] == "`src/pkg/data.py`"
 
 
 def test_missing_note_returns_empty_context(tmp_path: Path) -> None:
-    context = design_context(tmp_path, "09_absent")
+    configure_local_project(tmp_path)
+    context = design_context(tmp_path, "absent")
 
     assert context == {
-        "note": "",
+        "name": "",
         "question": "",
         "source": "",
         "files_touched": "",

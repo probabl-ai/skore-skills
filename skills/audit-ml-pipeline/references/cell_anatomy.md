@@ -8,13 +8,13 @@ contract — overview".
 The template core is task-agnostic: persisted-report locator +
 checks summary + metrics summary. `help()` trees are not a
 notebook cell. `templates/materialize.py`, copied to
-`scratch/audit/<stem>/materialize.py`, writes them to
+`scratch/audit/<name>/materialize.py`, writes them to
 `accessors.txt`. The rendered digest at
-`scratch/audit/<stem>/audit.md` is what `review-ml-experiment`
-reads — only `## Checks summary` and `## Metrics summary`. Do
-not name extra Display headings like those two. Per-task
-accessors are appended after the user picks Additional report
-view from names in `accessors.txt`.
+`scratch/audit/<name>/audit.md` is what `review-ml-experiment` and
+`audit finding` read — only `## Checks summary` and
+`## Metrics summary`. Do not name extra Display headings like those
+two. Per-task accessors are appended after the user picks Additional
+report view from names in `accessors.txt`.
 
 Markdown cells in `templates/audit.py` name the experiment and
 interpret **this** report. Hub vs local id mapping, `put()` URL
@@ -62,9 +62,9 @@ metrics = report.metrics  # ← add `metrics` on its own line at the end
 ```
 
 ```python
-# %% WRONG — never call evaluate or put from an audit file
+# %% WRONG — never call evaluate, experiment.run, or put from an audit file
 report = skore.evaluate(learner, ...)        # ← read-only contract violated
-project.put("01_baseline", report)           # ← duplicates the row; pollutes summarize()
+project.put("baseline", report)              # ← duplicates the row; pollutes summarize()
 ```
 
 ### Cell-execution semantics (notebook-style)
@@ -92,13 +92,12 @@ in `materialize.py`.
    the read-only rule, where the digest lands. Verbatim from the
    template.
 
-2. **Imports (code cell).** `import skore` and
-   `from <pkg> import PROJECT_ROOT`. No statement-only branching
-   here.
+2. **Imports (code cell).** `from <pkg> import PROJECT_ROOT` and
+   `from skore_skills.project import open_project`.
 
 3. **Open the Project (code cell, bare expression at the end).**
    ```python
-   project = skore.Project(...)
+   project = open_project(PROJECT_ROOT)
    project
    ```
    The cell's output is the Project's repr — useful for confirming
@@ -114,26 +113,10 @@ in `materialize.py`.
 5. **Load the report (code cell, bare expression).**
 
    Set `REPORT_ID` to the id of this experiment's report, then load
-   it. The id comes from different sources per skore mode:
-
-   - **Hub mode**: `project.put()` prints the exact frontend URL.
-     Preserve it as the report locator. The id is
-     `skore:report:<type-singular>:<N>` — the URL path segment is
-     plural; the id uses the singular. Examples:
-     `cross-validations/42` →
-     `skore:report:cross-validation:42`; `estimators/7` →
-     `skore:report:estimator:7`. Copy `<N>` and `<type-singular>` from
-     the put() stdout; hardcode as `REPORT_ID`; no `summarize()` needed.
-   - **Local mode**: `summarize()` last-expression is a Display.
-     Bind `frame = summary.frame()`, then
-     `frame.loc[frame["key"] == "<NN>_<short_name>", "id"].iloc[0]`.
-     Do not treat the Display as a dict (`summary["id"]`). Keep
-     `summary` as the cell's last expression.
-   - **MLflow mode**: same as local — read `"id"` from
-     `summary.frame()`, filtering to the newest row where
-     `key == "<NN>_<short_name>"`. Preserve an emitted MLflow run URL
-     when available; otherwise use the tracking URI + experiment id
-     + run id locator contract.
+   it. In local mode, `REPORT_ID` matches `experiment.id` (and the
+   `"id"` index level of `summary.frame()` where `key == "<name>"`).
+   In hub mode, read the backend id from `summary.frame()` (or
+   `skore:report:<type-singular>:<N>` from the emitted Hub URL).
 
    ```python
    REPORT_ID = "skore:report:<type-singular>:<N>"  # hub: from put() URL
@@ -221,7 +204,7 @@ under `scratch/` and do not become Results subsections. Re-run
 ## Digest-to-finding contract
 
 After every digest run, execute
-`python -m skore_skills audit finding --stem <stem>` and paste
+`python -m skore_skills audit finding --name <name>` and paste
 JSON `finding` verbatim. Do not re-derive the string by hand.
 Extra Display cells do not change G-AUDIT-FINDING.
 

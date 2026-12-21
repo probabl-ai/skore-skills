@@ -1,41 +1,40 @@
 ---
 name: frame-ml-problem
 description: >
-  Record the problem, deployment setting, metric, baseline, and fold count
-  before any model code. Ask every missing decision in one turn, from `frame
-  show`. Does not write Python, estimator hyperparameters, or splitter
-  constructors.
+  Record the skore project locator (local or hub), objective, context, and
+  modelling decisions (prediction goal, deployment setting, metric, baseline,
+  and fold count) before any model code. Ask every missing decision in one
+  turn from `frame show`, and write answered values with `frame set --version
+  <V>` (which stores `null` for inapplicable fields). Does not write Python,
+  estimator hyperparameters, or splitter constructors.
 
   TRIGGER when the user asks which metric to compare on, how new rows should
-  be split, which baseline to use, or says a problem constraint changed. Not
-  when they ask to run evaluation or CV.
+  be split, which baseline to use, says a problem constraint changed, or
+  before the first journal write when no project locator is recorded. Not when
+  they ask to run evaluation or CV.
 
-  HOW TO USE: run `python -m skore_skills frame show`. Read each reference
-  named in `questions` once, ask every key in `missing` in one message, and
-  write every answered value. On `fill_na`, run `frame fill`. If a key
-  is still unanswered, ask it and stop.
-  If the write fills every required decision, set Status to `locked`, say
-  those choices are reused and can be changed by name, then follow `proceed`.
-  Do not ask to confirm. If that command is missing, or the recorded task is
-  not classification, regression, or multi-output regression, follow Fallback
-  below and do not invent the closed menu.
+  HOW TO USE: run `python -m skore_skills frame show`. If
+  `missing_project_locator`, configure local vs hub in `.skore` first. Read
+  each reference named in `questions` once, ask every key in `missing` in one
+  message, write via `frame set --version <V>`, and handle version conflicts
+  by re-reading and showing what changed.
 metadata:
   modelTier: medium
 ---
 
 # Frame ML Problem
 
-Write `## Modeling decisions` in `journal/JOURNAL.md`. The table
-is the contract. This skill does not declare a learner and does
-not evaluate one.
+Record the project locator and the modelling decisions in the skore
+project journal. The modelling decisions are the contract. This skill
+does not declare a learner and does not evaluate one.
 
 ## Human-facing prose
 
 Details: `setup-workspace` `references/human_facing_prose.md`.
-Journal rows describe this dataset. Do not name the skills
-framework, the CLI, or a splitter class in the table. Questions
-use data-science language — not skill ids, `G-*` names, or the
-wrapper CLI.
+Journal values describe this dataset and problem. Do not name the
+skills framework, the CLI, or a splitter class in the journal.
+Questions use data-science language — not skill ids, `G-*` names, or
+the wrapper CLI.
 
 ## Procedure
 
@@ -53,225 +52,196 @@ wrapper CLI.
    Explore loads `explore-ml-data` and stops. Do not invent dataset
    facts. Do not ask this again once `data_analysis` is `present`
    or `skipped`.
-2. Run `python -m skore_skills frame show`. When the user is
-   changing a locked constraint and named one decision, do not add
-   `--revise` and do not treat `proceed` as the end of the turn.
-   Show this command once, in a fence. The only sentence for it
-   is: That command drops that one recorded decision. Then run
-   `frame show` with no `--revise`.
+2. Run `python -m skore_skills frame show`.
+   - **`ask` / `missing_project_locator`**: resolve storage mode
+     first, since framing is the first journal write. Present
+     **local** (recommended — stored on disk in `reports/`, no
+     account needed) vs **hub** (stored on Skore Hub, shared across
+     team/agents). MLflow does not support the journal; it stays
+     available later for report sync.
+     - Persist the choice in `.skore` with:
+       ```bash
+       python -m skore_skills policy set skore_mode <local|hub>
+       python -m skore_skills policy set project.name <project-name>
+       python -m skore_skills policy set project.workspace <workspace>
+       ```
+       For **local**: `<project-name>` defaults to the kebab-case
+       package/folder name and `<workspace>` is `reports` (create
+       `reports/` if missing; no `reports/README.md`).
+       For **hub**: ask the Hub workspace name (MUST NOT contain `/`)
+       and host URL (propose `https://skore.probabl.ai`; skip host if
+       `SKORE_HUB_URI` is already set) and record
+       `policy set project.host <host>`. Ensure an API key exists
+       (`SKORE_HUB_API_KEY`, else `skore hub api-key list`, else
+       `skore hub api-key generate --host <host> --workspace <workspace>`).
+       Do not call `skore.login`.
+     - Load `add-python-package` if installed so it runs
+       `env add-skore --mode <local|hub> --execute`.
+     - Re-run `python -m skore_skills frame show` and continue.
+   - If the user stated the project goal ("what done looks like") or
+     extra business context, read `python -m skore_skills journal show`
+     and record them with:
+     ```bash
+     python -m skore_skills journal objective --version <V> --text "<goal>"
+     python -m skore_skills journal context --version <V> --text "<context>"
+     ```
+     On a `conflict` (`stale_version`), re-read `journal show`, merge
+     if the change is unrelated, otherwise show the user what changed
+     and ask how to proceed.
+3. When the user is changing a recorded decision and named one
+   decision, do not add `--revise` and do not treat `proceed` as the
+   end of the turn. Carry `version` from `frame show` and drop that
+   decision with:
 
-   ```
-   python -m skore_skills frame clear --cell <key>
+   ```bash
+   python -m skore_skills frame clear --cell <key> --version <V>
    ```
 
-   Ask the replacement in this message, the way step 5 asks a
+   If `frame clear` returns `conflict` (`stale_version`), show the
+   user what changed in the refreshed `gate` and re-run the framing
+   gate on the new values before writing again.
+
+   Ask the replacement in this message, the way step 6 asks a
    missing decision. Do not say that `frame show` will ask it.
-   When the named decision is the comparison metric and the
-   message does not state the new value, say that metric role,
-   prediction goal, and folds stay filled. Then name the
-   experiment file from the workspace state and say it still
-   uses the previous metric and is not run, and that the next
-   build or evaluate rewrites it after the table is complete
-   again. The last line is: The comparison
-   metric is MAE. Which metric replaces it? Nothing follows that
-   line. When the named decision is the prediction
-   goal and the message already states the new value, write that
-   value. Metric role and the comparison metric are unanswered.
-   Status is `draft`. Ask those two in this message. Do not write
-   Status `locked`. Otherwise, if the message already states the
-   new value, write it and ask only the decisions that are still
-   empty. Do not ask Modify / Keep / Stop. Do not say the new
-   value waits until next turn. Do not load `model-ml-pipeline`
-   or git-close on this turn. When they are changing a constraint and did not
-   name a decision, **AskUserQuestion** one pick among the filled
-   decisions (skip `n/a`) and stop. Do not also ask for a typed
-   answer. Do not `--revise` and do not edit the journal on that
-   turn. JSON `action` is authoritative. Do not invent a menu.
-   If the command is missing or exits without JSON, follow
-   Fallback below. Do not open another reference. Do not guess
-   candidates.
-3. `stop` — say the JSON `reason` and stop.
-4. `ask` / `uncovered` — follow Fallback below, including the
-   table written in this message and the Status rule there. Say
-   the reuse and change lines, and say there is no splitter
-   translation. Do not load `build-ml-pipeline`. Stop this turn.
-5. `ask` / `missing_keys` or `ask` / `fill_na` — when `fill_na`
-   is present, do not ask yet. Run the command below, then
-   `frame show` again, and continue this step with that JSON.
-   The command writes `n/a` for every key in `fill_na`. Do not
-   ask those keys. Do not invent a value for them.
+   When the named decision is the comparison metric and the message
+   does not state the new value, say that metric role, prediction
+   goal, and folds stay filled, name any existing experiment file
+   that still uses the previous metric and is not run, and ask which
+   metric replaces it. When the message already states the new value,
+   write it with `frame set --version <V> ...` and ask only the
+   decisions that are still empty. Do not ask Modify / Keep / Stop.
+   Do not load `model-ml-pipeline` or git-close on this turn. When
+   they are changing a constraint and did not name a decision,
+   **AskUserQuestion** one pick among the filled decisions (skip null
+   fields) and stop. JSON `action` is authoritative. Do not invent a
+   menu. If the command is missing or exits without JSON, follow
+   Fallback below.
+4. `stop` — say the JSON `reason` and stop.
+5. `ask` / `uncovered` — follow Fallback below, writing via
+   `frame set --version <V> prediction_goal=uncovered ...` so
+   inapplicable fields are stored as `null`. Say the reuse and change
+   lines, and say there is no splitter translation. Do not load
+   `build-ml-pipeline`. Stop this turn.
+6. `ask` / `missing_keys` or `ask` / `stale_inapplicable` —
+   When `stale_inapplicable`, normalize inapplicable fields to `null`
+   by calling `frame set --version <V> deployment=<current>` (or
+   `prediction_goal=uncovered`) and inspect the returned `gate`.
 
-   ```
-   python -m skore_skills frame fill
-   ```
-
-   When the reason is `missing_keys`, read each distinct
-   `reference` in `questions` once before asking. Do not open
-   any other file under `references/`. Ask every key in
-   `missing` in one message. Horizon, gap, and time role are
-   questions only when `missing` lists them, which is after
+   When `missing_keys`, read each distinct `reference` in `questions`
+   once before asking. Do not open any other file under `references/`.
+   Ask every key in `missing` in one message. Horizon, gap, and time
+   role are questions only when `missing` lists them, which is after
    deployment is `time`. Generalize-to is a question only when
-   `missing` lists it, which is after deployment is `groups`.
-   Do not ask any of those in the same message as deployment,
-   and do not add a conditional aside. For a question that has
-   `candidates`, those are the options. When `candidates` is
-   absent, ask for the value the reference describes. Draw on
-   three sources, and only what they actually say: the EDA
-   report, free-form text that came with the data if any is
-   present (notes, a dictionary, or a README beside the raw
-   files), and facts the user stated. If none of that text is
-   present, do not invent it. When one of them already states
-   the fact, quote it in the question. Write every value the
-   user answered for a key in `missing` as a journal row.
-   For deployment, the question is the three candidates and
-   nothing else. Do not gloss a horizon, a gap, a time column,
-   a feature, or a group id. If they stated a generalize-to
-   column while deployment is still empty, write
-   `| Generalize to | <their column> |`, ask deployment, and
-   stop. Do not ask horizon, gap, or time role in that
-   message. Do not rename the Variable column. Do not stop
-   after the first decision when other keys in `missing` are
-   still unanswered. After that write, run `frame show` again.
-   If the new JSON has `fill_na`, run `frame fill` before
-   asking or locking. A deployment of `iid` or `groups` makes
-   horizon, gap, and time role `n/a`. A deployment of `iid`
-   or `time` makes generalize-to `n/a`, including a value
-   volunteered earlier. After that fill, say the filled rows
-   are `n/a`. Do not describe a filled time-role row as a
-   feature, an ordinary column, or unused, and do not name
-   `covariate` or `sort_key` for a row that is `n/a`.
-   A fold count of `1` is one
-   train/test split drawn from a single table. When the EDA
-   report, the text shipped with the data, or the user already
-   names a separate training table and test table, offer using
-   that split in the folds question and write `predefined` if
-   they choose it. Do not offer it otherwise. Do not write
-   `prefit` in the table. Do not type `Revised on`; only that
-   command writes that date. If any key in `missing` is still
-   unanswered, set Status to `draft` once any decision is filled,
-   ask those keys, and stop. Do not invent their values. Do not
-   set Status to `locked`. Do not ask to confirm the table. If
-   the write fills every required decision, set Status to
-   `locked` in that same edit, not `draft`. Run
-   `python -m skore_skills frame show` again in this turn. On
-   `proceed`, say the reuse and change lines, then follow step 8.
-   On `ask` / `set`, write Status `locked` only, say those lines,
-   run `frame show` again, and follow step 8. If that `frame show`
-   still returns `missing_keys` or `fill_na`, the table was not
-   complete: on `fill_na`, run `frame fill` once more and show
-   again; on `missing_keys`, ask those keys and stop, and leave
-   Status `draft`.
-   Reuse and change lines, quoting JSON `context` in 2–4 lines:
-   these choices are reused for the rest of the experiment so
-   models stay comparable, and any one of them can be changed by
-   naming it (for example the comparison metric). Do not say
-   "lock" in those lines. Do not AskUserQuestion.
-6. When the user named one decision and Status is `draft`, do not
-   treat `set` as accepting the table. Show the same fenced
-   command for that decision and stop. Do not write the new
-   value. Do not say any other decision was dropped. The
-   command's JSON list of dropped keys is the record. Status
-   stays `draft`. That command stamps `Revised on`; do not type
-   that date. The next `frame show` asks only keys that are still
-   empty or invalid.
-7. `ask` / `set` — the table was already complete and Status is
-   still `draft`. Write Status `locked` only. Say the reuse and
-   change lines from step 5. Run `frame show` again and follow
-   step 8. Do not AskUserQuestion. The user sentence that opened
-   this screen is not a choice.
-   `ask` / `revise` is not a user question. Do not present
-   Modify / Keep / Stop. Ignore those `choices`. Drop the named
-   decision and ask the replacement, as in step 2.
-8. `proceed` — the table is locked, and the user is not changing
-   a named decision. If they are, step 2 already handled it. If
-   `translation` is null, say
-   that this lock has no splitter translation. Do not load
-   `build-ml-pipeline` and do not return to `model-ml-pipeline`.
-   Stop. If `model-ml-pipeline` dispatched this turn, return to
-   that coordinator and stop. Do not start build, write a design
-   note, or run the git close from here. If no experiment script
-   exists and History has no running, done, or abandoned model
-   row, and `status.skills.model-ml-pipeline` is true, load that
-   skill and stop. Do not write a design note here. Do not
-   `git end-turn`. Otherwise run
-   `python -m skore_skills git end-turn --stage implement`. If
-   JSON `action` is `invoke`, load `persist-ml-git` only if
-   `status.skills.persist-ml-git` is true and stop. Otherwise
-   load `triage-ml-task` only if that skill is installed.
+   `missing` lists it, which is after deployment is `groups`. Do not
+   ask any of those in the same message as deployment, and do not add
+   a conditional aside. For a question that has `candidates`, those
+   are the options. When `candidates` is absent, ask for the value
+   the reference describes. Draw on three sources, and only what they
+   actually say: the EDA report, free-form text that came with the
+   data if any is present (notes, a dictionary, or a README beside
+   the raw files), and facts the user stated. Never invent dataset
+   facts.
+
+   Write every answered value in one call using the `version` from
+   `frame show`:
+
+   ```bash
+   python -m skore_skills frame set --version <V> key1="value1" key2="value2"
+   ```
+
+   `frame set` automatically writes `null` (`None`) for every field
+   made inapplicable by `deployment` or `prediction_goal=uncovered`
+   in the same write. Do not pass `"n/a"` for inapplicable fields.
+   `"n/a"` is valid only as an explicit answer for `known_at_predict`
+   (meaning no column is known at prediction time).
+
+   If `frame set` returns `conflict` (`stale_version`): stop, show
+   the user what changed in the returned `gate`, and re-run the
+   framing gate on the new values.
+
+   For deployment, the question is the three candidates and nothing
+   else. A fold count of `1` is one train/test split drawn from a
+   single table. Offer `predefined` only when a separate training
+   table and test table already exist; do not write `prefit`.
+
+   Check the `gate` returned by `frame set` (or run `frame show`):
+   - If keys are still missing, ask those keys and stop. Do not
+     invent their values. Do not ask to confirm the decisions.
+   - If `gate.action` is `proceed`, framing is complete: say the
+     reuse and change lines below, then follow step 7.
+
+   Reuse and change lines, quoting JSON `decisions` in 2–4 lines:
+   these choices are reused for the rest of the experiment so models
+   stay comparable, and any one of them can be changed by naming it
+   (for example the comparison metric). Do not say "lock" in those
+   lines. Do not AskUserQuestion.
+7. `proceed` — framing is complete, and the user is not changing a
+   named decision. If `translation` is null, say that this framing
+   has no splitter translation, do not load `build-ml-pipeline` or
+   return to `model-ml-pipeline`, and stop. If `model-ml-pipeline`
+   dispatched this turn, return to that coordinator and stop. If no
+   experiment script exists and `status.last_experiment` is null, and
+   `status.skills.model-ml-pipeline` is true, load that skill and
+   stop. Otherwise run
+   `python -m skore_skills git end-turn --stage implement`. If JSON
+   `action` is `invoke`, load `persist-ml-git` only if
+   `status.skills.persist-ml-git` is true and stop. Otherwise load
+   `triage-ml-task` only if that skill is installed.
 
 ## Live preview
 
-After any turn that changes `journal/JOURNAL.md` (filled
-decisions, Status, that command, or lock), coalesce all edits,
-then, when `policy.site` is `true` and `export-ml-site` is
-installed, run `python -m skore_skills site build --if-stale`
-before the next question or stop. In that message, say the
-website has been updated and paste the `file://` line from
-that output verbatim. Do not name
-`journal/JOURNAL.md`. `policy.site`
-`null` or `false` does not enable or build the site. A
-read-only `frame show` with no Markdown change does not build.
+After any turn that updates the project journal (`frame set`,
+`frame clear`, `journal objective`, `journal context`), when
+`policy.site` is `true` and `export-ml-site` is installed, run
+`python -m skore_skills site build --if-stale` before the next
+question or stop. In that message, say the website has been updated
+and paste the `file://` line from that output verbatim. `policy.site`
+`null` or `false` does not enable or build the site. A read-only
+`frame show` with no change does not build.
 
 ## Stop conditions
 
-- Do not write Python, a pipeline, a test, or a design note.
-- Do not put a class name or a constructor argument in the journal.
-  `TimeSeriesSplit`, `KFold`, `GroupKFold`, and `gap=` stay out of
-  the table.
+- Do not write Python, a pipeline, a test, or experiment notes.
+- Do not put a class name or a constructor argument in modelling
+  decisions (`TimeSeriesSplit`, `KFold`, `GroupKFold`, `gap=`).
 - Do not re-ask a key that is absent from `missing`.
-- Do not ask a key in `fill_na`. `frame fill` writes those cells.
+- Do not write `"n/a"` for inapplicable fields; `frame set` stores
+  `None` (`null`) for them automatically.
 - Do not add an option that is absent from `candidates`.
-- Do not open a reference the JSON did not name. When the
-  command is missing, follow Fallback below instead of opening
-  a file.
-- A recorded decision changes when that command drops it, then
-  filling it like any missing one. A complete fill sets Status
-  to `locked` again. Do not ask Modify / Keep / Stop.
-- That command is the only journal edit that drops a recorded
-  decision, and only for the decision the user named. It stamps
-  `Revised on`; do not type that date. Do not rewrite
-  `experiments/`, `audit/`, or a report in this skill.
-- After that decision is dropped, do not run an existing
-  experiment script. Say that it still uses the previous splitter
-  and metric. Show the command once, in a fence. The next build
-  or evaluate rewrites it after the table is complete again.
+- Do not open a reference the JSON did not name.
+- Always pass `--version <V>` from the latest `frame show` on
+  `frame set` and `frame clear`. On `conflict`, re-read, show what
+  changed, and re-run the gate — never silently overwrite.
+- Do not rewrite `experiments/`, `audit/`, or a report in this skill.
+- After a decision is cleared, do not run an existing experiment
+  script. Say it still uses the previous splitter/metric and that
+  a new experiment will use the updated framing once complete.
 
 ## Fallback
 
-Use this when `frame show` is missing, or when the problem is not
-classification, regression, or multi-output regression. Do not
+Use this when the problem is not classification, regression, or
+multi-output regression (or `frame show` returns `uncovered`). Do not
 open any other file under `references/`. Do not invent the closed
 candidate menu.
 
 Tell the user, in a few lines, that the closed menu does not cover
 this case, so the comparison has to be written in words. Ask one
 question: what would count as a better result, and what is an honest
-baseline. Draw on the EDA report, free-form text that came with
-the data if any is present, and facts they stated. Quote a fact
-those sources already give. If that text is absent, do not invent it.
+baseline. Draw on the EDA report, free-form text shipped with the
+data if present, and facts they stated.
 
-Write the table in this same message:
-
-- Prediction goal: `uncovered`
-- Metric: the comparison, in their words, or empty if they did
-  not state it
-- Baseline note: the baseline, in their words, or empty if they
-  did not state it
-- Every other decision row: `n/a`, unless they already stated a value
-
-Do not use placeholders. Do not leave the table for a later
-message. Status is `locked` only when both the comparison and the
-baseline are already stated. Otherwise Status is `draft`. The
-words lock, modify, and stop stay out of the message.
+Write the decisions with `frame set --version <V>`:
+- `prediction_goal=uncovered`
+- `metric=<their comparison in words, or empty if not yet stated>`
+- `baseline_note=<their baseline in words, or empty if not yet stated>`
+- Every other decision is stored as `null` automatically by `frame set`
+  (not `"n/a"`).
 
 Do not name a splitter class or write code. Say these choices are
-reused for the rest of the experiment so models stay comparable,
-and that any one of them can be changed by naming it. There is no
+reused for the rest of the experiment so models stay comparable, and
+that any one of them can be changed by naming it. There is no
 splitter translation.
 
 If they say it is actually classification or regression, write that
-goal instead of `uncovered` and stop. Do not set Status to `locked`.
-The next `frame show` uses the closed menu.
-
-If the command is missing, there is no JSON. The same write uses
-the same lines. There is no splitter translation.
+`prediction_goal` instead of `uncovered` and stop; the next
+`frame show` uses the closed menu.

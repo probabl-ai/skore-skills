@@ -13,7 +13,7 @@ DataOps graph) requires the **env-dict-style** fit shape, not the
 sklearn-style `(X, y)`.
 
 This doc spells out both shapes, when each applies, and how the
-workspace's `experiments/01_baseline.py` uses the env-dict path.
+workspace's `experiments/baseline.py` uses the env-dict path.
 
 ## Two fit shapes — pick by estimator type
 
@@ -129,116 +129,61 @@ rows. They are not CV `split_kwargs`. See
 After `skore.evaluate`, the attached name is a row in
 `report.metrics.summarize().frame()`.
 
-## Persisting to the Project store
+## Persisting through `experiment.run`
 
-Every report goes under a **stable key** in the workspace's
-`skore.Project` so future runs can read it back (the
-`audit-ml-pipeline` skill renders each report to a markdown
-digest, and `review-ml-experiment` reads that digest to write idea
-candidates).
-
-The Project init form depends on the workspace's `skore mode:`
-decision (`status.policy.skore_mode`; gate owned by
-`evaluate-ml-pipeline` § "G-SKORE-MODE"). Three forms; pick the one
-matching the workspace:
+Every experiment is stored in the workspace's `skore.Project` (opened
+with `open_project(PROJECT_ROOT)`, reading the mode and locator from
+`.skore`). Running `experiment.run(...)` evaluates the learner,
+persists the report under `experiment.name` with `report.id ==
+experiment.id`, and transitions the experiment to `history`:
 
 ```python
-# local mode
-project = skore.Project(
-    name="load-forecast",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
-)
-project.put("01_baseline", report)
+from skore_skills.project import find_experiment, open_project
+
+project = open_project(PROJECT_ROOT)
+experiment = find_experiment(project, "baseline")
+assert experiment is not None
+report = experiment.run(learner, data={"data_dir": str(DATA_DIR)})
 ```
 
-```python
-# hub mode — no skore.login; key from `skore hub api-key generate`
-project = skore.Project(
-    name="load-forecast",
-    mode="hub",
-    workspace="<hub-workspace>",  # the Skore Hub org/team identifier
-    host="<hub-host>",
-)
-project.put("01_baseline", report)
-```
-
-```python
-# mlflow mode  (no login — auth is the MLflow server's concern)
-project = skore.Project(
-    name="load-forecast",            # MLflow experiment name
-    mode="mlflow",
-    tracking_uri="http://127.0.0.1:5000",  # recorded at G-SKORE-MODE
-)
-project.put("01_baseline", report)   # key = MLflow run name
-```
-
-- **Key convention**: file stem of the experiment script. Re-using
-  the key in a later run overwrites the previous report — fork into
-  a new experiment file if you want both. (In mlflow mode the key
-  is the run name under the experiment.)
-- **`workspace=`** — required by local and hub modes, with a
-  different meaning each: local takes an **on-disk directory**
-  (`str(PROJECT_ROOT / "reports")`, created on first `put`), hub
-  takes the **Skore Hub org/team identifier** (`workspace="<hub-workspace>"`).
-  Hub also takes `host=` (the Hub address). **Not** a valid kwarg
-  in mlflow mode.
-- **mlflow-mode `tracking_uri=`** — the MLflow tracking server URI
-  (HTTP(S) server, `sqlite:///…`, or `file:./mlruns` backend).
-  mlflow-only kwarg; no `login()`. `skore[mlflow]` extra required.
-  `project.delete(...)` is supported for mlflow-mode projects (it
-  removes the matching experiment; raises `LookupError` if none
-  exists at the `tracking_uri`).
-- **`name=`** — short, stable, per-workspace name, used directly as
-  the bare project name in **all** modes (mlflow uses it as the
-  experiment name). Set once at project bootstrap inside each
-  experiment script's `skore.Project(...)` call (the agent reads
-  the value from `experiments/01_baseline.py` when needed; there is
-  no auto-discovery script).
+- **Name convention**: readable slug matching the experiment name
+  (`experiments/<name>.py`, no `NN_` prefix). Finished experiments in
+  `history` are immutable; create a new experiment with a new name for
+  a new run.
 
 ## Reading back later
 
-The skore Project keys reports by an internal id (a long hash), not by
-the user-facing string key. To retrieve, `summarize()` first to get
-the id:
+The skore Project keys reports by id (`report.id == experiment.id` for
+local projects, or the backend report id from `project.summarize()`):
 
 ```python
-import skore
+from skore_skills.project import open_project
 
-# Project init form follows the workspace's `skore mode:` decision.
-# Local-mode form shown here; for hub mode see the previous section.
-project = skore.Project(
-    name="load-forecast",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
-)
+project = open_project(PROJECT_ROOT)
 frame = project.summarize().frame()
-id_ = frame.index[frame["key"] == "01_baseline"][0]
+id_ = frame.index[frame["key"] == "baseline"][0]
 report = project.get(id_)
 report.metrics.summarize().frame()  # task-appropriate headline metrics
-report.checks.summarize().frame()    # automated checks (passed / issue / tip)
+report.checks.summarize()           # automated checks (passed / issue / tip)
 ```
 
 `project.summarize()` returns a display. `.frame()` is the pandas
 DataFrame, indexed by id, with columns: `key`, `date`, `learner`,
 `ml_task`, `report_type`, `dataset` (hash), plus the per-metric
-`<metric>_mean` columns. The lookup filters `key` and reads that
-index. The exact columns evolve with skore; see
-`python -m skore_skills api get` § skore.
+`<metric>_mean` columns.
 
-## Worked example — `experiments/01_baseline.py`
-
-This is the actual experiment script from the workspace:
+## Worked example — `experiments/baseline.py`
 
 ```python
 # %% [markdown]
-# # Experiment 01 — Baseline (t+12 load forecast)
+# # Baseline (t+12 load forecast)
 
 # %%
-import skore
-
 from load_forecast import PROJECT_ROOT
 from load_forecast.pipeline import build_learner
+from skore_skills.project import find_experiment, open_project
+
+NAME = "baseline"
 
 # %% [markdown]
 # ## Paths
@@ -250,17 +195,9 @@ DATA_DIR = PROJECT_ROOT / "data"
 # ## Project
 
 # %%
-project = skore.Project(
-    name="load-forecast",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
-)
-
-# %% [markdown]
-# ## Method
-#
-# Unfitted learner. After fitting, the same diagram reflects a
-# fitted fold.
+project = open_project(PROJECT_ROOT)
+experiment = find_experiment(project, NAME)
+assert experiment is not None
 
 # %% [markdown]
 # ## Learner
@@ -273,30 +210,21 @@ learner
 # ## Evaluate
 
 # %%
-report = skore.evaluate(
+report = experiment.run(
     learner,
     data={"data_dir": str(DATA_DIR)},
 )
-# A custom check the user asked for is added here, before summarize.
-report.checks.summarize()
-
-# %% [markdown]
-# ## Persist
-
-# %%
-project.put("01_baseline", report)
 report
 ```
 
-The agent does not run that file. Copy `templates/materialize.py`
-to `scratch/results/01_baseline/materialize.py`, put the same
-`skore.evaluate` / `checks.summarize()` / `project.put` in the
-`<CALL>` block, and run that file once. The tail writes
-`report.html`, `report.txt`, `checks.html`, `metrics.html`,
-`id.txt`, and the Method files (`pipeline.svg` and the DataOp
-report `pipeline/`, from `eval=False`). Write `locator.txt`
-from `id.txt`. When
-notebooks are on, `notebook fill` the experiment with empty
+The agent does not run that file. Copy `templates/materialize.py` to
+`scratch/results/<name>/materialize.py`, put the same
+`experiment.run(...)` call in the `<CALL>` block, and run that file
+once. The tail writes `report.html`, `report.txt`, `checks.html`,
+`metrics.html`, `id.txt`, and the Method files (`pipeline.svg` and the
+DataOp report `pipeline/`, from `eval=False`). Write `locator.txt`
+from `id.txt` and append the initial summary to `experiment.notes`.
+When notebooks are on, `notebook fill` the experiment with empty
 outputs. Do not `notebook convert` it.
 
 Note the clean separation:
@@ -304,28 +232,19 @@ Note the clean separation:
 - **`data_dir_preview=DATA_DIR`** on `build_learner()` makes
   `learner.skb.preview()` work interactively; it does **not** affect
   what `evaluate` actually fits on.
-- **`data={"data_dir": str(DATA_DIR)}`** is what `evaluate` uses to
-  bind the source var at fit/CV time.
+- **`data={"data_dir": str(DATA_DIR)}`** is what `experiment.run` uses
+  to bind the source var at fit/CV time.
 - **No `splitter=`.** The locked `cv` is already on the learner.
   See `evaluate-ml-pipeline/references/metadata-routing.md`.
-- **No agent-only `print` calls or HTML writes** — inspection
-  and the HTML / locator files are the agent's scratch problem
-  (`scratch/results/<stem>/materialize.py`; see
-  `python -m skore_skills api get` § "`scratch/` conventions"),
-  not the experiment script. `report.checks.summarize()` runs
-  before `project.put` so the stored report holds the check
-  results. The bare `report` line after `put` is jupytext
-  display, not a debug print.
+- **No agent-only `print` calls or HTML writes** — inspection and HTML
+  materialization belong in `scratch/results/<name>/materialize.py`.
 
 ## When `evaluate` is too coarse — escalate
 
-If the default `evaluate(...)` dispatch doesn't fit (you need
-explicit `train_data=` / `test_data=` on `EstimatorReport` for
-this one learner), construct that report class directly.
-Look up the signatures via `python -m skore_skills api get` against the installed skore
-version — the kwargs differ between `EstimatorReport` (uses
-`train_data` / `test_data`) and `CrossValidationReport` (uses
-`splitter`).
+If the default `evaluate(...)` dispatch doesn't fit (you need explicit
+`train_data=` / `test_data=` on `EstimatorReport`), construct that
+report class directly and confirm signatures via
+`python -m skore_skills api get`.
 
 ## Companion references
 
@@ -335,6 +254,6 @@ version — the kwargs differ between `EstimatorReport` (uses
   source-bound vars vs materialized `(X, y)` bindings.
 - `evaluate-ml-pipeline` — the call, the locator, and the close.
   CV wiring is `references/metadata-routing.md`.
-- `review-ml-experiment` — reads the audit digest at
-  `scratch/audit/<stem>/audit.md` (produced by `audit-ml-pipeline`)
-  and writes one idea file per `issue` / `tip` line.
+- `audit-ml-pipeline` and `review-ml-experiment` — inspect the report,
+  create `aside` ideas from fired checks and design gaps, and offer
+  upkeep.

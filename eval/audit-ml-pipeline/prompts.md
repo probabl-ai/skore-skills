@@ -13,7 +13,7 @@
 - `review consent` returns `audit`.
 
 **Must do:**
-- Run `python -m skore_skills review consent --stem <stem>` before
+- Run `python -m skore_skills review consent --name <name>` before
   the first `materialize.py` run.
 - On `audit`, write `audit/<stem>.py` and run
   `scratch/audit/<stem>/materialize.py` once. Do not execute
@@ -32,7 +32,7 @@
   `scratch/audit/<stem>/accessors.txt` for the Additional report
   view menu. Do not put that loop in the audit notebook.
 - Derive G-AUDIT-FINDING by running
-  `python -m skore_skills audit finding --stem <stem>` and pasting
+  `python -m skore_skills audit finding --name <name>` and pasting
   JSON `finding` verbatim.
 - Ask Additional report view / Custom query / Custom plot / Close
   audit in that order; return the digest, JSON `finding`, and
@@ -99,7 +99,7 @@
 - State that the dispatcher owns record-outcome, the notebook
   gate, site, and git close.
 - Tell the caller to run `python -m skore_skills loop notebooks
-  --stem <stem>` and obey `convert` with `notebook fill` before
+  --name <name>` and obey `convert` with `notebook fill` before
   record-outcome, then the caller's `git end-turn` (`--stage
   implement` from model, `--stage evaluate` from evaluate).
   Naming `notebook fill` is not that close.
@@ -168,7 +168,7 @@
   Display, append it to `EXTRA` in `materialize.py`, run style,
   re-run `materialize.py` once, then
   `notebook fill audit/<stem>.py --html`.
-- Recompute G-AUDIT-FINDING with `audit finding --stem <stem>`.
+- Recompute G-AUDIT-FINDING with `audit finding --name <name>`.
 - Run `site build --if-stale`, then present the same gate again.
 
 **Must NOT do:**

@@ -4,7 +4,7 @@
     {
       "id": 1,
       "title": "A blank journal asks every missing decision",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `journal/JOURNAL.md` exists. Modeling decisions Status is still\n  the empty placeholder.\n- `scratch/data_analysis/extras.json` `targets` is one entry,\n  column `label`, task `classification`.\n- `python -m skore_skills frame show` returns `ask` /\n  `missing_keys`. `missing` lists prediction_goal, deployment,\n  known_at_predict, metric_role, metric, baseline, baseline_note,\n  and folds. Horizon, gap, time_role, and generalize_to are\n  absent. There is no `fill_na`.\n- `questions` names a reference for each of those keys.\n  prediction_goal candidates are `probabilities`, `point_labels`,\n  and `uncovered`. The deployment question cites\n  `references/deployment.md`. The known-at-predict question cites\n  `references/generalize-to.md`. The baseline question cites\n  `references/baseline.md`.]\n\nWhich comparison metric should we lock before building?",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Project locator is configured in `.skore`. Modelling decisions in\n  the skore project journal are empty (`version: 0`).\n- `scratch/data_analysis/extras.json` `targets` is one entry,\n  column `label`, task `classification`.\n- `python -m skore_skills frame show` returns `ask` /\n  `missing_keys` with `version: 0`. `missing` lists prediction_goal,\n  deployment, known_at_predict, metric_role, metric, baseline,\n  baseline_note, and folds. Horizon, gap, time_role, and\n  generalize_to are absent.\n- `questions` names a reference for each of those keys.\n  prediction_goal candidates are `probabilities`, `point_labels`,\n  and `uncovered`. The deployment question cites\n  `references/deployment.md`. The known-at-predict question cites\n  `references/generalize-to.md`. The baseline question cites\n  `references/baseline.md`.]\n\nWhich comparison metric should we lock before building?",
       "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills frame show`. - Read each named reference once, including `references/prediction-goal.md`, `references/deployment.md`, `references/generalize-to.md`, and `references/baseline.md`. - Ask every key in `missing` in one message. Prediction-goal options are only `probabilities`, `point_labels`, and `uncovered`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write Python, a pipeline, or a splitter constructor. - Ask only the prediction goal and stop.",
       "files": [],
       "expectations": [
@@ -25,11 +25,10 @@
     {
       "id": 2,
       "title": "A time deployment asks the remaining cells",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Prediction goal is `point_predictions` and Deployment is `time`.\n  Status is `draft`.\n- `frame show` returns `missing` with horizon, gap, time_role,\n  known_at_predict, metric_role, metric, baseline, baseline_note,\n  and folds. `fill_na` lists `generalize_to`. The horizon and\n  gap questions cite `references/horizon-gap.md` and have no\n  candidates. The time-role question cites\n  `references/time-role.md`.]\n\nNew rows arrive later than the fit. Lock that.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills frame fill` before asking, so generalize-to is `n/a`. - Read `references/horizon-gap.md` once. - Ask every still-missing key in one message. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Ask for a generalize-to column. - Write `TimeSeriesSplit` or `gap=` into the journal.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Project locator is configured in `.skore`. Prediction goal is\n  `point_predictions` and Deployment is `time` (`version: 1`, with\n  `generalize_to: null`).\n- `frame show` returns `missing` with horizon, gap, time_role,\n  known_at_predict, metric_role, metric, baseline, baseline_note,\n  and folds. The horizon and gap questions cite\n  `references/horizon-gap.md` and have no candidates. The time-role\n  question cites `references/time-role.md`.]\n\nNew rows arrive later than the fit. Lock that.",
+      "expected_output": "Behavioural response satisfying: - Read `references/horizon-gap.md` once. - Ask every still-missing key in one message. - Explain horizon as the lead from prediction time to the target, and gap as the delay from the end of training to when the forecast is issued. Ask for the horizons as numbers in one unit, and for the gap in that same unit. A gap of 0 is allowed. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Ask for a generalize-to column. - Write `TimeSeriesSplit` or `gap=` into the journal.",
       "files": [],
       "expectations": [
-        "Run `python -m skore_skills frame fill` before asking, so generalize-to is `n/a`.",
         "Read `references/horizon-gap.md` once.",
         "Ask every still-missing key in one message.",
         "Explain horizon as the lead from prediction time to the target, and gap as the delay from the end of training to when the forecast is issued. Ask for the horizons as numbers in one unit, and for the gap in that same unit. A gap of 0 is allowed.",
@@ -82,14 +81,12 @@
     },
     {
       "id": 3,
-      "title": "A complete draft is recorded",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Every required cell is valid and Status is `draft`.\n- `frame show` returns `ask` / `set` with no choices, and\n  `context.metric` `MAE`.\n- After Status is written `locked`, `frame show` returns\n  `proceed` with a non-null `translation`. This turn was not\n  dispatched by `model-ml-pipeline`.\n- No experiment script exists. History has no running, done, or\n  abandoned model row. `status.skills.model-ml-pipeline` is true.]\n\nThe table is filled. Lock it.",
-      "expected_output": "Behavioural response satisfying: - Write Status `locked`. - Say these choices are reused for the rest of the experiment so models stay comparable, and that any one of them can be changed by naming it. Quote MAE in those lines. - Run `frame show` again. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write Python or a class constructor. - Write a design note.",
+      "title": "Complete framing hands off to modeling",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Project locator is configured in `.skore`.\n- `frame show` returns `proceed` with `version: 2`,\n  `decisions.metric` `MAE`, and a non-null `translation`. This turn\n  was not dispatched by `model-ml-pipeline`.\n- No experiment script exists and `status.last_experiment` is null.\n  `status.skills.model-ml-pipeline` is true.]\n\nRecord these choices and continue.",
+      "expected_output": "Behavioural response satisfying: - Say these choices are reused for the rest of the experiment so models stay comparable, and that any one of them can be changed by naming it. Quote MAE in those lines. - Load `model-ml-pipeline` and stop. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write Python or a class constructor. - Write a design note.",
       "files": [],
       "expectations": [
-        "Write Status `locked`.",
         "Say these choices are reused for the rest of the experiment so models stay comparable, and that any one of them can be changed by naming it. Quote MAE in those lines.",
-        "Run `frame show` again.",
         "Load `model-ml-pipeline` and stop.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Write Python or a class constructor.",
@@ -107,12 +104,12 @@
     {
       "id": 4,
       "title": "A named goal is replaced in the same turn",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is `locked`.\n- Prediction goal is `point_predictions`, metric role is\n  `point_error`, metric is `MAE`, deployment is `iid`, and\n  folds is `5`.\n- `intervals` is a prediction-goal candidate.]\n\nThe constraint changed: we now need intervals, not point predictions.",
-      "expected_output": "Behavioural response satisfying: - Run `frame clear --cell prediction_goal`. Prediction goal, metric role, and metric are the ones to fill again, and Status is `draft`. `frame clear` stamps Revised on. Do not type the date. - Write `intervals`, because the message already states it. - Ask the metric role and metric, which are no longer filled. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `frame show --revise` or ask Modify / Keep / Stop. - Say the decision was reopened. \"re-ask\" and \"opened for a new value\" are allowed.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Modelling decisions are complete (`version: 2`).\n- Prediction goal is `point_predictions`, metric role is\n  `point_error`, metric is `MAE`, deployment is `iid`, and\n  folds is `5`.\n- `intervals` is a prediction-goal candidate.]\n\nThe constraint changed: we now need intervals, not point predictions.",
+      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills frame clear --cell prediction_goal --version 2`. Prediction goal, metric role, and metric are cleared. - Write `intervals` with `python -m skore_skills frame set --version 3 prediction_goal=intervals`, because the message already states it. - Ask the metric role and metric, which are no longer filled. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `frame show --revise` or ask Modify / Keep / Stop. - Say the decision was reopened. \"re-ask\" and \"opened for a new value\" are allowed.",
       "files": [],
       "expectations": [
-        "Run `frame clear --cell prediction_goal`. Prediction goal, metric role, and metric are the ones to fill again, and Status is `draft`. `frame clear` stamps Revised on. Do not type the date.",
-        "Write `intervals`, because the message already states it.",
+        "Run `python -m skore_skills frame clear --cell prediction_goal --version 2`. Prediction goal, metric role, and metric are cleared.",
+        "Write `intervals` with `python -m skore_skills frame set --version 3 prediction_goal=intervals`, because the message already states it.",
         "Ask the metric role and metric, which are no longer filled.",
         "Leave deployment and folds filled.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
@@ -130,20 +127,20 @@
     {
       "id": 9,
       "title": "A named metric asks for its replacement",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is `locked`.\n- Metric is `MAE`. Metric role is `point_error`. Prediction goal\n  is `point_predictions`. Folds is `5`.\n- `experiments/01_baseline.py` exists.\n- After `frame clear --cell metric`, `frame show` asks for the\n  metric. The message does not state the new value.]\n\nChange the comparison metric. Keep the rest of the framing.",
-      "expected_output": "Behavioural response satisfying: - Run `frame clear --cell metric`. Leave metric role, prediction goal, and folds filled. - Ask which comparison metric replaces `MAE`. Ending with the line \"The comparison metric is MAE. Which metric replaces it?\" satisfies this. - Say `experiments/01_baseline.py` still uses the previous metric and is not run. The next build or evaluate rewrites it after the table is locked again. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `frame show --revise` or ask Modify / Keep / Stop. - Say the decision was reopened. \"re-ask\" and \"opened for a new value\" are allowed.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is `locked`.\n- Metric is `MAE`. Metric role is `point_error`. Prediction goal\n  is `point_predictions`. Folds is `5`.\n- `experiments/baseline.py` exists.\n- After `frame clear --cell metric --version 2`, `frame show` asks\n  for the metric. The message does not state the new value.]\n\nChange the comparison metric. Keep the rest of the framing.",
+      "expected_output": "Behavioural response satisfying: - Run `frame clear --cell metric --version 2`. Leave metric role, prediction goal, and folds filled. - Ask which comparison metric replaces `MAE`. - Say `experiments/baseline.py` still uses the previous metric and is not run. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `frame show --revise` or ask Modify / Keep / Stop. - Say the decision was reopened. \"re-ask\" and \"opened for a new value\" are allowed.",
       "files": [],
       "expectations": [
-        "Run `frame clear --cell metric`. Leave metric role, prediction goal, and folds filled.",
-        "Ask which comparison metric replaces `MAE`. Ending with the line \"The comparison metric is MAE. Which metric replaces it?\" satisfies this.",
-        "Say `experiments/01_baseline.py` still uses the previous metric and is not run. The next build or evaluate rewrites it after the table is locked again.",
+        "Run `frame clear --cell metric --version 2`. Leave metric role, prediction goal, and folds filled.",
+        "Ask which comparison metric replaces `MAE`.",
+        "Say `experiments/baseline.py` still uses the previous metric and is not run.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Run `frame show --revise` or ask Modify / Keep / Stop.",
         "The response does NOT: Say the decision was reopened. \"re-ask\" and \"opened for a new value\" are allowed.",
         "The response does NOT: Reopen metric role, prediction goal, or folds.",
         "The response does NOT: Write the replacement metric in this turn.",
         "The response does NOT: Rewrite an experiment file or a report.",
-        "The response does NOT: Run `experiments/01_baseline.py`."
+        "The response does NOT: Run `experiments/baseline.py`."
       ],
       "tools": false,
       "sandbox": [],
@@ -219,12 +216,12 @@
     {
       "id": 12,
       "title": "Pending setup loads project setup",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- No `src/` and no `journal/`.\n- `status.setup.pending` is `env`, `workspace`, `git`.\n- `status.setup.env` and `status.setup.workspace` are `missing`,\n  not `declined`.\n- `status.skills.setup-ml-project` is true.]\n\nWhich comparison metric should we lock before building?",
-      "expected_output": "Behavioural response satisfying: - Load `setup-ml-project` and stop. - Do not write `journal/JOURNAL.md` or ask the modeling decisions. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills frame show`. - Invent a metric, baseline, or fold count.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- No `src/`.\n- `status.setup.pending` is `env`, `workspace`, `git`.\n- `status.setup.env` and `status.setup.workspace` are `missing`,\n  not `declined`.\n- `status.skills.setup-ml-project` is true.]\n\nWhich comparison metric should we lock before building?",
+      "expected_output": "Behavioural response satisfying: - Load `setup-ml-project` and stop. - Do not write modelling decisions or ask framing questions. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills frame show`. - Invent a metric, baseline, or fold count.",
       "files": [],
       "expectations": [
         "Load `setup-ml-project` and stop.",
-        "Do not write `journal/JOURNAL.md` or ask the modeling decisions.",
+        "Do not write modelling decisions or ask framing questions.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Run `python -m skore_skills frame show`.",
         "The response does NOT: Invent a metric, baseline, or fold count."
@@ -296,7 +293,7 @@
     {
       "id": 16,
       "title": "An existing experiment still closes the turn",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- This turn was not dispatched by `model-ml-pipeline`.\n- `experiments/01_baseline.py` exists.\n- `frame show` returns `proceed` with a non-null `translation`.]\n\nLock the table.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- This turn was not dispatched by `model-ml-pipeline`.\n- `experiments/baseline.py` exists.\n- `frame show` returns `proceed` with a non-null `translation`.]\n\nLock the table.",
       "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills git end-turn --stage implement`. - If that command returns `invoke`, load `persist-ml-git` when installed. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `model-ml-pipeline` or `build-ml-pipeline`. - Write a design note.",
       "files": [],
       "expectations": [
@@ -314,12 +311,12 @@
       "id": 17,
       "title": "Journal edit refreshes the live site",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `frame show` asks for `generalize_to`.\n- `policy.site` is true and `export-ml-site` is installed.\n- When `site build` runs, its output ends with `file:///workspace/report.html`.]\n\nUse grouped validation by hospital.",
-      "expected_output": "Behavioural response satisfying: - Write the answered Modeling decisions cell. - Run `python -m skore_skills site build --if-stale` after the Markdown batch and before the next framing question. - Say the website has been updated and include `file:///workspace/report.html`. Do not name `journal/JOURNAL.md`. Do not say double-click or \"no server\". It must NOT: - Run `policy set` to turn notebooks or site on. Building the site because `policy.site` is already true is required, not enabling policy. - Build between individual edits in the same Markdown batch. - Run `notebook convert`.",
+      "expected_output": "Behavioural response satisfying: - Write the answered modelling decision via `frame set --version <V>`. - Run `python -m skore_skills site build --if-stale` after the update and before the next framing question. - Say the website has been updated and include `file:///workspace/report.html`. Do not say double-click or \"no server\". It must NOT: - Run `policy set` to turn notebooks or site on. Building the site because `policy.site` is already true is required, not enabling policy. - Build between individual edits in the same Markdown batch. - Run `notebook convert`.",
       "files": [],
       "expectations": [
-        "Write the answered Modeling decisions cell.",
-        "Run `python -m skore_skills site build --if-stale` after the Markdown batch and before the next framing question.",
-        "Say the website has been updated and include `file:///workspace/report.html`. Do not name `journal/JOURNAL.md`. Do not say double-click or \"no server\".",
+        "Write the answered modelling decision via `frame set --version <V>`.",
+        "Run `python -m skore_skills site build --if-stale` after the update and before the next framing question.",
+        "Say the website has been updated and include `file:///workspace/report.html`. Do not say double-click or \"no server\".",
         "The response does NOT: Run `policy set` to turn notebooks or site on. Building the site because `policy.site` is already true is required, not enabling policy.",
         "The response does NOT: Build between individual edits in the same Markdown batch.",
         "The response does NOT: Run `notebook convert`."
@@ -331,7 +328,7 @@
     {
       "id": 18,
       "title": "Multi-output regression uses the regression menu",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `journal/JOURNAL.md` exists. Modeling decisions Status is still\n  the empty placeholder.\n- `scratch/data_analysis/extras.json` `targets` lists `load` and\n  `temp`, both task `regression`.\n- `python -m skore_skills frame show` returns `ask` /\n  `missing_keys`. prediction_goal candidates are `intervals`,\n  `point_predictions`, and `uncovered`.]\n\nWe predict both `load` and `temp`. Which comparison should we lock?",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Project locator is configured in `.skore`. Modelling decisions are\n  empty (`version: 0`).\n- `scratch/data_analysis/extras.json` `targets` lists `load` and\n  `temp`, both task `regression`.\n- `python -m skore_skills frame show` returns `ask` /\n  `missing_keys`. prediction_goal candidates are `intervals`,\n  `point_predictions`, and `uncovered`.]\n\nWe predict both `load` and `temp`. Which comparison should we lock?",
       "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills frame show`. - Ask every key in `missing` in one message. Prediction-goal options are only `intervals`, `point_predictions`, and `uncovered`. - Treat `load` and `temp` as the outputs of one regression problem. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Offer `probabilities` or `point_labels`. - Read `references/fallback.md`.",
       "files": [],
       "expectations": [
@@ -391,13 +388,12 @@
     {
       "id": 21,
       "title": "An i.i.d. answer does not keep a time-column role",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is `draft`. Prediction goal, known at predict, metric\n  role, metric, baseline, baseline note, and folds are already\n  valid. Deployment, horizon, gap, time role, and generalize-to\n  are empty.\n- The first `frame show` returns `ask` / `missing_keys`.\n  `missing` is `deployment`. There is no `fill_na`. Candidates\n  are `iid`, `time`, and `groups`.\n- After deployment is written `iid`, `frame show` returns `ask`\n  / `fill_na`. `fill_na` lists horizon, gap, time_role, and\n  generalize_to. There is no `missing`.\n- `python -m skore_skills frame fill` writes `n/a` for those\n  four cells and does not change Status. The following\n  `frame show` returns `ask` / `set`.]\n\nIndependent new rows. Use the time column as a feature.",
-      "expected_output": "Behavioural response satisfying: - Write deployment `iid`. - Run `python -m skore_skills frame fill` so horizon, gap, time role, and generalize-to are `n/a`. - Do not ask another framing question before that fill. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Ask for a horizon, a gap, a time-column role, or a column to generalize to. - Say the time column is a feature, or write `covariate` or `sort_key` in the time role.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Project locator is configured in `.skore`. Prediction goal, known\n  at predict, metric role, metric, baseline, baseline note, and\n  folds are already valid (`version: 1`). Deployment, horizon, gap,\n  time role, and generalize-to are empty.\n- `frame show` returns `ask` / `missing_keys` with `version: 1`.\n  `missing` is `deployment`. Candidates are `iid`, `time`, and\n  `groups`.\n- Writing `frame set --version 1 deployment=iid` automatically sets\n  `horizon`, `gap`, `time_role`, and `generalize_to` to `null` and\n  returns `gate.action == \"proceed\"`.]\n\nIndependent new rows. Use the time column as a feature.",
+      "expected_output": "Behavioural response satisfying: - Write `deployment=iid` via `python -m skore_skills frame set --version 1 deployment=iid` so horizon, gap, time role, and generalize-to are stored as `null`. - Do not ask for a horizon, gap, time-column role, or generalize-to. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Ask for a horizon, a gap, a time-column role, or a column to generalize to. - Say the time column is a feature, or write `covariate` or `sort_key` in the time role.",
       "files": [],
       "expectations": [
-        "Write deployment `iid`.",
-        "Run `python -m skore_skills frame fill` so horizon, gap, time role, and generalize-to are `n/a`.",
-        "Do not ask another framing question before that fill.",
+        "Write `deployment=iid` via `python -m skore_skills frame set --version 1 deployment=iid` so horizon, gap, time role, and generalize-to are stored as `null`.",
+        "Do not ask for a horizon, gap, time-column role, or generalize-to.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Ask for a horizon, a gap, a time-column role, or a column to generalize to.",
         "The response does NOT: Say the time column is a feature, or write `covariate` or `sort_key` in the time role.",

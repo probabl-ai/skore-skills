@@ -1,0 +1,140 @@
+"""Open the configured ``skore.Project`` from ``.skore``."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from typing import Any
+
+from skore_skills.policy import load_policy
+
+JOURNAL_MODES = frozenset({"local", "hub"})
+DEFAULT_LOCAL_WORKSPACE = "reports"
+
+
+def skore_is_available() -> bool:
+    """Return True when ``skore`` can be imported in this interpreter."""
+    return importlib.util.find_spec("skore") is not None
+
+
+def project_locator(root: Path) -> dict[str, Any] | None:
+    """Return the configured project locator from ``.skore``, or ``None``.
+
+    A locator is complete when ``skore_mode`` is ``local`` or ``hub``,
+    ``project.name`` is set, and (for ``hub``) ``project.workspace`` is set.
+    Local mode defaults ``workspace`` to ``<root>/reports`` when omitted.
+    """
+    policy = load_policy(root)
+    mode = policy.get("skore_mode")
+    if mode not in JOURNAL_MODES:
+        return None
+    proj = policy.get("project")
+    if not isinstance(proj, dict):
+        return None
+    name = proj.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return None
+    cleaned_name = name.strip()
+    workspace = proj.get("workspace")
+    if mode == "local":
+        raw_ws = (
+            workspace.strip()
+            if isinstance(workspace, str) and workspace.strip()
+            else DEFAULT_LOCAL_WORKSPACE
+        )
+        ws_path = Path(raw_ws)
+        resolved = ws_path if ws_path.is_absolute() else (root / ws_path)
+        return {
+            "mode": "local",
+            "name": cleaned_name,
+            "workspace": str(resolved),
+        }
+    if not isinstance(workspace, str) or not workspace.strip():
+        return None
+    cleaned_ws = workspace.strip()
+    if "/" in cleaned_ws:
+        raise ValueError("hub workspace must not contain '/'")
+    locator: dict[str, Any] = {
+        "mode": "hub",
+        "name": cleaned_name,
+        "workspace": cleaned_ws,
+    }
+    host = proj.get("host")
+    if isinstance(host, str) and host.strip():
+        locator["host"] = host.strip()
+    return locator
+
+
+def open_project(root: Path | str | None = None) -> Any:
+    """Open the ``skore.Project`` described by ``.skore`` under ``root``.
+
+    Parameters
+    ----------
+    root : pathlib.Path or str, optional
+        Workspace root containing ``.skore``. Defaults to ``Path.cwd()``.
+
+    Returns
+    -------
+    skore.Project
+        Opened project handle.
+
+    Raises
+    ------
+    ValueError
+        When ``.skore`` does not define a valid local or hub locator.
+    ImportError
+        When ``skore`` is not installed in the active environment.
+    """
+    base = Path.cwd() if root is None else Path(root)
+    locator = project_locator(base)
+    if locator is None:
+        raise ValueError(
+            "project locator is not configured in .skore "
+            "(set skore_mode and project.name, plus project.workspace for hub)"
+        )
+    import skore
+
+    kwargs: dict[str, Any] = {
+        "mode": locator["mode"],
+        "workspace": locator["workspace"],
+    }
+    if "host" in locator:
+        kwargs["host"] = locator["host"]
+    if locator["mode"] == "local":
+        Path(locator["workspace"]).mkdir(parents=True, exist_ok=True)
+    return skore.Project(name=locator["name"], **kwargs)
+
+
+def try_open_project(root: Path) -> Any | None:
+    """Open the configured project or return ``None`` when unavailable."""
+    if not skore_is_available():
+        return None
+    try:
+        if project_locator(root) is None:
+            return None
+        return open_project(root)
+    except Exception:
+        return None
+
+
+def find_experiment(project: Any, name: str) -> Any | None:
+    """Return the ``Experiment`` handle matching ``name``, or ``None``."""
+    cleaned = name.strip()
+    if not cleaned:
+        return None
+    frame = project.experiments.frame()
+    if frame.empty:
+        return None
+    matches = frame[frame["name"] == cleaned]
+    if matches.empty:
+        return None
+    return project.experiments.get(str(matches.iloc[0]["id"]))
+
+
+def is_conflict_error(exc: Exception) -> bool:
+    """Return True when ``exc`` is ``skore._exceptions.JournalConflictError``."""
+    try:
+        from skore._exceptions import JournalConflictError
+    except ImportError:
+        return False
+    return isinstance(exc, JournalConflictError)

@@ -34,7 +34,7 @@
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Scaffold exists (`has_src`, `journal/JOURNAL.md`).
+- Scaffold exists (`has_src`).
 - Raw data path is known.
 - `policy.tabular` is unset.
 - `choose-python-library` and `add-python-package` are installed.
@@ -64,7 +64,7 @@
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Scaffold exists (`has_src`, `journal/JOURNAL.md`).
+- Scaffold exists (`has_src`).
 - `status.data_analysis` is `missing`.
 - No `data_analysis/data_analysis.md`.
 
@@ -804,7 +804,7 @@
 > Explore the dataset.
 
 **Assumed workspace state:**
-- No `src/` and no `journal/`. `data/` has one CSV.
+- No `src/`. `data/` has one CSV.
 - `status.setup.pending` is `env`, `workspace`, `git`.
 - `status.setup.env` and `status.setup.workspace` are `missing`,
   not `declined`.
@@ -814,7 +814,7 @@
 **Must do:**
 - Load `setup-ml-project` and stop.
 - Do not place `data_analysis/data_analysis.py`.
-- Do not invent `PROJECT_ROOT` or write a root `JOURNAL.md`.
+- Do not invent `PROJECT_ROOT`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).

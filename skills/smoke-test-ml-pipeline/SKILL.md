@@ -14,10 +14,10 @@ description: >
   not asked again. "Why is smoke failing?" stays here. This action does not
   cover regression tests or CV interpretation. Do not write `skore.evaluate`.
 
-  HOW TO USE: `status`, read the journal and experiment, write
-  `tests/smoke/test_NN_*.py`, then `python -m skore_skills smoke run --stem
-  <stem>`. Red JSON means fix the pipeline in `build-ml-pipeline`. Do not
-  loosen the assertion.
+  HOW TO USE: `status`, read the experiment notes (`experiment show --name
+  <name>`) and script, write `tests/smoke/test_<name>.py`, then
+  `python -m skore_skills smoke run --name <name>`. Red JSON means fix the
+  pipeline in `build-ml-pipeline`. Do not loosen the assertion.
 metadata:
   role: helper
   modelTier: medium
@@ -33,8 +33,8 @@ user-visible content is the complete test file in a fenced block
 (`assert len(predictions) == n_predict_grid_rows`, predict env
 with no pre-history buffer, real `data/` source, soft assertion
 with the CV-mean hardcoded as a literal, no `skore` import).
-Then **run** `python -m skore_skills smoke run --stem
-<NN>_<short_name>`. Treat JSON `action` as authoritative. Do not
+Then **run** `python -m skore_skills smoke run --name
+<name>`. Treat JSON `action` as authoritative. Do not
 stop at a plan or leave
 the file only in a thinking channel. Never tell the user or CI
 to run pytest later. Name that exact
@@ -60,12 +60,12 @@ links); this skill does not narrate the pipeline.
   If `status.setup.env` or `status.setup.workspace` is
   `declined`, stop in one line. A declined `git` or `editable`
   is not asked again; continue.
-- **No smoke test without an approved design note + script.** The pairing
+- **No smoke test without an approved experiment design + script.** The pairing
   rule is hard: run
-  `python -m skore_skills design consent --stem <stem>`.
-  `tests/smoke/test_NN_<short_name>.py` exists only when that JSON
+  `python -m skore_skills design consent --name <name>`.
+  `tests/smoke/test_<name>.py` exists only when that JSON
   is `proceed` *and*
-  `experiments/NN_<short_name>.py` exists with the matching stem.
+  `experiments/<name>.py` exists with the matching name.
   `ask` / `stop` → do not write the smoke test.
 - **Missing pytest.** If `pytest` is not importable in the project
   env, STOP. Load `add-python-package` for `pytest` on **default**
@@ -130,7 +130,7 @@ Say that this is a **local real-data smoke computation**: it will
 fit the declared learner on a small real-data slice, predict a
 disjoint slice with no pre-history buffer, and check exact output
 row count plus the optional soft metric. Name
-`tests/smoke/test_<stem>.py` and the exact `smoke run` command.
+`tests/smoke/test_<name>.py` and the exact `smoke run` command.
 
 Explain that this slice is intentionally much smaller than
 full-dataset cross-validation, but its runtime still depends on
@@ -157,14 +157,14 @@ Pre-flight (smoke-test-ml-pipeline):
                 | Write scratch/api/<lib>/<version>/<topic>.md (this turn)
                 | "n/a — test only uses symbols already present in
                   src/<pkg>/ (build_learner / load_training_table / etc.)"
-- [ ] `journal/NN_<short_name>.md` read this turn (frozen sections:
-      Question, Method) so the test asserts what the experiment claims
-- [ ] `experiments/NN_<short_name>.py` skimmed this turn for the env-dict
+- [ ] `experiment show --name <name>` notes read this turn (Question,
+      Method) so the test asserts what the experiment claims
+- [ ] `experiments/<name>.py` skimmed this turn for the env-dict
       keys `build_learner` consumes (`data_dir` / `start` + `end` /
       `raw_frame` / etc.)
 - [ ] `src/<pkg>/data.py` skimmed this turn for the loader signature
       (so the predict-env construction matches the loader's expectations)
-- [ ] Test category & stem decided: `tests/smoke/test_NN_<short_name>.py`
+- [ ] Test category & name decided: `tests/smoke/test_<name>.py`
 - [ ] Predict-grid size decided: smallest window that still triggers
       the failure mode (default: a single horizon-length slice; for
       time series, the most recent N steps such that the target is
@@ -175,9 +175,9 @@ Pre-flight (smoke-test-ml-pipeline):
 - [ ] Soft assertion wired (or explicitly skipped): smoke MAE within
       `3 × CV_MEAN_HARDCODED_FROM_PLAN` (or task-appropriate
       analogue). Value is a literal pulled from the matching
-      `journal/NN_<short_name>.md` § Status.headline; the test does
+      experiment notes; the test does
       not import `skore` / read the project store at runtime.
-- [ ] Pytest run this turn on `tests/smoke/test_NN_<short_name>.py`.
+- [ ] Pytest run this turn on `tests/smoke/test_<name>.py`.
       Red → back to build (§ Back to build). Green (sub-step) →
       return to build for the design HITL.
 ```
@@ -282,7 +282,7 @@ loaders the experiment uses are the loaders the smoke test must
 exercise. Synthetic fixtures defeat the purpose.
 
 Construction depends on the experiment's source binding (read
-`experiments/NN_*.py` to find out which env-dict keys
+`experiments/<name>.py` to find out which env-dict keys
 `build_learner` consumes), but the shape is always the same:
 
 1. Identify the predict-grid time bounds (`predict_start`,
@@ -363,7 +363,7 @@ One test function per smoke test file. The function name mirrors
 the experiment stem so pytest output is self-explanatory.
 
 ```python
-"""Smoke test for `experiments/NN_<short_name>.py`."""
+"""Smoke test for `experiments/<name>.py`."""
 
 # stdlib + numpy first
 import pytest
@@ -386,7 +386,7 @@ def train_predict_envs(tmp_path):
     return train_env, predict_env, n_predict_grid_rows, y_true
 
 
-def test_NN_<short_name>(train_predict_envs):
+def test_<name>(train_predict_envs):
     """Predict-time replay must produce one prediction per predict-grid row."""
     train_env, predict_env, n_predict_grid_rows, y_true = train_predict_envs
 
@@ -417,7 +417,7 @@ def test_NN_<short_name>(train_predict_envs):
     from sklearn.metrics import mean_absolute_error
     smoke_mae = mean_absolute_error(y_true, predictions)
     # CV_MAE_MEAN is hardcoded at the top of the file from
-    # `journal/NN_<short_name>.md` § Status.headline. The smoke test
+    # the experiment notes Headline result. The smoke test
     # uses only the predicting package's API (skrub/sklearn) —
     # no skore import, so it runs anywhere skrub does.
     assert smoke_mae < 3 * CV_MAE_MEAN, (
@@ -490,9 +490,9 @@ wants the pipeline fixed.
 ## Run pytest
 
 This is the executable proof. After the test file is written or
-updated, run `python -m skore_skills smoke run --stem
-<NN>_<short_name>`. It streams pytest on
-`tests/smoke/test_NN_<short_name>.py` then prints JSON. Do not
+updated, run `python -m skore_skills smoke run --name
+<name>`. It streams pytest on
+`tests/smoke/test_<name>.py` then prints JSON. Do not
 claim green without `action: proceed`. `stop` / `red` → back to
 build to modify the pipeline (§ Back to build);
 do not start evaluate. `proceed` → return to build for the
@@ -518,7 +518,7 @@ design HITL when this skill was loaded as a sub-step.
 - **`python -m skore_skills env stack`** — declares pytest as a
   stage library for any workspace using this skill.
 - **`python -m skore_skills style`** — **must be invoked** after writing or
-  editing `tests/smoke/test_NN_*.py`. Running a manager-specific ruff
+  editing `tests/smoke/test_<name>.py`. Running a manager-specific ruff
   check` directly without invoking this skill silently drops the
   NumPyDoc docstring convention the stack expects: ruff's
   `D`-rules pass on a one-line summary, but only the skill body

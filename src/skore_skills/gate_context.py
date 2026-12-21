@@ -1,4 +1,4 @@
-"""Extract the short approval context carried by a design note."""
+"""Extract the short approval context carried by an experiment's notes."""
 
 from __future__ import annotations
 
@@ -6,11 +6,13 @@ import re
 from pathlib import Path
 from typing import Any
 
+from skore_skills.project import find_experiment, try_open_project
+
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _HEADING = re.compile(r"^##\s+(?P<name>.+?)\s*$", re.MULTILINE)
 _BULLET = re.compile(r"^\s*-\s+(?P<body>.+?)\s*$")
 _EMPTY_CONTEXT: dict[str, Any] = {
-    "note": "",
+    "name": "",
     "question": "",
     "source": "",
     "files_touched": "",
@@ -90,32 +92,44 @@ def _question(section: str) -> str:
     return ""
 
 
-def design_context(root: Path, stem: str) -> dict[str, Any]:
+def design_context(
+    root: Path, name: str, *, notes: str | None = None
+) -> dict[str, Any]:
     """Return the facts a design-approval gate must state inline.
 
     Parameters
     ----------
     root : pathlib.Path
-        Workspace root holding ``journal/``.
-    stem : str
-        Experiment stem, e.g. ``01_dummy``.
+        Workspace root configured in ``.skore``.
+    name : str
+        Experiment name, e.g. ``baseline``.
+    notes : str, optional
+        Pre-loaded experiment notes. When omitted, fetched from the project.
 
     Returns
     -------
     dict
-        ``note``, ``question``, ``source``, ``files_touched``, ``change``, and
-        ``risks``. A field the note leaves as a template placeholder comes back
-        empty so the gate reports the note is not ready instead of inventing it.
+        ``name``, ``question``, ``source``, ``files_touched``, ``change``, and
+        ``risks``. A field left as a template placeholder comes back empty.
     """
-    path = root / "journal" / f"{stem}.md"
-    if not path.is_file():
+    text = notes
+    if text is None:
+        project = try_open_project(root)
+        if project is None:
+            return dict(_EMPTY_CONTEXT)
+        exp = find_experiment(project, name)
+        if exp is None or not exp.notes:
+            return dict(_EMPTY_CONTEXT)
+        text = exp.notes
+
+    if not text or not text.strip():
         return dict(_EMPTY_CONTEXT)
 
-    sections = _sections(path.read_text(encoding="utf-8"))
+    sections = _sections(text)
     method = _items(_section(sections, "method"))
     risks = [_clean(item) for item in _items(_section(sections, "risks"))]
     return {
-        "note": f"journal/{stem}.md",
+        "name": name,
         "question": _question(_section(sections, "question")),
         "source": _field(_items(_section(sections, "motivation")), "Source(s)"),
         "files_touched": _field(method, "Files touched"),

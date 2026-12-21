@@ -80,7 +80,7 @@ declarations in the graph. Common shapes:
 | `skrub.var("predict_grid")`, `skrub.var("history_source")` | `data={"predict_grid": grid, "history_source": "/path"}` |
 
 For source-bound vars (paths), pass an absolute path — the same path
-used for `learner.skb.preview()` if you set that up. See
+used for `learner.data_op.skb.preview()` if you set that up. See
 `build-ml-pipeline/references/source-binding.md` for the source-vs-
 materialized binding decision.
 
@@ -302,7 +302,7 @@ outputs. Do not `notebook convert` it.
 Note the clean separation:
 
 - **`data_dir_preview=DATA_DIR`** on `build_learner()` makes
-  `learner.skb.preview()` work interactively; it does **not** affect
+  `learner.data_op.skb.preview()` work interactively; it does **not** affect
   what `evaluate` actually fits on.
 - **`data={"data_dir": str(DATA_DIR)}`** is what `evaluate` uses to
   bind the source var at fit/CV time.

@@ -16,7 +16,7 @@ env-dict is one binding per source; swapping a source is a one-string
 change.
 
 The `value=` keyword on `skrub.var` is the **preview** — it controls only
-what `learner.skb.preview()` shows during interactive iteration. Expose it
+what `learner.data_op.skb.preview()` shows during interactive iteration. Expose it
 as an optional caller-supplied parameter on `build_learner`; never bake a
 relative-path literal into `pipeline.py` (that would resolve against the
 CWD at execution time and silently break runs from anywhere but the

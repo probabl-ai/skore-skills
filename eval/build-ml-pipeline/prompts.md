@@ -54,7 +54,7 @@ violated.
   from `build_learner` / `build_pipeline`. A docstring that only
   names the forbidden equivalent is not a violation.
 - Use `skrub.X(...)` / `skrub.y(...)` as graph roots.
-- Call `DatOp.skb.report(...)` or `DataOp.skb.full_report` without `eval=False`
+- Call `DataOp.skb.report(...)` or `DataOp.skb.full_report` without `eval=False`
   or `SkrubLearner.report`
   (that fits). The Method snapshot is `pipeline.svg` from
   `learner.data_op.skb.draw_graph().svg` and
@@ -446,11 +446,12 @@ violated.
 
 ---
 
-## CASE_14 — Pydot/Graphviz stub is not a pipeline rewrite
+## CASE_14 — Missing Graphviz is not a pipeline rewrite
 
 **User prompt:**
-> The learner cell printed "To display the DataOp graph, please
-> install Pydot and Graphviz" instead of a figure.
+> Writing `pipeline.svg` failed with "RuntimeError: To render the
+> DataOp graph, please install Graphviz and make sure the 'dot'
+> command is in your $PATH."
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.

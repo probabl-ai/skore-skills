@@ -17,7 +17,7 @@ from skrub import selectors as s
 
 X = X.skb.apply(StandardScaler(), cols=s.numeric())
 X = X.skb.apply(OneHotEncoder(handle_unknown="ignore"), cols=s.categorical())
-X = X.skb.apply(TextEncoder(), cols=s.string())
+X = X.skb.apply(skrub.LLMEncoder(), cols=s.string())
 ```
 
 The DataOps graph composes these into a deterministic chain.
@@ -34,7 +34,7 @@ default is insufficient.
 import skrub
 from sklearn.ensemble import RandomForestRegressor
 
-predictions = X.skb.apply(skrub.tabular_pipeline(), y=y)
+predictions = X.skb.apply(skrub.tabular_pipeline("regressor"), y=y)
 # or, with an explicit predictor:
 X_vec = X.skb.apply(skrub.TableVectorizer())
 predictions = X_vec.skb.apply(RandomForestRegressor(), y=y)
@@ -53,13 +53,13 @@ products = skrub.var("products_path").skb.apply_func(load_products)
 customers = skrub.var("customers_path").skb.apply_func(load_customers)
 
 joined = orders.skb.apply(
-    skrub.Joiner(products, on="product_id"),
+    skrub.Joiner(products, key="product_id"),
 )
 joined = joined.skb.apply(
-    skrub.AggJoiner(customers, on="customer_id", operations=["mean", "count"]),
+    skrub.AggJoiner(customers, key="customer_id", operations=["mean", "count"]),
 )
 
-X = joined.drop(["order_id", "label"]).skb.mark_as_X()
+X = joined.drop(columns=["order_id", "label"]).skb.mark_as_X()
 y = joined["label"].skb.mark_as_y()
 ```
 

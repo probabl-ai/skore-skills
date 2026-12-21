@@ -34,7 +34,8 @@ A time series lock is the date-based class in the time series
 section of `build-ml-pipeline/references/custom-splitter.md`.
 
 skrub requires `cv=` whenever `split_kwargs` is set. `cv=<int>` is
-not a splitter.
+not the locked splitter: skrub runs plain `KFold` and ignores
+`groups` with only a warning.
 
 ```python
 report = skore.evaluate(
@@ -70,7 +71,8 @@ report = skore.evaluate(
 
 - `mark_as_X(split_kwargs=...)` without `cv=` — skrub raises at
   construction.
-- `mark_as_X(cv=5, split_kwargs={"groups": ...})` — not a splitter.
+- `mark_as_X(cv=5, split_kwargs={"groups": ...})` — runs plain
+  `KFold` and ignores the groups. skrub only warns.
 - `evaluate(..., splitter=...)` when the cv is on the DataOp —
   the extra kwargs are dropped.
 - A locked cv missing from the marker — return to

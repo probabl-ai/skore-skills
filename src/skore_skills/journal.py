@@ -8,7 +8,12 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-from skore_skills.project import find_experiment, is_conflict_error, open_project
+from skore_skills.project import (
+    find_experiment,
+    is_conflict_error,
+    open_project,
+    validate_experiment_name,
+)
 
 
 def _experiment_dict(
@@ -193,6 +198,7 @@ def experiment_create(
     """Create one experiment in the project."""
     import skore.agent
 
+    name = validate_experiment_name(name)
     project = open_project(root)
     final_notes = notes
     if template and final_notes is None:

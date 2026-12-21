@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,23 @@ from skore_skills.policy import load_policy
 
 JOURNAL_MODES = frozenset({"local", "hub"})
 DEFAULT_LOCAL_WORKSPACE = "reports"
+EXPERIMENT_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
+
+
+def validate_experiment_name(name: str) -> str:
+    """Return the stripped experiment ``name`` when it is a readable slug.
+
+    The name is reused in ``experiments/<name>.py``, ``audit/<name>.py``,
+    ``tests/smoke/test_<name>.py`` and the site, so it must be a lowercase
+    slug of letters, digits, hyphens, and underscores.
+    """
+    cleaned = name.strip()
+    if EXPERIMENT_NAME.fullmatch(cleaned) is None:
+        raise ValueError(
+            f"experiment name {cleaned!r} must be a lowercase slug of letters, "
+            "digits, '-' and '_' (for example 'target-encoding')"
+        )
+    return cleaned
 
 
 def skore_is_available() -> bool:

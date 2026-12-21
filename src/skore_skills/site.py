@@ -12,7 +12,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from skore_skills.project import try_open_project
+from skore_skills.project import EXPERIMENT_NAME, try_open_project
 from skore_skills.workspace import is_scaffolded, package_name
 
 CONFIG_NAME = "mkdocs.yml"
@@ -139,6 +139,12 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
             if not isinstance(notes, str) or not notes.strip():
                 continue
             name = str(row["name"])
+            slug = (
+                name
+                if EXPERIMENT_NAME.fullmatch(name)
+                else re.sub(r"[^a-z0-9_-]+", "-", name.lower()).strip("-")
+                or "experiment"
+            )
             body = notes.strip()
             reason = row["abandon_reason"]
             if (
@@ -151,11 +157,11 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
             experiments.append(
                 Page(
                     title=name,
-                    dest_name=f"experiments/{name}.md",
+                    dest_name=f"experiments/{slug}.md",
                     content=body + "\n",
-                    notebook=_notebook_for(root / "experiments", name),
+                    notebook=_notebook_for(root / "experiments", slug),
                     section="Experiments",
-                    audit=_notebook_for(root / "audit", name),
+                    audit=_notebook_for(root / "audit", slug),
                 )
             )
     return home, experiments

@@ -36,7 +36,8 @@ in this skill. `style` is ruff only.
 
 Experiments live in the skore project journal, identified by a
 readable slug `<name>` with **no numeric prefix** (e.g. `baseline`,
-`target-encoding`, not `01_baseline`).
+`target-encoding`, not `01_baseline`). A name is lowercase letters,
+digits, `-` and `_` only; `experiment create` rejects anything else.
 `python -m skore_skills experiment template --name <name> --question "<question>"`
 renders the notes template. Do not recreate it from memory. Fill
 Question, Motivation, Method, and Risks as science (what to learn,
@@ -98,7 +99,13 @@ after abandonment). There is no "Success criteria" section. Keep
    Missing notes: no `site build`, no fill from memory.
 4. Otherwise run `python -m skore_skills model choices`. Treat its
    JSON as authoritative (`model_names`, `backlog`, `ideas`,
-   `choices`).
+   `pending_design`, `choices`).
+   - `pending_design` non-empty — a design note was written but not
+     approved yet (for example the locked baseline created last
+     turn). Resume the first row: run
+     `python -m skore_skills design consent --name <name>` and follow
+     Design approval below. Do not create another experiment and do
+     not present the menu.
    - `action` `stop` / `modeling_decisions_unlocked` — load
      `frame-ml-problem` and stop. Do not offer a model menu.
    - If `choices` includes `baseline` and the user did not ask to
@@ -218,7 +225,8 @@ that gate is `proceed`. Pick a unique readable slug `<name>` (no
   (including the experiment's `name` and `version`), populate its
   notes from `experiment template` + that question, source, and the
   facts just given via `experiment notes --name <name> --version
-  <V>`, then Design approval, before build. Do not add an estimator
+  <V>` (the version returned after the row was claimed), then Design
+  approval, before build. Do not add an estimator
   or a procedure neither the row nor those facts stated. Do not add
   a new Backlog idea in this branch.
 - **Discussion (`discuss`).** Have an open conversation about what
@@ -290,7 +298,10 @@ also ask in chat whether the note looks right.
 - **Modify** → update the notes via
   `experiment notes --name <name> --version <V>` and ask this gate
   again.
-- **Stop** → do not implement.
+- **Stop** → do not implement. When the row was claimed from the
+  backlog this session (status `running`), release it with
+  `python -m skore_skills experiment release --name <name> --version <V>`
+  so another user or agent can pick it up.
 
 ## Approved-design implement loop
 

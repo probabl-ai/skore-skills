@@ -110,15 +110,40 @@ def test_ask_context_is_empty_on_an_unpopulated_note(tmp_path: Path) -> None:
     }
 
 
-def test_running_is_proceed(tmp_path: Path) -> None:
+def test_unapproved_running_asks_for_approval(tmp_path: Path) -> None:
     name = "active-run"
     exp = _create(tmp_path, name, notes=_notes())
+    started = exp.start()
+
+    payload = design_consent(tmp_path, name)
+
+    assert payload["action"] == "ask"
+    assert payload["reason"] == "first_approval"
+    assert payload["version"] == started.version
+
+
+def test_approved_running_is_proceed(tmp_path: Path) -> None:
+    name = "active-run"
+    exp = _create(tmp_path, name, notes=_notes(approved="2026-10-06"))
     exp.start()
+
+    assert design_consent(tmp_path, name) == {
+        "name": name,
+        "action": "proceed",
+        "reason": "approved",
+    }
+
+
+def test_history_is_proceed(tmp_path: Path) -> None:
+    name = "finished"
+    exp = _create(tmp_path, name, notes=_notes())
+    running = exp.start()
+    running._project._update_experiment({**running._record, "status": "history"})
 
     payload = design_consent(tmp_path, name)
 
     assert payload["action"] == "proceed"
-    assert payload["reason"] == "running"
+    assert payload["reason"] == "history"
 
 
 def test_missing_design_is_stop(tmp_path: Path) -> None:
@@ -240,10 +265,23 @@ def test_design_approve_refuses_already_approved_or_frozen(tmp_path: Path) -> No
     with pytest.raises(ValueError, match="already approved"):
         design_approve(tmp_path, "done-one", today=date(2026, 10, 6))
 
-    exp = _create(tmp_path, "running-one", notes=_notes())
-    exp.start()
-    with pytest.raises(ValueError, match="experiment status is running"):
-        design_approve(tmp_path, "running-one", today=date(2026, 10, 6))
+    exp = _create(tmp_path, "frozen-one", notes=_notes(), status="aside")
+    with pytest.raises(ValueError, match="experiment status is aside"):
+        design_approve(tmp_path, "frozen-one", today=date(2026, 10, 6))
+    assert exp.status == "aside"
+
+
+def test_design_approve_accepts_a_started_row(tmp_path: Path) -> None:
+    name = "claimed"
+    started = _create(tmp_path, name, notes=_notes()).start()
+
+    payload, code = design_approve(
+        tmp_path, name, version=started.version, today=date(2026, 10, 6)
+    )
+
+    assert code == 0
+    assert payload["action"] == "approved"
+    assert design_consent(tmp_path, name)["reason"] == "approved"
 
 
 def test_design_approve_requires_notes_and_line(tmp_path: Path) -> None:

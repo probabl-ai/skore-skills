@@ -100,6 +100,47 @@ def test_running_or_abandoned_experiment_counts_as_prior_model(tmp_path: Path) -
     assert payload["model_names"] == ["old"]
 
 
+def test_unapproved_design_in_backlog_is_pending_and_hides_baseline(
+    tmp_path: Path,
+) -> None:
+    project = _lock(tmp_path)
+    skore.agent.create_experiment(
+        project,
+        "baseline",
+        "How good is the dummy?",
+        status="backlog",
+        notes="# baseline\n\n## Status\n\n- **Approved by user on:** <date or n/a>\n",
+    )
+    skore.agent.create_experiment(
+        project,
+        "shaped-idea",
+        "An idea with no design template",
+        status="backlog",
+        notes="# shaped-idea\n\nWhy now: because.\n",
+    )
+
+    payload = model_choices(tmp_path)
+
+    assert [row["name"] for row in payload["pending_design"]] == ["baseline"]
+    assert "baseline" not in _ids(payload)
+    assert _ids(payload) == ["backlog", "discuss"]
+
+
+def test_approved_or_absent_design_is_not_pending(tmp_path: Path) -> None:
+    project = _lock(tmp_path)
+    skore.agent.create_experiment(
+        project,
+        "approved-one",
+        "q",
+        status="backlog",
+        notes="## Status\n\n- **Approved by user on:** 2026-10-06\n",
+    )
+
+    payload = model_choices(tmp_path)
+
+    assert payload["pending_design"] == []
+
+
 def test_present_eda_enables_proposal_but_skipped_does_not(tmp_path: Path) -> None:
     _lock(tmp_path)
     _write(tmp_path / "data_analysis" / "data_analysis.md", "# report\n")

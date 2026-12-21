@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from skore_skills.design_consent import has_unapproved_design
 from skore_skills.frame import _raw_rows, modeling_decisions_state
 from skore_skills.journal import _reports_by_canonical_id, _source_label
 from skore_skills.project import open_project
@@ -16,15 +17,16 @@ _MODEL_STATUSES = frozenset({"running", "history", "abandoned"})
 
 def _project_facts(
     root: Path,
-) -> tuple[set[str], list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[set[str], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     project = open_project(root)
     frame = project.experiments.frame()
     reports = _reports_by_canonical_id(project)
     history_names: set[str] = set()
     backlog: list[dict[str, Any]] = []
     ideas: list[dict[str, Any]] = []
+    pending: list[dict[str, Any]] = []
     if frame.empty:
-        return history_names, backlog, ideas
+        return history_names, backlog, ideas, pending
     for _, row in frame.iterrows():
         status = str(row["status"])
         name = str(row["name"])
@@ -43,11 +45,14 @@ def _project_facts(
             "source": source,
             "version": int(row["version"]),
         }
+        notes = row["notes"] if isinstance(row["notes"], str) else None
+        if status in {"backlog", "running"} and has_unapproved_design(notes):
+            pending.append(entry)
         if status == "backlog":
             backlog.append(entry)
         elif status == "aside":
             ideas.append(entry)
-    return history_names, backlog, ideas
+    return history_names, backlog, ideas, pending
 
 
 def model_choices(root: Path) -> dict[str, Any]:
@@ -60,7 +65,7 @@ def model_choices(root: Path) -> dict[str, Any]:
             "modeling_decisions": status["modeling_decisions"],
         }
 
-    history_names, backlog, ideas = _project_facts(root)
+    history_names, backlog, ideas, pending_design = _project_facts(root)
     experiments = root / "experiments"
     experiment_names = (
         {
@@ -75,7 +80,7 @@ def model_choices(root: Path) -> dict[str, Any]:
 
     rows = _raw_rows(root)
     choices: list[dict[str, str]] = []
-    if not model_names:
+    if not model_names and not pending_design:
         choices.append(
             {
                 "id": "baseline",
@@ -109,6 +114,7 @@ def model_choices(root: Path) -> dict[str, Any]:
         "data_analysis": status["data_analysis"],
         "backlog": backlog,
         "ideas": ideas,
+        "pending_design": pending_design,
         "choices": choices,
     }
 

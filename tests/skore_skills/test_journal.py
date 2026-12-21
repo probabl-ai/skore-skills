@@ -478,3 +478,35 @@ def test_experiment_report_source_labels_and_version_mismatches(
     )
     assert replaced.exit_code == 0, replaced.output
     assert "Replaced via file." in json.loads(replaced.output)["experiment"]["notes"]
+
+
+@pytest.mark.parametrize(
+    "name", ["../evil", "a/b", "Has Space", "UPPER", "-lead", "dot.name", ""]
+)
+def test_experiment_create_rejects_unsafe_names(
+    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_local_project(tmp_path, name="housing")
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(
+        cli, ["experiment", "create", "--name", name, "--question", "q"]
+    )
+
+    assert result.exit_code != 0
+    assert "lowercase slug" in result.output
+    listed = CliRunner().invoke(cli, ["experiment", "list"])
+    assert json.loads(listed.output)["experiments"] == []
+
+
+def test_experiment_create_accepts_readable_slugs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_local_project(tmp_path, name="housing")
+    monkeypatch.chdir(tmp_path)
+
+    for name in ("target-encoding", "baseline", "fix_skd002", "v2-trees"):
+        result = CliRunner().invoke(
+            cli, ["experiment", "create", "--name", name, "--question", "q"]
+        )
+        assert result.exit_code == 0, result.output

@@ -54,11 +54,21 @@ When `model-ml-pipeline` calls with the `backlog` array from
    2–4 lines what the pick authorizes (design notes to approve) and
    what it does not (no model code yet). Do not rescan into a
    different menu and do not fabricate a backlog row.
-2. Turn the selected row's question + source into a Proposal. Ask only
+2. Claim the picked row so nobody else designs or runs it in
+   parallel:
+   ```bash
+   python -m skore_skills experiment start --name <name> --version <V>
+   ```
+   On `already_running`, tell the user someone else has that row,
+   re-read `model choices`, and offer another backlog row. Use the
+   `version` returned by `start` for every later write.
+3. Turn the selected row's question + source into a Proposal. Ask only
    for missing shaping facts; do not invent a Method from a one-line
    question. Do not ask Yes / No on the proposal.
-3. Return that proposal (including the selected experiment's `name`
-   and `version`) to `model-ml-pipeline`. Do not ask to confirm it.
+4. Return that proposal (including the selected experiment's `name`
+   and the `version` returned by `start`) to `model-ml-pipeline`. Do
+   not ask to confirm it. If the user later stops before the run,
+   release the row (`experiment release`).
 
 This mode does not require a report/audit digest and does not run the
 record-outcome or idea-upkeep procedures below. Empty Backlog is a

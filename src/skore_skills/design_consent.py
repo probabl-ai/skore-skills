@@ -15,7 +15,7 @@ _APPROVED_LINE = re.compile(
     r"^(?P<prefix>\s*-\s*\*\*Approved by user on:\*\*)(?P<value>[^\n]*)$",
     re.MULTILINE,
 )
-_PROCEED_STATUSES = frozenset({"running", "history"})
+_FINISHED_STATUSES = frozenset({"history"})
 _STOP_STATUSES = frozenset({"aside", "abandoned", "discarded"})
 _ASK_CHOICES = ["approve", "modify", "stop"]
 
@@ -38,6 +38,14 @@ def _approved_date(notes: str) -> str:
     return value if _is_approved_value(value) else ""
 
 
+def has_unapproved_design(notes: str | None) -> bool:
+    """Return True when ``notes`` carry the design template's unapproved line."""
+    if not notes:
+        return False
+    match = _APPROVED_LINE.search(notes)
+    return match is not None and not _is_approved_value(match.group("value"))
+
+
 def design_consent(root: Path, name: str) -> dict[str, Any]:
     """Return the design-approval gate for experiment ``name``."""
     cleaned = name.strip()
@@ -51,7 +59,7 @@ def design_consent(root: Path, name: str) -> dict[str, Any]:
 
     if exp.status in _STOP_STATUSES:
         return {"name": cleaned, "action": "stop", "reason": exp.status}
-    if exp.status in _PROCEED_STATUSES:
+    if exp.status in _FINISHED_STATUSES:
         return {"name": cleaned, "action": "proceed", "reason": exp.status}
 
     if _approved_date(exp.notes):
@@ -96,9 +104,7 @@ def design_approve(
     if exp is None or not exp.notes or not exp.notes.strip():
         raise ValueError("design notes are missing")
 
-    if exp.status in _STOP_STATUSES:
-        raise ValueError(f"experiment status is {exp.status}")
-    if exp.status in _PROCEED_STATUSES:
+    if exp.status in _STOP_STATUSES or exp.status in _FINISHED_STATUSES:
         raise ValueError(f"experiment status is {exp.status}")
 
     if version is not None and exp.version != version:

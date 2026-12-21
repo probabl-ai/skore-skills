@@ -1079,3 +1079,18 @@ def test_as_embed_document_links_the_stylesheet_from_its_folder() -> None:
     deep = site_mod.as_embed_document("<p>x</p>", "scratch/results/baseline")
     assert 'href="../../../assets/skore/embed.css"' in deep
     assert 'href="assets/skore/embed.css"' in site_mod.as_embed_document("<p>x</p>")
+
+
+def test_site_stages_an_unsafe_experiment_name_inside_experiments(
+    tmp_path: Path,
+) -> None:
+    """A name created outside the CLI cannot write outside ``docs/experiments``."""
+    project = _scaffold(tmp_path)
+    _add_experiment(project, "../../escape/x y", "# unsafe\n")
+
+    docs, pages, _ = site_mod.stage_docs(tmp_path)
+
+    dests = [page.dest_name for page in pages if page.section == "Experiments"]
+    assert dests == ["experiments/escape-x-y.md"]
+    assert (docs / "experiments" / "escape-x-y.md").is_file()
+    assert not (tmp_path / "escape").exists()

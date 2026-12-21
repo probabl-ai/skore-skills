@@ -4,20 +4,18 @@ description: >
   Evaluate one sklearn-compatible learner with the locked validation scheme
   through `experiment.run` and persist structured skore reports. The splitter
   and any non-default score are already on the DataOp from
-  `build-ml-pipeline`. This skill requires design notes on the experiment,
-  writes the `experiment.run` call without `splitter=`, persists the report,
-  appends initial results to `experiment.notes`, and records the locator.
-  Finished experiments in `history` are immutable: a new evaluation uses a
-  new experiment name.
+  `build-ml-pipeline`. Require design notes, call `experiment.run` without
+  `splitter=`, append results to `experiment.notes`, and record the locator.
+  For shipped train/test tables, fit on train then pass `splitter="prefit"`
+  with test only. Finished `history` rows are immutable; a new run uses a new
+  name. Dispatched turns return the locator; standalone owns evaluate close.
 
   TRIGGER when code calls `cross_val_score`, `cross_validate`,
   `classification_report`, `.skb.cross_validate`, or a handwritten metric
-  print, or the user asks to score, evaluate, or run CV on one learner.
-  Narrative reads of a persisted report belong to `audit-ml-pipeline`.
+  print, or the user asks to score or run CV on one learner.
 
-  HOW TO USE: before any evaluation call. Check framing, design notes, and
-  `evaluate consent --name <name>`, emit Pre-flight before code, and confirm
-  symbols with `python -m skore_skills api get`.
+  HOW TO USE: check framing, locator, notes, and `evaluate consent --name`,
+  emit Pre-flight, and confirm symbols with `python -m skore_skills api get`.
 metadata:
   role: helper
   modelTier: medium
@@ -25,7 +23,7 @@ metadata:
 
 # Evaluate ML Pipeline
 
-Score one learner and persist the report through `experiment.run(...)`.
+Score one learner and persist the report through `experiment.run`.
 The pipeline, the splitter, and any non-default score are already
 declared. Do not hand-roll `cross_val_score`, `cross_validate`,
 `classification_report`, or metric prints.
@@ -38,99 +36,133 @@ and omit `splitter=`, unless `translation.splitter` is `prefit`.
 
 Details: `setup-workspace` `references/human_facing_prose.md`.
 Experiment markdown and `#` comments describe this evaluation.
-Questions and the close use data-science language: not skill ids,
-`G-*` names, or the wrapper CLI. `<!-- results-embed: … -->` is a
-site marker.
+Questions and the close use the same data-science language: not
+skill ids, `G-*` names, or the wrapper CLI.
+`<!-- results-embed: … -->` is a site marker.
 
 ## Procedure
 
-1. `python -m skore_skills status`. If `status.setup.pending` is
-   non-empty and `status.skills.setup-ml-project` is true, load
-   `setup-ml-project` and stop. Do not start this skill. If
-   `status.setup.env` or `status.setup.workspace` is `declined`, stop
-   in one line. Then run `python -m skore_skills frame show` without
-   `--revise`.
-   - If `frame show` returns `missing_project_locator` or anything
-     other than `proceed`, load `frame-ml-problem` and stop. (Skore
-     storage mode and project locator are chosen in `frame-ml-problem`,
-     not here.)
-   - If `translation` is null, stop and do not write an evaluation call.
-2. History-dependent pipeline (backward shift, lag, rolling window,
-   target shift, or a join with side history): if
-   `tests/smoke/test_<name>.py` is missing or pytest is red, stop and
-   go back to build (§ Back to build). Do not run evaluation.
+1. `python -m skore_skills status`. If `status.setup.pending`
+   is non-empty and `status.skills.setup-ml-project` is true,
+   load `setup-ml-project` and stop. Do not start this skill.
+   When it returns, continue. Do not load it again on this turn.
+   If that skill is not installed, name the pending pieces in
+   one line and stop. Do not invent `git init`, scaffold, or
+   `env init`. If `status.setup.env` or `status.setup.workspace`
+   is `declined`, stop in one line. A declined `git` or
+   `editable` is not asked again; continue. Then
+   `python -m skore_skills frame show` without
+   `--revise`. If `frame show` returns `missing_project_locator`
+   or anything other than `proceed` (including incomplete framing),
+   load `frame-ml-problem` and stop. Do not ask for consent or
+   storage mode here (the skore mode and project locator are
+   configured in `frame-ml-problem`), and do not show an
+   `experiment.run` / `skore.evaluate` call, even as a preview.
+   `translation` null → stop. Do not write an evaluation call.
+2. History-dependent pipeline (backward shift, lag, rolling
+   window, target shift, or a join with side history): if
+   `tests/smoke/test_<name>.py` is missing or pytest is red,
+   stop and go back to build (§ Back to build). Do not write
+   `experiment.run`. Documented n/a only when there is no
+   history-dependent step.
 3. `python -m skore_skills evaluate consent --name <name>`.
-   - `ask`, and this turn has not already answered **Evaluate** from
-     `build-ml-pipeline`: quote JSON `context` and present **Evaluate**
-     (Recommended) / **Modify** / **Stop**. Stop. "Run evaluation" is
-     not consent on a first run.
+   - `ask`, and this turn has not already answered **Evaluate**
+     from `build-ml-pipeline`: quote JSON `context` and present
+     Evaluate (Recommended) / Modify / Stop. Stop. "Run
+     evaluation" is not consent on a first run.
    - The user already answered **Evaluate** this turn: continue.
    - `stop`:
      - `smoke_missing` → back to build (§ Back to build).
      - `missing_design` → design notes are required before `run`;
-       return to `model-ml-pipeline` to create/populate notes and
-       approve them.
-     - `already_evaluated` → an experiment in `history` is immutable;
-       create a new experiment with a new name for another evaluation.
-     - `abandoned` / `discarded` → explain and stop.
-4. When `policy.skore_mode` is `hub`, verify an API key is available
-   before running (`SKORE_HUB_API_KEY`, else `skore hub api-key list`,
-   else `skore hub api-key generate --host <host> --workspace
-   <workspace>`). Do not call `skore.login`.
-5. Emit Pre-flight, then 1–3 sentences: this is full-dataset
-   evaluation with the locked scheme and `experiment.run`, persisting
-   the report under the experiment's id and moving it to `history`.
-   When `translation.splitter` is `prefit`, say the model is fitted on
-   the training table and scored on the shipped test table. Name
-   `<name>`, the fold count when known, `experiments/<name>.py`, and
-   `scratch/results/<name>/`. Timing depends on rows, folds, and the
-   learner. Do not invent minutes. If consent is still pending,
-   preview and stop.
-6. Write the call in `experiments/<name>.py` only, using
-   `open_project(PROJECT_ROOT)` and `experiment.run(...)` (see § The
-   call below). Run `python -m skore_skills style` after the edit. Do
-   not execute `experiments/<name>.py`.
+       return to `model-ml-pipeline` to populate and approve them.
+     - `already_evaluated` → an experiment in `history` is
+       immutable; create a new experiment with a new name for
+       another evaluation.
+     - `aside` / `abandoned` / `discarded` → explain and stop
+       (an `aside` idea must be promoted to `backlog` before
+       running).
+4. Project mode & Hub auth. Read `status.policy.skore_mode` and
+   `status.policy.project`. Storage mode is chosen in
+   `frame-ml-problem`, not here; a switch or migration loads
+   `sync-ml-reports` when that skill is installed. Constructors
+   and locator rules: `references/g_skore_mode.md`. Hub does not
+   call `skore.login`. Before the materialize run, when mode is
+   hub: a set `SKORE_HUB_API_KEY`, a successful Hub `put` already
+   in hand, or a `skore hub api-key list` row for this host and
+   workspace means the key is present — do not generate and do
+   not ask for the host again. Otherwise run
+   `skore hub api-key generate --host <host> --workspace <workspace>`
+   and wait for the browser device login. Do not pass `--force`
+   unless the user asked to replace the key. Do not read
+   `~/.skore.hub/credentials.json` or `.skore` for secrets.
+5. Emit Pre-flight, then 1–3 sentences: this is local
+   full-dataset evaluation with the locked scheme through
+   `experiment.run`, persisting the report under the experiment's
+   id and moving the row to `history`. When `translation.splitter`
+   is `prefit`, say the model is fitted on the training table and
+   scored on the shipped test table. Name `<name>`, the fold count
+   when known, and `experiments/<name>.py` plus
+   `scratch/results/<name>/`. Timing depends on rows, folds, and
+   the learner. Do not invent minutes. If consent is still
+   pending, preview and stop.
+6. Write the call in `experiments/<name>.py` only, opening the
+   project with `open_project(PROJECT_ROOT)` and calling
+   `experiment.run(...)` (see § The call below). Run
+   `python -m skore_skills style` after the edit. The experiment
+   ends at `experiment.run(...)` and a bare `report`. Do not
+   execute this file.
 7. Copy `templates/materialize.py` to
-   `scratch/results/<name>/materialize.py`, set `NAME = "<name>"`, and
-   replace the `<CALL>` block with the same `experiment.run(...)`
-   arguments and order. Run that file once with the composed-dev Python
-   from `env verify`. It is the only `experiment.run` execution.
-   - If `experiment.run` raises `JournalConflictError` (e.g., another
-     user or agent already started the row), tell the user someone
-     else is running it and propose another backlog row.
-   - `experiment.run` starts a `backlog` row (or continues a `running`
-     row), evaluates, stores the report under `experiment.id`, and
-     moves the row to `history` (releasing it back to `backlog` on
-     failure if `run` started it).
+   `scratch/results/<name>/materialize.py`. Set `NAME = "<name>"`
+   and replace the `<CALL>` block with the experiment's
+   `experiment.run(...)` call, same arguments and order. Run that
+   file once with the composed-dev Python from `env verify`. It is
+   the only `experiment.run` execution.
+   - If `experiment.run` raises `JournalConflictError` (e.g.
+     another user or agent already started the row), tell the user
+     someone else is running it and propose another backlog row.
+   - `experiment.run` starts a `backlog` row (or continues a
+     `running` row), evaluates, stores the report under
+     `experiment.id`, and moves the row to `history` (releasing it
+     back to `backlog` on failure if `run` started it).
    - Read `id.txt`, form the locator, and write `locator.txt`.
-   - Fetch the updated experiment version via
-     `python -m skore_skills experiment show --name <name>` and append
-     an initial post-run summary (headline metric / report overview
-     from `report.txt`) to `experiment.notes` via
+   - Read the updated version via
+     `python -m skore_skills experiment show --name <name>` and
+     append the post-run summary (headline result / overview from
+     `report.txt`) to `experiment.notes` via
      `python -m skore_skills experiment notes --name <name> --version <V> --append ...`.
-     On a `stale_version` conflict, re-read `experiment show`, show
-     the updated notes, and ask before overwriting.
+     On a `stale_version` conflict, re-read `experiment show`,
+     show the updated notes, and ask before overwriting.
    - When `policy.notebooks` is `true`, run
      `python -m skore_skills notebook fill experiments/<name>.py`,
-     adding `--html` only when `policy.site` is also `true`. Do not
-     `notebook convert` the experiment.
-   - When `policy.site` is `true` and `export-ml-site` is installed,
-     run `python -m skore_skills site build --if-stale` after the
-     locator and notes update and before audit/review or another gate.
-     Then § End of turn.
+     adding `--html` only when `policy.site` is also `true`. Do
+     not `notebook convert` the experiment, and do not run the
+     experiment file. When notebooks is `null` or `false`, do not
+     change policy and do not fill.
+   - When `policy.site` is `true` and `export-ml-site` is
+     installed, run `python -m skore_skills site build --if-stale`
+     after the locator and notes update and before audit/review or
+     another user gate. This exposes the result viewers
+     immediately. It does not replace the close-time build after
+     record-outcome. Then End of turn. Do not add materialize
+     writes to the experiment file.
 
-Every Python probe goes to `scratch/<ts>_<short>.py` and runs with
-the composed-dev Python from `env verify`. No inline `python -c`. No
-`warnings.filterwarnings` unless the user asks. Confirm skore symbols
-with `python -m skore_skills api get`.
+Every Python probe goes to `scratch/<ts>_<short>.py` and runs
+with the composed-dev Python from `env verify`. No inline
+`python -c`. No `warnings.filterwarnings` unless the user asks.
+An unconfirmed signature stays unwritten. End that probe with
+`BLOCKED: <class> signature needs an API lookup that cannot run
+this turn (<why>).` A cache hit is a satisfied lookup.
 
 ## The call
 
-`experiment.run(...)` in `experiments/<name>.py` opens the project
-with `open_project(PROJECT_ROOT)` and looks up the experiment by
-`NAME`. Omit `splitter=` so skore reuses the DataOp `cv` and
-`split_kwargs`, unless `translation.splitter` is `prefit`. Passing any
-other `splitter=` drops `split_kwargs`. Wiring:
+`experiment.run` in `experiments/<name>.py` (opening the project
+with `open_project(PROJECT_ROOT)` and finding the experiment with
+`find_experiment(project, NAME)`). Omit `splitter=` so skore reuses
+the DataOp `cv` and `split_kwargs`, unless `translation.splitter` is
+`prefit`. Passing any other `splitter=` drops `split_kwargs`.
+Omitted `splitter=` with no DataOp `cv` is an 80/20 holdout, correct
+only when `translation.report` is `EstimatorReport` and
+`translation.splitter` is null. Wiring:
 `references/metadata-routing.md`.
 
 ```python
@@ -143,8 +175,11 @@ report = experiment.run(learner, data={"table": df})
 report
 ```
 
-When `translation.splitter` is `prefit`, fit on the training table
-only, then score the test table:
+When `translation.splitter` is `prefit`, fit on the training
+table only, then score the test table. Confirm `fit` and
+`evaluate` with `api get`. Do not pass the training table into
+`experiment.run`. Omitting `splitter=` here draws a new 80/20 split
+of the test table. Do not concatenate the two tables.
 
 ```python
 learner = build_learner()
@@ -156,103 +191,253 @@ report = experiment.run(
 )
 ```
 
-An estimator whose `fit` is `(X, y)` uses `experiment.run(estimator,
-X, y)` (or `fitted_model, X_test, y_test, splitter="prefit"`). `X`/`y`
-and `data` stay mutually exclusive. Interop:
-`references/skrub_interop.md`.
+An estimator whose `fit` is `(X, y)` uses the same rule:
 
-- No `Stratified*` for class imbalance.
-- Non-default metrics must already be attached via
-  `.skb.with_scoring(...)` on the prediction DataOp in
-  `build-ml-pipeline` (`references/custom-metrics.md`). Do not call
-  `report.metrics.add`.
-- Checks are computed when reading the report (in `audit-ml-pipeline`
-  and in `materialize.py`'s `checks.html` snapshot). Do not wrap a
-  second `project.put` around `experiment.run`.
-- `experiment.run` rejects rows already in `history`. To re-evaluate
-  with changed code or data, create a new experiment with a new name.
+```python
+fitted_model = LogisticRegression().fit(X_train, y_train)
+report = experiment.run(
+    fitted_model, X_test, y_test, splitter="prefit"
+)
+```
 
-Plots that skore does not already draw load `plot-ml-figure` when
-that skill is installed.
+`X` / `y` and `data` stay mutually exclusive.
+
+- `SkrubLearner` — `experiment.run(learner, data={...})`. Keys
+  are the `skrub.var` names. Interop:
+  `references/skrub_interop.md`.
+- An estimator whose `fit` is `(X, y)` —
+  `experiment.run(estimator, X, y)`. Still omit `splitter=`
+  when the locked `cv` is already the evaluation scheme. The
+  prefit call above is the exception: the estimator is already
+  fitted, and `X` and `y` are the test table.
+
+The `cv` on `mark_as_X` is `KFold`, `GroupKFold`, or the
+date-based class from build. If `translation` names a `cv` and
+the marker has none, go back to build (§ Back to build). Do
+not wire `split_kwargs` here. Empty `split_kwargs` plus a
+possible group column → back to build. Do not default to
+`KFold`. `translation.splitter` `prefit` is not a `cv` on
+the marker.
+
+No `Stratified*` for class imbalance. It compresses across-fold
+variance.
+
+The headline is `translation.metric`. A name on the skore
+default list in `build-ml-pipeline` needs no scorer, except
+`multioutput-regression`: the default regression metrics are
+per output, and the locked aggregate must already be
+`.skb.with_scoring(...)`. Any other name must already be
+`.skb.with_scoring(...)` on the prediction DataOp. If it is
+not, go back to build (§ Back to build) before `skore.evaluate`.
+Do not call `report.metrics.add`. When the scorer is attached,
+that name is a row in `report.metrics.summarize().frame()`.
+For `multioutput-regression`, that frame also has one row per
+output. Do not average those rows away in the experiment file.
+The close may quote the locked aggregate; the per-output rows
+stay in the stored report. `skore.evaluate` has no
+`scoring=` argument (`references/custom-metrics.md`). If the
+name is attached and still missing from that frame, the
+predictor class is wrong: it must be the mixin, then
+`BaseEstimator` (`RegressorMixin` or `ClassifierMixin` first).
+Go back to build (§ Back to build). `BaseEstimator` alone, and
+`BaseEstimator` before the mixin, both fail.
+
+An extra check the user asks for after the lock:
+`references/custom-checks.md`. Subclass `skore.Check` at module
+level in `experiments/<name>.py` (or `src/<pkg>/`) and apply
+`report.checks.add(...)` before `report.checks.summarize()` on the
+returned report. `add` extends SKD checks. Do not invent a check.
+Confirm `Check` and `checks.add` with `api get`.
+
+`experiment.run(...)` evaluates and persists the report under
+`experiment.name` with `report.id == experiment.id` and moves the
+experiment to `history`. Do not call a second `project.put`.
+`materialize.py` runs `report.checks.summarize()` (no `fast_mode`,
+no `ignore`) on the returned report to write `checks.html`.
+Finished `history` rows cannot be re-run in place: create a new
+experiment with a new name for a fresh run.
+
+Escalate past `evaluate` only when the dispatcher is too coarse
+(`references/reports.md`): `EstimatorReport` for one held-out
+fit, `CrossValidationReport` for per-fold artifacts. Holdout uses
+`EstimatorReport`.
+
+CV is necessary but not sufficient for any pipeline with
+history-dependent features. `experiment.run` materializes the
+graph once with one env-dict and splits indices. The smoke test
+exercises a fresh env-dict at predict time. A passing smoke
+test is still required before recording the outcome.
+
+The human experiment file contains `experiment.run(...)` and is
+not executed. The same call is copied into
+`scratch/results/<name>/materialize.py`, which is the only run,
+so `experiment.run` happens once. An audit file, a scratch probe,
+or `notebook convert` on the experiment must not call it. Read a
+stored report with `project.summarize()` then `project.get(id)`.
+`get(key)` raises `KeyError` or `ValueError` because `get` is by
+id. Do not re-run `experiment.run` to paper over that.
+
+Plots that skore does not already draw load `plot-ml-figure`
+when that skill is installed.
 
 ## After `run`
 
-`experiment.run` returns the report with `report.id == experiment.id`
-and persists it under key `experiment.name`. `materialize.py` writes
-`report.id` to `scratch/results/<name>/id.txt`. Form one locator from
-that id and write `locator.txt` next to it, before `loop locator` and
-`loop artifacts`. Do not put these writes in `experiments/<name>.py`.
-Run `python -m skore_skills loop locator --name <name>` and paste JSON
-`locator` verbatim. Missing locator is
+`experiment.run` returns the stored report and persists it under
+key `experiment.name`. `materialize.py` writes the newest backend
+id for that key from `project.summarize().frame()` (`index` level
+`"id"`) to `scratch/results/<name>/id.txt`. Form one locator from
+that id and write `locator.txt` next to it, before `loop locator`
+and `loop artifacts`. Do not put these writes in
+`experiments/<name>.py`. Run
+`python -m skore_skills loop locator --name <name>` and paste
+JSON `locator` verbatim. Missing locator is
 `n/a — backend did not expose a locator`.
 
-- local — `local workspace: [reports/](../reports/) · id: <id>`, plus
-  the absolute `reports/` path.
-- hub — the exact report URL when emitted, else
-  `hub · project: <project> · id: <id>`.
+- local — `local workspace: [reports/](../reports/) · id: <id>`,
+  plus the absolute `reports/` path. Do not link a private file.
+- hub — the exact `Consult your report at …` URL:
+  `[Open report](<url>) · hub · id: <id>`. If Skore emits no
+  URL, link the project landing page as `Open project`.
+- mlflow — an exact `View run …` URL when present. If absent
+  and `tracking_uri` is HTTP(S), use
+  `/#/experiments/<experiment-id>/runs/<run-id>`. For `file:`,
+  `sqlite:`, `databricks`, or any other URI without an emitted
+  URL: `mlflow · tracking: <uri> · experiment: <id> · run:
+  <run-id>`. Do not invent a browser link.
 
-`materialize.py` also writes `report.html`, `report.txt`,
-`checks.html`, `metrics.html`, `pipeline.svg`, and `pipeline/`
-(`eval=False`). Do not call `full_report`, and do not call
-`skb.report` without `eval=False`.
+The script writes `report._repr_html_()` to
+`scratch/results/<name>/report.html`, `repr(report)` to
+`report.txt`, `checks.html`, and `metrics.html`. It regenerates
+the Method viewer from the in-memory learner:
+`report.estimator_` on `EstimatorReport`,
+`report.reports_[0].estimator_` on `CrossValidationReport`.
+A `SkrubLearner` wraps its DataOp in `learner.data_op`. From
+`learner.data_op.skb` the script writes `pipeline.svg` with
+`draw_graph().svg` and the DataOp report to
+`scratch/results/<name>/pipeline/` with `report(eval=False,
+open=False, overwrite=True, output_dir=...)`. No `environment`.
+That does not fit. Do not call `full_report`, and do not call
+`report` without `eval=False`. If Graphviz still fails after one
+`add-python-package` retry for `skrub`, name the error in one line.
 
 ## End of turn
 
-When `model-ml-pipeline` dispatched this turn, pass JSON `locator` up
-and return after the live execution, notes append, and checkpoint
-preview above. Do not run close-time `loop notebooks`, `loop
-artifacts`, audit, record-outcome, another site build, or `git
-end-turn`.
+When `model-ml-pipeline` dispatched this turn, pass JSON
+`locator` up and return after the live execution, notes append,
+and checkpoint preview above. Do not run the close-time
+`loop notebooks`, `loop artifacts`, audit, record-outcome,
+another site build, or `git end-turn`.
 
 Otherwise this skill owns the close. First run
 `python -m skore_skills loop artifacts --name <name>`.
-`stop` / `evaluate_incomplete` → name the missing file and do not
-audit. `audit` → load `audit-ml-pipeline` when installed. `record` →
-skip audit.
+`stop` / `evaluate_incomplete` → name the missing file and do
+not audit. `audit` → load `audit-ml-pipeline` when installed.
+`record` → skip audit. `record` is that command's action, not
+the notebook gate. Do not convert in the audit skill.
 
-Then this order:
+Then this order. Do not reorder it. `loop notebooks` continues
+only on `skip`.
 
-1. `python -m skore_skills loop notebooks --name <name>`. On
-   `convert`, run `python -m skore_skills notebook fill <source>` for
-   every `experiments/` or `audit/` entry (`--html` when `html` is
-   true). Re-run step 1 until `action` is `skip`.
-2. record-outcome, only once step 1 is `skip`, and before site build.
-   Pass the locator, optional headline, and G-AUDIT-FINDING into
-   `manage-ml-backlog` (record-outcome mode) when installed so it
-   records audit findings, `## Results`, and next-iteration
-   implications in `experiment.notes`.
-3. `site build` only when `policy.site` is true and `export-ml-site`
-   is installed: `python -m skore_skills site build --if-stale`.
-4. Checkpoint: 2–6 sentences grounded in the headline / Checks /
-   Metrics (or `report.txt` when audit was skipped). Paste the
-   `file://` line verbatim when site build succeeded. Trailing tokens:
-   JSON `locator` first, then G-AUDIT-FINDING.
-5. `python -m skore_skills git end-turn --stage evaluate`. If `invoke`,
-   load `persist-ml-git` when installed and stop. Otherwise load
-   `triage-ml-task` when installed. Do not run `git commit` here.
+1. `python -m skore_skills loop notebooks --name <name>`. Treat
+   JSON `action` as authoritative. Do not record-outcome,
+   `site build`, or `git end-turn` while `action` is `convert`.
+   `not_evaluated` does not convert.
+2. On `convert`, run
+   `python -m skore_skills notebook fill <source>` for every
+   `experiments/` or `audit/` entry, with `--html` when `html`
+   is true. Do not `notebook convert` those files. Fill does not
+   `put`. Re-run `materialize.py` first only when that human
+   call changed since the run that wrote the current artifacts.
+   Filling only `audit/<name>.py` is not the close. The
+   unfitted-snapshot ban does not apply: fill the experiment
+   script even though it contains `experiment.run`. Re-run step
+   1 until `action` is `skip`. Missing jupytext / nbformat /
+   nbconvert → one line naming `add-python-package`.
+3. record-outcome, only once step 1 is `skip`, and before site
+   build. If audit ran, pass its digest and G-AUDIT-FINDING into
+   `manage-ml-backlog` when that skill is installed, with the
+   locator from step 2 when the experiment script was converted.
+   If audit did not run, call record-outcome with that locator,
+   the user's headline, if any, and `n/a — audit not run`.
+   Missing backlog skill → one line. Do not finalize `## Results`
+   here. Never mark complete while smoke is red.
+4. `site build` only when `policy.site` is true and
+   `export-ml-site` is installed:
+   `python -m skore_skills site build --if-stale`. It embeds
+   `audit/<name>.nb.html` under `## Notebooks`; do not add
+   `<!-- results-embed: audit -->`. If `site build` errors with
+   `mkdocs-material is required`, load `add-python-package` for
+   `mkdocs-material` (agent) and build once more. Do not
+   `pixi add` / `uv add`. Name a build error; do not fail the
+   turn.
+5. Checkpoint, below. When `policy.site` is true and the
+   checkpoint build succeeded, say the website has been updated
+   and paste the `file://` line from that output verbatim. Do
+   not name `html/experiments/<name>.html`. When the site was not
+   built, do not claim it was updated.
+6. `python -m skore_skills git end-turn --stage evaluate`. If
+   JSON `action` is `invoke`, load `persist-ml-git` when
+   installed and stop. Otherwise load `triage-ml-task` when
+   installed. Do not run `git commit` here.
+
+### Checkpoint
+
+Standalone only. 2–6 sentences of the result, grounded in the
+headline or, when audit was skipped, `report.txt`. If audit
+ran, ground the story in its Checks and Metrics. Do not invent
+a metric.
+
+Links: when `policy.site` is true and the build succeeded, say
+the website has been updated and paste the `file://` line from
+that output verbatim.
+Do not name `html/experiments/<name>.html`. When the site was not
+built, do not claim it was updated.
+
+Tokens after the narrative: JSON `locator` first, then
+G-AUDIT-FINDING (`n/a — audit not run` when skipped).
 
 ## Back to build
 
 A missing `cv`, a missing scorer, a wrong predictor class, and a
-missing or red smoke test belong to `build-ml-pipeline`.
-- **Dispatched** — return to the caller loop.
-- **Entered directly** — load `model-ml-pipeline` when installed,
-  naming `<name>`. Do not load `build-ml-pipeline` directly from here.
+missing or red smoke test are pipeline fixes that belong to
+`build-ml-pipeline`. How to get there depends on who loaded this
+skill:
+
+- **Dispatched** — `model-ml-pipeline` or `build-ml-pipeline`
+  loaded this skill this turn: stop and return to that loop, which
+  goes back to build for the fix.
+- **Entered directly** — the user asked to evaluate, or the entry
+  skill routed here: load `model-ml-pipeline` when
+  `status.skills.model-ml-pipeline` is true, and name `<name>`. It
+  resumes the approved design and re-enters build for the fix, on
+  the model tier that build declares. Do not load
+  `build-ml-pipeline` from here: a sub-step this skill loads runs
+  on at most this skill's own tier. Missing `model-ml-pipeline` →
+  say in one line that the pipeline needs a fix in build, and stop.
+
+Either way, write no `experiment.run` this turn.
 
 ## Stops
 
 - Pending setup (`status.setup.pending` non-empty) → load
-  `setup-ml-project`.
+  `setup-ml-project`. A declined `git` is not asked again. A
+  declined env or workspace stops.
 - Unset project locator or incomplete framing → load
   `frame-ml-problem`.
-- Missing design notes on experiment → return to `model-ml-pipeline`.
-- Experiment already in `history` → create a new experiment name; do
-  not overwrite or re-run in place.
-- Smoke missing or red on a history-dependent pipeline → back to build.
-- `import skore` fails → load `add-python-package`. Do not drop back
-  to `cross_val_score`.
-- Hyperparameter search, serving, and multi-run tracking are out of
-  scope.
+- Missing design notes on experiment → return to
+  `model-ml-pipeline`.
+- Experiment already in `history` → create a new experiment name;
+  do not overwrite or re-run in place.
+- Smoke missing or red on a history-dependent pipeline → back to
+  build (§ Back to build).
+- Empty `split_kwargs` plus a possible group column → back to
+  build (§ Back to build). Do not default to `KFold`.
+- `import skore` fails → load `add-python-package`. Do not drop
+  back to `cross_val_score`.
+- Hyperparameter search, serving, and multi-run tracking are
+  out of scope.
+- A missing package loads `add-python-package` when installed.
+  Do not run `env add` here.
 
 ## Pre-flight — emit before any code
 
@@ -261,21 +446,28 @@ Pre-flight (evaluate-ml-pipeline):
 - [ ] sklearn, skrub, skore import
 - [ ] frame show is proceed; DataOp cv matches translation
       (or holdout / prefit, and the marker has no cv)
-- [ ] project locator configured in .skore (local | hub)
-- [ ] hub: API key present (env or skore hub api-key list) | n/a (local)
+- [ ] project locator is set in .skore (local | hub)
+- [ ] hub: API key present (env, list, or put already succeeded)
+      | n/a (local)
 - [ ] experiment exists with design notes and status in {backlog, running}
 - [ ] evaluate consent is satisfied (user answered Evaluate)
 - [ ] Call site is experiments/<name>.py (not executed)
 - [ ] The one run is scratch/results/<name>/materialize.py
-- [ ] experiment.run omits splitter= (or splitter="prefit" with test table only)
+      (not cells in the experiment file)
+- [ ] experiment.run omits splitter=
+      (or splitter="prefit" and only the test table is passed)
 - [ ] Smoke: passing | n/a (no history-dependent step) | STOP
 ```
 
 ## References
 
-- `references/metadata-routing.md` — the locked `cv` stays on the DataOp.
+- `references/metadata-routing.md` — the locked `cv` stays on
+  the DataOp; evaluate omits `splitter=`.
 - `references/skrub_interop.md` — env-dict versus `(X, y)`.
 - `references/g_skore_mode.md` — Project locator and `open_project`.
 - `references/reports.md` — when `evaluate` is too coarse.
-- `references/custom-metrics.md` — non-default metrics via `.skb.with_scoring`.
-- `references/custom-checks.md` — custom checks on loaded reports.
+- `references/custom-metrics.md` — a non-default metric via
+  `with_scoring`.
+- `references/custom-checks.md` — a check the user asked for.
+- `templates/materialize.py` — the only evaluation run. Copy
+  to `scratch/results/<name>/materialize.py`.

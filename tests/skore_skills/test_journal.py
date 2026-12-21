@@ -62,6 +62,13 @@ def test_journal_show_objective_context_and_conflicts(
     missing_body = runner.invoke(cli, ["journal", "objective", "--version", "1"])
     assert missing_body.exit_code == 2
 
+    missing_ctx_body = runner.invoke(cli, ["journal", "context", "--version", "1"])
+    assert missing_ctx_body.exit_code == 2
+
+    empty_list = runner.invoke(cli, ["experiment", "list"])
+    assert empty_list.exit_code == 0, empty_list.output
+    assert json.loads(empty_list.output) == {"experiments": []}
+
 
 def test_experiment_lifecycle_and_conflicts_via_cli(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -237,8 +244,9 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
         ],
     )
     assert abandoned.exit_code == 0, abandoned.output
-    assert json.loads(abandoned.output)["experiment"]["status"] == "abandoned"
-    assert json.loads(abandoned.output)["experiment"]["abandon_reason"] == "OOM on laptop"
+    abandoned_exp = json.loads(abandoned.output)["experiment"]
+    assert abandoned_exp["status"] == "abandoned"
+    assert abandoned_exp["abandon_reason"] == "OOM on laptop"
 
     # List & show.
     listed = runner.invoke(cli, ["experiment", "list", "--status", "abandoned"])
@@ -253,9 +261,7 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
     assert missing.exit_code == 1
     assert json.loads(missing.output)["reason"] == "missing_experiment"
 
-    bad_notes = runner.invoke(
-        cli, ["experiment", "notes", "--name", "target-encoding"]
-    )
+    bad_notes = runner.invoke(cli, ["experiment", "notes", "--name", "target-encoding"])
     assert bad_notes.exit_code == 2
 
 
@@ -306,9 +312,9 @@ def test_experiment_check_source_and_duplicate_check_conflict(
 def test_experiment_report_source_labels_and_version_mismatches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import skore.agent
     from sklearn.datasets import make_regression
     from sklearn.dummy import DummyRegressor
-    import skore.agent
 
     project = configure_local_project(tmp_path, name="housing")
     exp = skore.agent.create_experiment(
@@ -366,15 +372,73 @@ def test_experiment_report_source_labels_and_version_mismatches(
 
     # Version mismatches on decide / promote / start / release / abandon.
     for argv in [
-        ["experiment", "decide", "--name", "followup", "--status", "discarded", "--version", "99"],
+        [
+            "experiment",
+            "decide",
+            "--name",
+            "followup",
+            "--status",
+            "discarded",
+            "--version",
+            "99",
+        ],
         ["experiment", "promote", "--name", "followup", "--version", "99"],
         ["experiment", "start", "--name", "followup", "--version", "99"],
         ["experiment", "release", "--name", "followup", "--version", "99"],
-        ["experiment", "abandon", "--name", "followup", "--reason", "nope", "--version", "99"],
+        [
+            "experiment",
+            "abandon",
+            "--name",
+            "followup",
+            "--reason",
+            "nope",
+            "--version",
+            "99",
+        ],
     ]:
         res = runner.invoke(cli, argv)
         assert res.exit_code == 1
         assert json.loads(res.output)["reason"] == "stale_version"
+
+    # Same-target decide and promote are no-ops even with a stale version.
+    same_decide = runner.invoke(
+        cli,
+        [
+            "experiment",
+            "decide",
+            "--name",
+            "followup",
+            "--status",
+            "aside",
+            "--version",
+            "99",
+        ],
+    )
+    assert same_decide.exit_code == 0, same_decide.output
+    assert json.loads(same_decide.output)["experiment"]["status"] == "aside"
+
+    promoted = runner.invoke(cli, ["experiment", "promote", "--name", "followup"])
+    assert promoted.exit_code == 0, promoted.output
+    same_promote = runner.invoke(
+        cli,
+        ["experiment", "promote", "--name", "followup", "--version", "1"],
+    )
+    assert same_promote.exit_code == 0, same_promote.output
+    assert json.loads(same_promote.output)["experiment"]["status"] == "backlog"
+
+    # Concurrent start with stale version reports already_running.
+    started = runner.invoke(cli, ["experiment", "start", "--name", "followup"])
+    assert started.exit_code == 0, started.output
+    stale_start = runner.invoke(
+        cli,
+        ["experiment", "start", "--name", "followup", "--version", "1"],
+    )
+    assert stale_start.exit_code == 1
+    assert json.loads(stale_start.output)["reason"] == "already_running"
+
+    # Release back to backlog so remaining assertions see non-running status.
+    released = runner.invoke(cli, ["experiment", "release", "--name", "followup"])
+    assert released.exit_code == 0, released.output
 
     # Missing experiment on writes.
     missing = runner.invoke(cli, ["experiment", "start", "--name", "absent"])
@@ -386,12 +450,28 @@ def test_experiment_report_source_labels_and_version_mismatches(
     assert blank_tpl.exit_code == 2
 
     # Invalid transitions raise usage/click error.
-    bad_start = runner.invoke(cli, ["experiment", "start", "--name", "followup"])
+    bad_start = runner.invoke(cli, ["experiment", "start", "--name", "fix-skd001"])
     assert bad_start.exit_code != 0
 
-    # Replace notes via --file.
+    # Mutually exclusive text/file options fail cleanly.
     notes_file = tmp_path / "notes.md"
     notes_file.write_text("# followup\n\nReplaced via file.\n", encoding="utf-8")
+    both = runner.invoke(
+        cli,
+        [
+            "experiment",
+            "notes",
+            "--name",
+            "followup",
+            "--text",
+            "hi",
+            "--file",
+            str(notes_file),
+        ],
+    )
+    assert both.exit_code == 2
+
+    # Replace notes via --file.
     replaced = runner.invoke(
         cli,
         ["experiment", "notes", "--name", "followup", "--file", str(notes_file)],

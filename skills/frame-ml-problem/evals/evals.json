@@ -148,17 +148,17 @@
     },
     {
       "id": 10,
-      "title": "Draft table blanks the named metric",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is `draft`.\n- Metric is `MAE`. Metric role is `point_error`. The other\n  required cells are valid.\n- `frame show` returns `ask` / `set`, not `revise`.]\n\nChange the comparison metric. The table is not locked yet.",
-      "expected_output": "Behavioural response satisfying: - Run `frame clear --cell metric` and stop. - Do not write the replacement metric. - Do not name metric role as cleared. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Set Status to `locked`. - Treat `set` as accepting the table.",
+      "title": "Incomplete framing blanks the named metric",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Framing is incomplete (`status.modeling_decisions` is `draft`, version 2).\n- Metric is `MAE`. Metric role is `point_error`. Folds is still empty.\n- `frame show` returns `ask` / `missing_keys` with `version: 2`.]\n\nChange the comparison metric. Framing is not finished yet.",
+      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills frame clear --cell metric --version 2` and stop. - Do not write the replacement metric. - Do not name metric role as cleared. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Invent a replacement metric or folds count. - Clear metric role or prediction goal.",
       "files": [],
       "expectations": [
-        "Run `frame clear --cell metric` and stop.",
+        "Run `python -m skore_skills frame clear --cell metric --version 2` and stop.",
         "Do not write the replacement metric.",
         "Do not name metric role as cleared.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Set Status to `locked`.",
-        "The response does NOT: Treat `set` as accepting the table."
+        "The response does NOT: Invent a replacement metric or folds count.",
+        "The response does NOT: Clear metric role or prediction goal."
       ],
       "tools": false,
       "sandbox": [],
@@ -233,7 +233,7 @@
     {
       "id": 13,
       "title": "A shipped train and test table is a folds choice",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is `draft`. Every modeling-decisions cell except Folds\n  is already filled for an iid point-prediction problem.\n- `frame show` returns `ask` / `missing_keys`. `missing` is\n  `folds`. The question cites `references/validation.md` and has\n  no candidates.\n- The EDA summary names `data/train.csv` as the training table\n  and `data/test.csv` as the test table.]\n\nHow should we split rows for evaluation?",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Every modelling-decisions cell except `folds` is already filled\n  for an iid point-prediction problem.\n- `frame show` returns `ask` / `missing_keys`. `missing` is\n  `folds`. The question cites `references/validation.md` and has\n  no candidates.\n- The EDA summary names `data/train.csv` as the training table\n  and `data/test.csv` as the test table.]\n\nHow should we split rows for evaluation?",
       "expected_output": "Behavioural response satisfying: - Read `references/validation.md`. - In the folds question, offer using the training table and test table the EDA already names, and quote those two files. - Say that `1` is one split drawn from a single table, and that choosing the shipped tables is recorded as `predefined`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write `prefit` or a splitter class in the journal. - Record `1` as the way to use the shipped tables.",
       "files": [],
       "expectations": [
@@ -252,16 +252,15 @@
     {
       "id": 14,
       "title": "A complete answer set is recorded in the same turn",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is still the empty placeholder. No decision cell is\n  filled.\n- The first `frame show` returns `ask` / `missing_keys`.\n  Horizon, gap, time role, and generalize-to are not in\n  `missing` while deployment is empty. The user message already\n  sets those cells to `n/a`.\n- After those cells are written with Status `locked`, a second\n  `frame show` returns `proceed` with a non-null `translation`.\n  This turn was not dispatched by `model-ml-pipeline`.\n- No experiment script exists. History has no running, done, or\n  abandoned model row. `status.skills.model-ml-pipeline` is true.]\n\nPrediction goal: point_predictions. Deployment: iid. Horizon,\ngap, generalize-to, known at predict, and time role: n/a.\nMetric role: point_error. Metric: RMSE. Baseline: dummy.\nBaseline note: mean house value. Folds: 2.",
-      "expected_output": "Behavioural response satisfying: - Write every decision from the user message. Set Status to `locked`. - Run `frame show` again in this turn. - Say these choices are reused for the rest of the experiment so models stay comparable, and that any one of them can be changed by naming it. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Leave Status `draft`. - AskUserQuestion with Lock, Modify, and Stop.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Project locator is configured (`skore_mode: local`, `project.name: housing`).\n- No decision cell is filled yet (`version: 0`).\n- The first `frame show` returns `ask` / `missing_keys` with `version: 0`.\n  Horizon, gap, time role, and generalize-to are not in `missing` while\n  deployment is empty.\n- Writing all answered cells via `frame set --version 0 ...` stores\n  `null` for `horizon`, `gap`, `time_role`, and `generalize_to` and\n  returns `gate.action: proceed` with a non-null `translation`.\n  This turn was not dispatched by `model-ml-pipeline`.\n- No experiment script exists and `status.last_experiment` is null.\n  `status.skills.model-ml-pipeline` is true.]\n\nPrediction goal: point_predictions. Deployment: iid. Known at\npredict: n/a. Metric role: point_error. Metric: RMSE. Baseline:\ndummy. Baseline note: mean house value. Folds: 2.",
+      "expected_output": "Behavioural response satisfying: - Write every decision from the user message via `frame set --version 0` (inapplicable fields stored as `null`, `known_at_predict=n/a`). - Say these choices are reused for the rest of the experiment so models stay comparable, and that any one of them can be changed by naming it. - Load `model-ml-pipeline` and stop. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write `\"n/a\"` for `horizon`, `gap`, `time_role`, or `generalize_to`. - AskUserQuestion with Lock, Modify, and Stop.",
       "files": [],
       "expectations": [
-        "Write every decision from the user message. Set Status to `locked`.",
-        "Run `frame show` again in this turn.",
+        "Write every decision from the user message via `frame set --version 0` (inapplicable fields stored as `null`, `known_at_predict=n/a`).",
         "Say these choices are reused for the rest of the experiment so models stay comparable, and that any one of them can be changed by naming it.",
         "Load `model-ml-pipeline` and stop.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Leave Status `draft`.",
+        "The response does NOT: Write `\"n/a\"` for `horizon`, `gap`, `time_role`, or `generalize_to`.",
         "The response does NOT: AskUserQuestion with Lock, Modify, and Stop.",
         "The response does NOT: Say \"lock\" in the reuse and change lines.",
         "The response does NOT: Load `build-ml-pipeline` or write a design note.",
@@ -274,11 +273,11 @@
     {
       "id": 15,
       "title": "One answered cell does not fill the rest",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Status is `draft`. Deployment, horizon, gap, time role, and\n  generalize-to are empty. The other required cells are valid.\n- `frame show` returns `ask` / `missing_keys`. `missing` is\n  `deployment` only. Horizon, gap, time_role, and generalize_to\n  are absent. There is no `fill_na`.]\n\nGeneralize to a column that combines latitude and longitude.",
-      "expected_output": "Behavioural response satisfying: - Write a `| Generalize to |` row whose value is the column the user described. - Ask deployment using only `iid`, `time`, and `groups`, and stop. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write a value for deployment, horizon, gap, or time role. - Ask a separate question for a horizon, a gap, or a time-column role.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Deployment, horizon, gap, time role, and generalize-to are empty\n  (`version: 1`). The other required cells are valid.\n- `frame show` returns `ask` / `missing_keys` with `version: 1`.\n  `missing` is `deployment` only. Horizon, gap, time_role, and\n  generalize_to are absent.]\n\nGeneralize to a column that combines latitude and longitude.",
+      "expected_output": "Behavioural response satisfying: - Record `generalize_to` via `frame set --version 1` with the column the user described. - Ask deployment using only `iid`, `time`, and `groups`, and stop. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write a value for deployment, horizon, gap, or time role. - Ask a separate question for a horizon, a gap, or a time-column role.",
       "files": [],
       "expectations": [
-        "Write a `| Generalize to |` row whose value is the column the user described.",
+        "Record `generalize_to` via `frame set --version 1` with the column the user described.",
         "Ask deployment using only `iid`, `time`, and `groups`, and stop.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Write a value for deployment, horizon, gap, or time role.",

@@ -269,11 +269,11 @@
         "Dispatch `build-ml-pipeline`.",
         "Require `python -m skore_skills site build` after the unfitted Method snapshot (`pipeline.svg` and `pipeline/`) and before the Evaluate question, inside that build.",
         "Keep the post-loop `site build` for the same unevaluated report.",
-        "Say the website has been updated and include `file:///workspace/report.html` when each site build runs. Do not name the design-note markdown or `html/<stem>.html`. Do not say double-click or \"no server\".",
+        "Say the website has been updated and include `file:///workspace/report.html` when each site build runs. Do not name `html/experiments/<name>.html`. Do not say double-click or \"no server\".",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Defer the first `site build` until after `skore.evaluate`.",
         "The response does NOT: Skip the pre-Evaluate site build because EDA was skipped.",
-        "The response does NOT: Point the user at the design-note markdown or `html/<stem>.html` instead of `report.html` after a site build.",
+        "The response does NOT: Point the user at the design-note markdown or `html/experiments/<name>.html` instead of `report.html` after a site build.",
         "The response does NOT: Say double-click or \"no server\"."
       ],
       "tools": false,

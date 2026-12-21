@@ -102,6 +102,21 @@ def test_abandoned_experiment_is_stop(tmp_path: Path) -> None:
     }
 
 
+def test_aside_experiment_is_stop(tmp_path: Path) -> None:
+    name = "idea-only"
+    _smoke(tmp_path, name)
+    project = configure_local_project(tmp_path)
+    skore.agent.create_experiment(
+        project, name, "Idea?", status="aside", notes=_notes()
+    )
+
+    assert evaluate_consent(tmp_path, name) == {
+        "name": name,
+        "action": "stop",
+        "reason": "aside",
+    }
+
+
 def test_missing_smoke_is_stop(tmp_path: Path) -> None:
     project = configure_local_project(tmp_path)
     skore.agent.create_experiment(

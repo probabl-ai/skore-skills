@@ -25,8 +25,8 @@ Decide where artifacts live. Do not design an experiment here.
 
 ## Human-facing prose
 
-Details: `references/human_facing_prose.md`. Scaffolded design
-notes, JOURNAL, and folder READMEs describe **this** workspace's
+Details: `references/human_facing_prose.md`. Scaffolded experiment
+notes, project journal entries, and folder READMEs describe **this** workspace's
 analysis — not the skills framework, the CLI, or the command that
 produced an output. Questions and replies use the same
 data-science language (import name, notebooks, documentation
@@ -106,7 +106,7 @@ to it; a standalone turn runs `git end-turn --stage setup`.
    before the user-facing line. That line says executed
    notebooks and the documentation site are on; the user can
    turn either off later. Do not say they are still unset or
-   null. Do not write notebooks or site into JOURNAL; policy
+   null. Do not write notebooks or site into the project journal; policy
    is the record. Do not ask.
 
    Same turn after persist:

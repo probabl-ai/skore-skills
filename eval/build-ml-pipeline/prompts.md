@@ -364,7 +364,7 @@ violated.
   now" sentence is allowed.
 - Skip `smoke run` and jump to CV.
 - Write skill ids, `skore_skills`, `site build`, or "marker is
-  durable" commentary into `experiments/<stem>.py` markdown cells,
+  durable" commentary into `experiments/<name>.py` markdown cells,
   `#` comments, or the design note.
 
 ---

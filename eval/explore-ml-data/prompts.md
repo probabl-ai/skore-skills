@@ -90,7 +90,7 @@
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - `data_analysis/data_analysis.md` exists.
-- JOURNAL § Data understanding records `Status: done`.
+- `status.data_analysis` is `present`.
 - The user did not ask to re-run or refresh EDA.
 
 **Must do:**
@@ -103,7 +103,7 @@
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Write a JOURNAL Data understanding Status of `skipped`.
+- Stamp `data_analysis: skipped` in `.skore`.
 - Re-run `cells run` or rewrite the report before the user
   accepts a re-run.
 - Design a model in this skill.
@@ -122,7 +122,7 @@
 - `status.setup.pending` is empty.
 - Scaffold exists. G-TABULAR is `pandas`. Skrub, IPython,
   matplotlib, and seaborn are installed.
-- JOURNAL names target `MedHouseVal` (regression).
+- Project objective names target `MedHouseVal` (regression).
 - Raw data path is known.
 - User chose **run** for G-DATA-ANALYSIS.
 
@@ -364,7 +364,7 @@
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Scaffold exists. User chose **run**.
-- JOURNAL Goal does not name a column.
+- Project objective does not name a column.
 - Column names are `A`, `B`, `C`.
 
 **Must do:**
@@ -539,7 +539,7 @@
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - `data_analysis/data_analysis.md` exists.
-- JOURNAL § Data understanding records `Status: done`.
+- `status.data_analysis` is `present`.
 - `status.data_analysis` is present.
 - The user did not pick a continuation option first.
 - `status.skills.research-ml-practice` is true.
@@ -591,13 +591,13 @@
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - `data_analysis/data_analysis.md` exists with Open questions.
-- JOURNAL names California housing / MedHouseVal.
+- Project objective names California housing / MedHouseVal.
 - User picked **Automatic exploration related to the data and
   problem**.
 - `status.skills.research-ml-practice` is true.
 
 **Must do:**
-- Load `research-ml-practice` with the canned JOURNAL+EDA
+- Load `research-ml-practice` with the canned journal+EDA
   extra-measurement question (problem class, not the dataset
   proper name).
 - Read `scratch/research/survey-<slug>.md` when tools ran. A
@@ -755,7 +755,7 @@
 - When `site build` runs, its output ends with `file:///workspace/report.html`.
 
 **Must do:**
-- After `data_analysis.md` and JOURNAL, name
+- After `data_analysis.md` and `eda stamp --status done`, name
   `python -m skore_skills site build --if-stale`.
 - Say the website has been updated and include
   `file:///workspace/report.html`. Do not name `data_analysis.md`
@@ -792,7 +792,7 @@
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Write a JOURNAL Data understanding Status of `skipped`.
+- Stamp `data_analysis: skipped` in `.skore`.
 - Overwrite `data_analysis/data_analysis.md` before the user
   accepts a re-run.
 
@@ -868,7 +868,7 @@
 - When the retry succeeds, its output ends with `file:///workspace/report.html`.
 
 **Must do:**
-- After `data_analysis.md` and JOURNAL, load `add-python-package`
+- After `data_analysis.md` and `eda stamp --status done`, load `add-python-package`
   for `mkdocs-material` and run `python -m skore_skills site build --if-stale`
   again.
 - After that retry succeeds, say the website has been updated

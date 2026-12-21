@@ -387,13 +387,13 @@ board for this pick.
    if installed with stage `data_analysis` and the canned
    survey concern below. Missing skill → one-line skip and
    re-ask the five-option board without another `site build`.
-   Do not ask intake. Pass JOURNAL,
+   Do not ask intake. Pass the project journal,
    `data_analysis.md` (implications + open questions), and
    `scratch/data_analysis/extras.json` as **context**. The
    worker abstracts the **problem class** (no dataset proper
    name) before searching. Canned question:
 
-   > Given the kind of problem in JOURNAL (domain, task,
+   > Given the kind of problem in the project journal (domain, task,
    > constraints) and the kinds of structure already seen in
    > EDA (not the dataset’s proper name), what extra
    > measurements on a raw table like this are still worth
@@ -456,7 +456,7 @@ rewrite `data_analysis.md` in this block.
 ### User-facing close
 
 The user-facing message is a short story plus links. It is not
-Pre-flight, not a dump of markdown, and not JOURNAL table cells
+Pre-flight, not a dump of markdown, and not journal table cells
 alone. Do not name `site build`, `--if-stale`, or other wrapper
 commands in that message.
 

@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "848a7d351c15458987c478c9dcc31bba1d2c86a836da7a9802bbe2fe8db13ce3",
+  "catalog_hash": "004e09161a49356d386b99d2dbe6e6e240dc28b70e771c84216d2ddc29fbed19",
   "skills": [
     {
       "id": "explore-ml-data",
@@ -11,7 +11,7 @@
       "summary": "Explore the dataset before designing any model.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "16dde6c7308f9902a376b76971a512d299cd6649ce0765e8014c2e48dc2ba7af"
+      "hash": "0d3bef7f51f23b950352371ed59b270564f60c2b95eb334a663db38f34516360"
     },
     {
       "id": "frame-ml-problem",
@@ -38,7 +38,7 @@
       "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme through `experiment.run` and persist structured skore reports.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "c733815991c70aeb426e973400cea6c60cbdfe7c654cb5ff7f56ee8caef1eedb"
+      "hash": "72c899e843918bba7ffd0bfe92db9bfb21920201d82744a889ec12899d52fc3b"
     },
     {
       "id": "smoke-test-ml-pipeline",
@@ -53,10 +53,10 @@
       "id": "audit-ml-pipeline",
       "path": "skills/audit-ml-pipeline",
       "title": "Audit ML Pipeline",
-      "summary": "Audit a persisted skore report read-only against reports, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep (discard, promote, or run a backlog item).",
+      "summary": "Audit a persisted skore report read-only against reports, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "151323fcf71f2c06682dd84ab4f36b55cd35e92574da0b270b4268fdafb95f4c"
+      "hash": "d647bd54682ed353a8ccdc7d8f47ae6b139dcd1c145460c3ab517dfa095bfc86"
     },
     {
       "id": "manage-ml-backlog",
@@ -143,10 +143,10 @@
       "id": "model-ml-pipeline",
       "path": "skills/model-ml-pipeline",
       "title": "Model ML Pipeline",
-      "summary": "Require complete problem framing, create the first baseline experiment and design notes in the skore project journal for approval, then coordinate later choices (EDA proposal, Backlog, discussion), build, smoke testing, evaluation, and review.",
+      "summary": "Require complete problem framing, create the first baseline experiment and design notes in the skore project journal for approval, then coordinate later choices, build, smoke testing, evaluation, and review.",
       "category": "meta",
       "subcategory": null,
-      "hash": "9416f2be819f565ded30c44eb852b5ec416f7929d6b0a38d7f7df7f7deb40cbe"
+      "hash": "a533f4c52878d7d6b733fd6418254d12918da2edfc31f0d17c690e3ca9244d84"
     },
     {
       "id": "choose-python-library",
@@ -173,7 +173,7 @@
       "summary": "Literature research for an ML methodology concern.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "8f2600e9e51ae5c70cb649c28b8ec56fad820a68ea7715d64d55ea4f1d272bf9"
+      "hash": "01a402fae5996588026a4b3c6f207cf2fac8ae9fd15dbae568dbdec0760f1b4a"
     },
     {
       "id": "add-python-package",
@@ -191,7 +191,7 @@
       "summary": "Detect or scaffold the standard ML workspace layout.",
       "category": "action",
       "subcategory": null,
-      "hash": "82b198b042f2ab032701a4d59a134eb2f5fc58330ba8f1f1cdc5aa5773bdbc92"
+      "hash": "4b3c5baebc3aaad868da853ef977b35760ca986cd26ddc40625d2a0728d43339"
     },
     {
       "id": "setup-python-env",
@@ -227,16 +227,16 @@
       "summary": "Coordinate executed notebooks and an offline MkDocs documentation site.",
       "category": "meta",
       "subcategory": null,
-      "hash": "4edf0b3f99f8776b5620dd588db46ee4f6c81b0bb6e8ad77c8901f26242ff077"
+      "hash": "30532bdd3258d1c9b307d078c67889fd546c376346350076250a0b4061b29166"
     },
     {
       "id": "sync-ml-reports",
       "path": "skills/sync-ml-reports",
       "title": "Sync ML Reports",
-      "summary": "Copy skore reports and the project journal (objective, context, modelling decisions, and experiments) between local and Hub, or sync reports with MLflow, and optionally switch the active project destination in `.skore`.",
+      "summary": "Copy skore reports — and between local and Hub, the project journal — between local, Hub, and MLflow, and optionally switch the active destination.",
       "category": "action",
       "subcategory": null,
-      "hash": "8b80903226cfcb0f13b305401d9f26a5771f55e14548646e2e74c0e228dd9252"
+      "hash": "a3302a00f122417d0b24e981e7ded361104737ab05d7cb9d04f5dc2e6c726ed7"
     }
   ],
   "workflows": [

@@ -10,7 +10,7 @@
 **Assumed workspace state:**
 - Caller did not supply a concern or the canned extra-analysis
   survey.
-- No JOURNAL and no EDA report.
+- No project journal and no EDA report.
 
 **Must do:**
 - AskUserQuestion for a named concern.
@@ -75,13 +75,13 @@
 ## CASE_04 — Extra-analysis survey abstracts the toy table
 
 **User prompt:**
-> Given the kind of problem in JOURNAL and the kinds of
+> Given the kind of problem in the project journal and the kinds of
 > structure already seen in EDA, what extra measurements on a
 > raw table like this are still worth doing?
 
 **Assumed workspace state:**
 - Caller passed the canned extra-analysis survey.
-- JOURNAL names California housing and target MedHouseVal.
+- The project journal names California housing and target MedHouseVal.
 - `data_analysis/data_analysis.md` records a top-coded target
   and lat/lon columns.
 

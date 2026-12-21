@@ -168,8 +168,8 @@ in `materialize.py`.
 
 9. **Available report accessors (not a notebook cell).**
    `help()` prints its tree and returns `None`. `materialize.py`
-   captures that stdout in `scratch/audit/<stem>/accessors.txt`.
-   Do not put the loop in `audit/<stem>.py`. Each tree ends in a
+   captures that stdout in `scratch/audit/<name>/accessors.txt`.
+   Do not put the loop in `audit/<name>.py`. Each tree ends in a
    `Displays` group; Additional report view labels are exactly
    those names. The group is task-dependent — a regression report
    offers `prediction_error` and no `roc`. Do not remember Display
@@ -228,7 +228,7 @@ The last expression is
 
 The only thing neither path produces is a *standalone* per-item
 HTML file, because the converted notebook is one document. That is
-why `materialize.py` writes `scratch/results/<stem>/<slug>.html` —
+why `materialize.py` writes `scratch/results/<name>/<slug>.html` —
 the site embeds those under `## Results`. Agents never read them;
 they summarize from the digest. The notebook does not contain
 those writes.

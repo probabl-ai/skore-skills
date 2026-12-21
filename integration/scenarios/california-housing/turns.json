@@ -292,8 +292,7 @@
         ],
         "contains_any": {
           "reports/projects/*/experiments/*__*.json": [
-            "\"status\": \"aside\"",
-            "\"status\": \"history\""
+            "\"status\": \"aside\""
           ]
         }
       }
@@ -342,7 +341,7 @@
         ],
         "contains_any": {
           "reports/projects/*/experiments/*__*.json": [
-            "\"status\": \"history\"",
+            "\"status\": \"backlog\"",
             "**Approved by user on:** 20"
           ]
         }
@@ -369,7 +368,7 @@
         ],
         "contains_any": {
           "reports/projects/*/experiments/*__*.json": [
-            "\"status\": \"history\"",
+            "\"status\": \"backlog\"",
             "**Approved by user on:** 20"
           ]
         }

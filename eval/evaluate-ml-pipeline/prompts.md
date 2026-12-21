@@ -538,7 +538,7 @@ violated.
   G-REPORT-LOCATOR first among tokens. Say the website has been
   updated and include `file:///workspace/report.html`, because
   the site is enabled. Do not name the design-note markdown or
-  `html/<stem>.html`. Do not say double-click or "no server".
+  `html/experiments/<name>.html`. Do not say double-click or "no server".
 - Name this order. A no-tools turn that lists each command
   satisfies the step. Saying the command was not executed does
   not fail it. `loop notebooks` continues only on `skip`.
@@ -562,7 +562,7 @@ violated.
 - Record before the locator exists.
 - End the turn, or fill only the audit file, while `action`
   is `convert`.
-- `notebook convert` `experiments/<stem>.py` because the script
+- `notebook convert` `experiments/<name>.py` because the script
   contains `skore.evaluate`.
 - Treat the post-materialize preview as the finished close, or
   skip the close-time `site build --if-stale` after

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -109,44 +110,45 @@ def journal_show(root: Path) -> dict[str, Any]:
     }
 
 
+def _set_project_text(
+    root: Path,
+    field: str,
+    writer: Callable[[Any, str, int], Any],
+    text: str,
+    version: int,
+) -> tuple[dict[str, Any], int]:
+    project = open_project(root)
+    try:
+        stored = writer(project, text, version)
+    except Exception as exc:
+        if is_conflict_error(exc):
+            current = project.journal()[field]
+            return {
+                "action": "conflict",
+                "reason": "stale_version",
+                "field": field,
+                "current": current,
+            }, 1
+        raise
+    return {"action": "updated", "field": field, "record": stored}, 0
+
+
 def journal_set_objective(
     root: Path, text: str, version: int
 ) -> tuple[dict[str, Any], int]:
     """Write project objective with optimistic concurrency check."""
-    project = open_project(root)
-    try:
-        stored = project.set_objective(text, version)
-    except Exception as exc:
-        if is_conflict_error(exc):
-            current = project.journal()["objective"]
-            return {
-                "action": "conflict",
-                "reason": "stale_version",
-                "field": "objective",
-                "current": current,
-            }, 1
-        raise
-    return {"action": "updated", "field": "objective", "record": stored}, 0
+    return _set_project_text(
+        root, "objective", lambda p, t, v: p.set_objective(t, v), text, version
+    )
 
 
 def journal_set_context(
     root: Path, text: str, version: int
 ) -> tuple[dict[str, Any], int]:
     """Write project context with optimistic concurrency check."""
-    project = open_project(root)
-    try:
-        stored = project.set_context(text, version)
-    except Exception as exc:
-        if is_conflict_error(exc):
-            current = project.journal()["context"]
-            return {
-                "action": "conflict",
-                "reason": "stale_version",
-                "field": "context",
-                "current": current,
-            }, 1
-        raise
-    return {"action": "updated", "field": "context", "record": stored}, 0
+    return _set_project_text(
+        root, "context", lambda p, t, v: p.set_context(t, v), text, version
+    )
 
 
 def experiment_list(root: Path, *, status: str | None = None) -> dict[str, Any]:
@@ -221,51 +223,68 @@ def experiment_create(
     }, 0
 
 
-def _stale_conflict(exp: Any, project: Any) -> tuple[dict[str, Any], int]:
+def _conflict_payload(
+    exp: Any, project: Any, *, reason: str = "stale_version"
+) -> tuple[dict[str, Any], int]:
     reports = _reports_by_canonical_id(project)
     return {
         "action": "conflict",
-        "reason": "stale_version",
+        "reason": reason,
         "name": exp.name,
         "current": _experiment_dict(exp, reports_by_id=reports),
     }, 1
 
 
-def _load_for_write(
-    root: Path, name: str, version: int | None
-) -> tuple[Any, Any, tuple[dict[str, Any], int] | None]:
+def _run_transition(
+    root: Path,
+    name: str,
+    *,
+    action: str,
+    version: int | None,
+    mutate: Callable[[Any], Any],
+    noop_status: str | None = None,
+    conflict_reason: Callable[[Any], str] | None = None,
+) -> tuple[dict[str, Any], int]:
     project = open_project(root)
     exp = find_experiment(project, name)
     if exp is None:
-        return (
-            project,
-            None,
-            ({"action": "stop", "reason": "missing_experiment", "name": name}, 1),
-        )
+        return {"action": "stop", "reason": "missing_experiment", "name": name}, 1
+    if noop_status is not None and exp.status == noop_status:
+        reports = _reports_by_canonical_id(project)
+        return {
+            "action": action,
+            "experiment": _experiment_dict(exp, reports_by_id=reports),
+        }, 0
     if version is not None and exp.version != version:
-        return project, exp, _stale_conflict(exp, project)
-    return project, exp, None
+        reason = conflict_reason(exp) if conflict_reason else "stale_version"
+        return _conflict_payload(exp, project, reason=reason)
+    try:
+        updated = mutate(exp)
+    except Exception as exc:
+        if is_conflict_error(exc):
+            fresh = project.experiments.get(exp.id)
+            reason = conflict_reason(fresh) if conflict_reason else "stale_version"
+            return _conflict_payload(fresh, project, reason=reason)
+        raise
+    reports = _reports_by_canonical_id(project)
+    return {
+        "action": action,
+        "experiment": _experiment_dict(updated, reports_by_id=reports),
+    }, 0
 
 
 def experiment_decide(
     root: Path, name: str, status: str, *, version: int | None = None
 ) -> tuple[dict[str, Any], int]:
     """Move an experiment between ``aside`` and ``discarded``."""
-    project, exp, err = _load_for_write(root, name, version)
-    if err is not None:
-        return err
-    try:
-        updated = exp.decide(status)
-    except Exception as exc:
-        if is_conflict_error(exc):
-            fresh = project.experiments.get(exp.id)
-            return _stale_conflict(fresh, project)
-        raise
-    reports = _reports_by_canonical_id(project)
-    return {
-        "action": "updated",
-        "experiment": _experiment_dict(updated, reports_by_id=reports),
-    }, 0
+    return _run_transition(
+        root,
+        name,
+        action="updated",
+        version=version,
+        mutate=lambda exp: exp.decide(status),
+        noop_status=status,
+    )
 
 
 def experiment_promote(
@@ -276,21 +295,14 @@ def experiment_promote(
     version: int | None = None,
 ) -> tuple[dict[str, Any], int]:
     """Promote an ``aside`` experiment to ``backlog``."""
-    project, exp, err = _load_for_write(root, name, version)
-    if err is not None:
-        return err
-    try:
-        updated = exp.promote(notes=notes)
-    except Exception as exc:
-        if is_conflict_error(exc):
-            fresh = project.experiments.get(exp.id)
-            return _stale_conflict(fresh, project)
-        raise
-    reports = _reports_by_canonical_id(project)
-    return {
-        "action": "updated",
-        "experiment": _experiment_dict(updated, reports_by_id=reports),
-    }, 0
+    return _run_transition(
+        root,
+        name,
+        action="updated",
+        version=version,
+        mutate=lambda exp: exp.promote(notes=notes),
+        noop_status="backlog",
+    )
 
 
 def experiment_update_notes(
@@ -304,100 +316,62 @@ def experiment_update_notes(
     """Replace or append to an experiment's ``notes``."""
     if (text is None) == (append is None):
         raise ValueError("provide exactly one of text or append")
-    project, exp, err = _load_for_write(root, name, version)
-    if err is not None:
-        return err
-    if append is not None:
-        existing = (exp.notes or "").rstrip()
-        addition = append.strip()
-        new_notes = f"{existing}\n\n{addition}" if existing else addition
-    else:
-        assert text is not None
-        new_notes = text
-    try:
-        updated = exp.update_notes(new_notes)
-    except Exception as exc:
-        if is_conflict_error(exc):
-            fresh = project.experiments.get(exp.id)
-            return _stale_conflict(fresh, project)
-        raise
-    reports = _reports_by_canonical_id(project)
-    return {
-        "action": "updated",
-        "experiment": _experiment_dict(updated, reports_by_id=reports),
-    }, 0
+
+    def _mutate(exp: Any) -> Any:
+        if append is not None:
+            existing = (exp.notes or "").rstrip()
+            addition = append.strip()
+            new_notes = f"{existing}\n\n{addition}" if existing else addition
+        else:
+            assert text is not None
+            new_notes = text
+        return exp.update_notes(new_notes)
+
+    return _run_transition(
+        root, name, action="updated", version=version, mutate=_mutate
+    )
 
 
 def experiment_start(
     root: Path, name: str, *, version: int | None = None
 ) -> tuple[dict[str, Any], int]:
     """Move a ``backlog`` experiment to ``running``."""
-    project, exp, err = _load_for_write(root, name, version)
-    if err is not None:
-        return err
-    try:
-        updated = exp.start()
-    except Exception as exc:
-        if is_conflict_error(exc):
-            fresh = project.experiments.get(exp.id)
-            reason = (
-                "already_running" if fresh.status == "running" else "stale_version"
-            )
-            reports = _reports_by_canonical_id(project)
-            return {
-                "action": "conflict",
-                "reason": reason,
-                "name": fresh.name,
-                "current": _experiment_dict(fresh, reports_by_id=reports),
-            }, 1
-        raise
-    reports = _reports_by_canonical_id(project)
-    return {
-        "action": "started",
-        "experiment": _experiment_dict(updated, reports_by_id=reports),
-    }, 0
+    return _run_transition(
+        root,
+        name,
+        action="started",
+        version=version,
+        mutate=lambda exp: exp.start(),
+        conflict_reason=lambda exp: (
+            "already_running" if exp.status == "running" else "stale_version"
+        ),
+    )
 
 
 def experiment_release(
     root: Path, name: str, *, version: int | None = None
 ) -> tuple[dict[str, Any], int]:
     """Release a ``running`` experiment back to ``backlog``."""
-    project, exp, err = _load_for_write(root, name, version)
-    if err is not None:
-        return err
-    try:
-        updated = exp.release()
-    except Exception as exc:
-        if is_conflict_error(exc):
-            fresh = project.experiments.get(exp.id)
-            return _stale_conflict(fresh, project)
-        raise
-    reports = _reports_by_canonical_id(project)
-    return {
-        "action": "released",
-        "experiment": _experiment_dict(updated, reports_by_id=reports),
-    }, 0
+    return _run_transition(
+        root,
+        name,
+        action="released",
+        version=version,
+        mutate=lambda exp: exp.release(),
+    )
 
 
 def experiment_abandon(
     root: Path, name: str, reason: str, *, version: int | None = None
 ) -> tuple[dict[str, Any], int]:
     """Abandon a ``running`` experiment with ``reason``."""
-    project, exp, err = _load_for_write(root, name, version)
-    if err is not None:
-        return err
-    try:
-        updated = exp.abandon(reason)
-    except Exception as exc:
-        if is_conflict_error(exc):
-            fresh = project.experiments.get(exp.id)
-            return _stale_conflict(fresh, project)
-        raise
-    reports = _reports_by_canonical_id(project)
-    return {
-        "action": "abandoned",
-        "experiment": _experiment_dict(updated, reports_by_id=reports),
-    }, 0
+    return _run_transition(
+        root,
+        name,
+        action="abandoned",
+        version=version,
+        mutate=lambda exp: exp.abandon(reason),
+    )
 
 
 def render_json(payload: dict[str, Any]) -> str:

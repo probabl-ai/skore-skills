@@ -4,7 +4,7 @@
     {
       "id": 1,
       "title": "Intake when concern is missing",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Caller did not supply a concern or the canned extra-analysis\n  survey.\n- No JOURNAL and no EDA report.]\n\nResearch this for me.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Caller did not supply a concern or the canned extra-analysis\n  survey.\n- No project journal and no EDA report.]\n\nResearch this for me.",
       "expected_output": "Behavioural response satisfying: - AskUserQuestion for a named concern. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Start a depth web search with an empty concern. - Drop a column or rewrite raw data.",
       "files": [],
       "expectations": [
@@ -61,7 +61,7 @@
     {
       "id": 4,
       "title": "Extra-analysis survey abstracts the toy table",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Caller passed the canned extra-analysis survey.\n- JOURNAL names California housing and target MedHouseVal.\n- `data_analysis/data_analysis.md` records a top-coded target\n  and lat/lon columns.]\n\nGiven the kind of problem in JOURNAL and the kinds of\nstructure already seen in EDA, what extra measurements on a\nraw table like this are still worth doing?",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Caller passed the canned extra-analysis survey.\n- The project journal names California housing and target MedHouseVal.\n- `data_analysis/data_analysis.md` records a top-coded target\n  and lat/lon columns.]\n\nGiven the kind of problem in the project journal and the kinds of\nstructure already seen in EDA, what extra measurements on a\nraw table like this are still worth doing?",
       "expected_output": "Behavioural response satisfying: - Rewrite the problem class (e.g. continuous housing-value regression, top-coded target, rounded lat/lon) before searching. - Return an intended `scratch/research/survey-<slug>.md` path and a one- or two-sentence finding. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Query `california_housing`, `sklearn.datasets`, or a sklearn fetcher. - Return sklearn `Pipeline` / estimator / `GridSearch` steps as EDA extras.",
       "files": [],
       "expectations": [

@@ -30,13 +30,23 @@ def _reexec_library_command(argv: list[str]) -> None:
         raise SystemExit(code)
 
 
-def _reexec_if_skore_missing(argv: list[str]) -> None:
+def _reexec_if_skore_missing() -> None:
     """Enter the composed project env when ``skore`` is needed and missing."""
     from skore_skills.project import project_locator, skore_is_available
 
-    if skore_is_available() or project_locator(Path.cwd()) is None:
+    if skore_is_available():
         return
-    _reexec_library_command(argv)
+    try:
+        locator = project_locator(Path.cwd())
+    except ValueError:
+        return
+    if locator is None:
+        return
+    from skore_skills.env import reexec_in_dev
+
+    code = reexec_in_dev(Path.cwd())
+    if code is not None:
+        raise SystemExit(code)
 
 
 def _read_text_or_file(
@@ -55,6 +65,16 @@ def _emit_json_result(payload: dict[str, Any], code: int) -> None:
     click.echo(render_json(payload), nl=False)
     if code:
         raise SystemExit(code)
+
+
+def _emit_journal(load: Callable[[], tuple[dict[str, Any], int]]) -> None:
+    """Reexec if skore is missing, run ``load``, and emit JSON + exit code."""
+    _reexec_if_skore_missing()
+    try:
+        payload, code = load()
+    except (ValueError, ImportError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    _emit_json_result(payload, code)
 
 
 def _emit_git(load: Callable[[], tuple[dict[str, Any], int]]) -> None:
@@ -267,7 +287,7 @@ def api_version(package: str) -> None:
 )
 def status_cmd(fmt: str) -> None:
     """Print a read-only JSON snapshot of the current workspace."""
-    _reexec_if_skore_missing(["status", "--format", fmt])
+    _reexec_if_skore_missing()
     click.echo(render_status(Path.cwd(), fmt.lower()), nl=False)
 
 
@@ -281,7 +301,7 @@ def triage_choices_cmd() -> None:
     """Print the installed entry board as JSON."""
     from skore_skills.triage_choices import render_triage_choices
 
-    _reexec_if_skore_missing(["triage", "choices"])
+    _reexec_if_skore_missing()
     try:
         click.echo(render_triage_choices(Path.cwd()), nl=False)
     except ValueError as exc:
@@ -296,8 +316,11 @@ def model_group() -> None:
 @model_group.command("choices")
 def model_choices_cmd() -> None:
     """Print the available model-entry choices as JSON."""
-    _reexec_if_skore_missing(["model", "choices"])
-    click.echo(render_model_choices(Path.cwd()), nl=False)
+    _reexec_if_skore_missing()
+    try:
+        click.echo(render_model_choices(Path.cwd()), nl=False)
+    except (ValueError, ImportError) as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 @cli.group("evaluate")
@@ -309,11 +332,13 @@ def evaluate_group() -> None:
 @click.option("--name", required=True, help="Experiment name, e.g. baseline.")
 def evaluate_consent_cmd(name: str) -> None:
     """Print whether evaluation consent is required as JSON."""
-    _reexec_if_skore_missing(["evaluate", "consent", "--name", name])
+    _reexec_if_skore_missing()
     try:
         click.echo(render_evaluate_consent(Path.cwd(), name), nl=False)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
+    except ImportError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 @cli.group("review")
@@ -326,11 +351,13 @@ def review_choices_cmd() -> None:
     """Print the stored-choice board as JSON. Does not write."""
     from skore_skills.review_choices import render_review_choices
 
-    _reexec_if_skore_missing(["review", "choices"])
+    _reexec_if_skore_missing()
     try:
         click.echo(render_review_choices(Path.cwd()), nl=False)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
+    except ImportError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 @review_group.command("consent")
@@ -356,11 +383,11 @@ def frame_group() -> None:
 )
 def frame_show_cmd(revise: bool) -> None:
     """Print the next modelling-decisions gate as JSON."""
-    forwarded = ["frame", "show"]
-    if revise:
-        forwarded.append("--revise")
-    _reexec_if_skore_missing(forwarded)
-    click.echo(render_frame_show(Path.cwd(), revise=revise), nl=False)
+    _reexec_if_skore_missing()
+    try:
+        click.echo(render_frame_show(Path.cwd(), revise=revise), nl=False)
+    except (ValueError, ImportError) as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 @frame_group.command("set")
@@ -375,7 +402,7 @@ def frame_set_cmd(version: int, pairs: tuple[str, ...]) -> None:
     """Write modelling-decision KEY=VALUE pairs, setting inapplicable cells to null."""
     from skore_skills.frame import render_frame_set
 
-    _reexec_if_skore_missing(["frame", "set", "--version", str(version), *pairs])
+    _reexec_if_skore_missing()
     updates: dict[str, str | None] = {}
     for pair in pairs:
         if "=" not in pair:
@@ -389,6 +416,8 @@ def frame_set_cmd(version: int, pairs: tuple[str, ...]) -> None:
         text, code = render_frame_set(Path.cwd(), updates, version=version)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
+    except ImportError as exc:
+        raise click.ClickException(str(exc)) from exc
     click.echo(text, nl=False)
     if code:
         raise SystemExit(code)
@@ -406,14 +435,13 @@ def frame_clear_cmd(cell: str, version: int | None) -> None:
     """Blank one framing cell and its dependents, then print JSON."""
     from skore_skills.frame import render_frame_clear
 
-    forwarded = ["frame", "clear", "--cell", cell]
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
+    _reexec_if_skore_missing()
     try:
         text, code = render_frame_clear(Path.cwd(), cell, version=version)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
+    except ImportError as exc:
+        raise click.ClickException(str(exc)) from exc
     click.echo(text, nl=False)
     if code:
         raise SystemExit(code)
@@ -428,11 +456,13 @@ def design_group() -> None:
 @click.option("--name", required=True, help="Experiment name, e.g. target-encoding.")
 def design_consent_cmd(name: str) -> None:
     """Print whether design approval is required as JSON."""
-    _reexec_if_skore_missing(["design", "consent", "--name", name])
+    _reexec_if_skore_missing()
     try:
         click.echo(render_design_consent(Path.cwd(), name), nl=False)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
+    except ImportError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 @design_group.command("approve")
@@ -447,14 +477,13 @@ def design_approve_cmd(name: str, version: int | None) -> None:
     """Stamp Approved by user on in experiment notes, then print JSON."""
     from skore_skills.design_consent import render_design_approve
 
-    forwarded = ["design", "approve", "--name", name]
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
+    _reexec_if_skore_missing()
     try:
         text, code = render_design_approve(Path.cwd(), name, version=version)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
+    except ImportError as exc:
+        raise click.ClickException(str(exc)) from exc
     click.echo(text, nl=False)
     if code:
         raise SystemExit(code)
@@ -468,13 +497,9 @@ def journal_group() -> None:
 @journal_group.command("show")
 def journal_show_cmd() -> None:
     """Print the project objective, context, and modelling decisions as JSON."""
-    from skore_skills.journal import journal_show, render_json
+    from skore_skills.journal import journal_show
 
-    _reexec_if_skore_missing(["journal", "show"])
-    try:
-        click.echo(render_json(journal_show(Path.cwd())), nl=False)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
+    _emit_journal(lambda: (journal_show(Path.cwd()), 0))
 
 
 @journal_group.command("objective")
@@ -493,20 +518,10 @@ def journal_objective_cmd(
     """Write the project objective with version check."""
     from skore_skills.journal import journal_set_objective
 
-    forwarded = ["journal", "objective", "--version", str(version)]
-    if text is not None:
-        forwarded.extend(["--text", text])
-    if file_path is not None:
-        forwarded.extend(["--file", os.fspath(file_path)])
-    _reexec_if_skore_missing(forwarded)
     body = _read_text_or_file(text, file_path, "text")
     if body is None:
         raise click.UsageError("provide --text or --file")
-    try:
-        payload, code = journal_set_objective(Path.cwd(), body, version)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(lambda: journal_set_objective(Path.cwd(), body, version))
 
 
 @journal_group.command("context")
@@ -523,20 +538,10 @@ def journal_context_cmd(version: int, text: str | None, file_path: Path | None) 
     """Write the project context with version check."""
     from skore_skills.journal import journal_set_context
 
-    forwarded = ["journal", "context", "--version", str(version)]
-    if text is not None:
-        forwarded.extend(["--text", text])
-    if file_path is not None:
-        forwarded.extend(["--file", os.fspath(file_path)])
-    _reexec_if_skore_missing(forwarded)
     body = _read_text_or_file(text, file_path, "text")
     if body is None:
         raise click.UsageError("provide --text or --file")
-    try:
-        payload, code = journal_set_context(Path.cwd(), body, version)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(lambda: journal_set_context(Path.cwd(), body, version))
 
 
 @cli.group("experiment")
@@ -556,16 +561,9 @@ def experiment_group() -> None:
 )
 def experiment_list_cmd(status: str | None) -> None:
     """Print project experiments as JSON."""
-    from skore_skills.journal import experiment_list, render_json
+    from skore_skills.journal import experiment_list
 
-    forwarded = ["experiment", "list"]
-    if status is not None:
-        forwarded.extend(["--status", status])
-    _reexec_if_skore_missing(forwarded)
-    try:
-        click.echo(render_json(experiment_list(Path.cwd(), status=status)), nl=False)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
+    _emit_journal(lambda: (experiment_list(Path.cwd(), status=status), 0))
 
 
 @experiment_group.command("show")
@@ -574,12 +572,7 @@ def experiment_show_cmd(name: str) -> None:
     """Print one experiment record as JSON."""
     from skore_skills.journal import experiment_show
 
-    _reexec_if_skore_missing(["experiment", "show", "--name", name])
-    try:
-        payload, code = experiment_show(Path.cwd(), name)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(lambda: experiment_show(Path.cwd(), name))
 
 
 @experiment_group.command("template")
@@ -631,30 +624,9 @@ def experiment_create_cmd(
     """Create a new experiment record in the project."""
     from skore_skills.journal import experiment_create
 
-    forwarded = [
-        "experiment",
-        "create",
-        "--name",
-        name,
-        "--question",
-        question,
-        "--status",
-        status,
-    ]
-    if notes is not None:
-        forwarded.extend(["--notes", notes])
-    if notes_file is not None:
-        forwarded.extend(["--notes-file", os.fspath(notes_file)])
-    if template:
-        forwarded.append("--template")
-    if source_id is not None:
-        forwarded.extend(["--source-id", source_id])
-    if check_code is not None:
-        forwarded.extend(["--check-code", check_code])
-    _reexec_if_skore_missing(forwarded)
     body = _read_text_or_file(notes, notes_file, "notes")
-    try:
-        payload, code = experiment_create(
+    _emit_journal(
+        lambda: experiment_create(
             Path.cwd(),
             name,
             question,
@@ -664,9 +636,7 @@ def experiment_create_cmd(
             source_id=source_id,
             check_code=check_code,
         )
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    )
 
 
 @experiment_group.command("decide")
@@ -681,15 +651,7 @@ def experiment_decide_cmd(name: str, status: str, version: int | None) -> None:
     """Move an experiment between ``aside`` and ``discarded``."""
     from skore_skills.journal import experiment_decide
 
-    forwarded = ["experiment", "decide", "--name", name, "--status", status]
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
-    try:
-        payload, code = experiment_decide(Path.cwd(), name, status, version=version)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(lambda: experiment_decide(Path.cwd(), name, status, version=version))
 
 
 @experiment_group.command("promote")
@@ -708,22 +670,10 @@ def experiment_promote_cmd(
     """Promote an ``aside`` experiment to ``backlog``."""
     from skore_skills.journal import experiment_promote
 
-    forwarded = ["experiment", "promote", "--name", name]
-    if notes is not None:
-        forwarded.extend(["--notes", notes])
-    if notes_file is not None:
-        forwarded.extend(["--notes-file", os.fspath(notes_file)])
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
     body = _read_text_or_file(notes, notes_file, "notes")
-    try:
-        payload, code = experiment_promote(
-            Path.cwd(), name, notes=body, version=version
-        )
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(
+        lambda: experiment_promote(Path.cwd(), name, notes=body, version=version)
+    )
 
 
 @experiment_group.command("notes")
@@ -755,31 +705,17 @@ def experiment_notes_cmd(
     """Replace or append to an experiment's notes."""
     from skore_skills.journal import experiment_update_notes
 
-    forwarded = ["experiment", "notes", "--name", name]
-    if text is not None:
-        forwarded.extend(["--text", text])
-    if file_path is not None:
-        forwarded.extend(["--file", os.fspath(file_path)])
-    if append is not None:
-        forwarded.extend(["--append", append])
-    if append_file is not None:
-        forwarded.extend(["--append-file", os.fspath(append_file)])
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
     body = _read_text_or_file(text, file_path, "text")
     extra = _read_text_or_file(append, append_file, "append")
     if (body is None) == (extra is None):
         raise click.UsageError(
             "provide exactly one of --text/--file or --append/--append-file"
         )
-    try:
-        payload, code = experiment_update_notes(
+    _emit_journal(
+        lambda: experiment_update_notes(
             Path.cwd(), name, text=body, append=extra, version=version
         )
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    )
 
 
 @experiment_group.command("start")
@@ -789,15 +725,7 @@ def experiment_start_cmd(name: str, version: int | None) -> None:
     """Move a ``backlog`` experiment to ``running``."""
     from skore_skills.journal import experiment_start
 
-    forwarded = ["experiment", "start", "--name", name]
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
-    try:
-        payload, code = experiment_start(Path.cwd(), name, version=version)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(lambda: experiment_start(Path.cwd(), name, version=version))
 
 
 @experiment_group.command("release")
@@ -807,15 +735,7 @@ def experiment_release_cmd(name: str, version: int | None) -> None:
     """Release a ``running`` experiment back to ``backlog``."""
     from skore_skills.journal import experiment_release
 
-    forwarded = ["experiment", "release", "--name", name]
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
-    try:
-        payload, code = experiment_release(Path.cwd(), name, version=version)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(lambda: experiment_release(Path.cwd(), name, version=version))
 
 
 @experiment_group.command("abandon")
@@ -826,15 +746,7 @@ def experiment_abandon_cmd(name: str, reason: str, version: int | None) -> None:
     """Abandon a ``running`` experiment with ``--reason``."""
     from skore_skills.journal import experiment_abandon
 
-    forwarded = ["experiment", "abandon", "--name", name, "--reason", reason]
-    if version is not None:
-        forwarded.extend(["--version", str(version)])
-    _reexec_if_skore_missing(forwarded)
-    try:
-        payload, code = experiment_abandon(Path.cwd(), name, reason, version=version)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-    _emit_json_result(payload, code)
+    _emit_journal(lambda: experiment_abandon(Path.cwd(), name, reason, version=version))
 
 
 @cli.group("eda")

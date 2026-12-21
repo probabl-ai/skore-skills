@@ -154,6 +154,11 @@ def test_abandoned_and_discarded_are_stop(tmp_path: Path) -> None:
     }
 
     disc = _create(tmp_path, "dropped", notes=_notes(), status="aside")
+    assert design_consent(tmp_path, "dropped") == {
+        "name": "dropped",
+        "action": "stop",
+        "reason": "aside",
+    }
     disc.decide("discarded")
     assert design_consent(tmp_path, "dropped") == {
         "name": "dropped",

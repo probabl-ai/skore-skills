@@ -27,7 +27,7 @@ It must **not**:
 
 - `<!-- results-embed: <slug> -->`
 - `# %%` / `# %% [markdown]` cell markers
-- substitution tokens (`<stem>`, `<pkg>`, `REPORT_ID = "..."`)
+- substitution tokens (`<name>`, `<pkg>`, `REPORT_ID = "..."`)
   without a tutorial comment
 
 Authoring hints belong in SKILL.md and `references/`, not in the
@@ -63,7 +63,7 @@ this table, approve this design, evaluate on the full dataset.
   updated. A click opens the browser. Do not describe the
   line. Do not link a workspace-relative
   path. Do not name the markdown file that was edited. Do not
-  name `html/<stem>.html` or `html/data_analysis.html`. Do not
+  name `html/experiments/<name>.html` or `html/data_analysis.html`. Do not
   say double-click or "no server".
 
 Gate context stays 2–4 lines of **scientific** authorization

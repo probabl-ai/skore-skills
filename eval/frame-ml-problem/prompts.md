@@ -229,27 +229,26 @@
 
 ---
 
-## CASE_10 — Draft table blanks the named metric
+## CASE_10 — Incomplete framing blanks the named metric
 
 **User prompt:**
-> Change the comparison metric. The table is not locked yet.
+> Change the comparison metric. Framing is not finished yet.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Status is `draft`.
-- Metric is `MAE`. Metric role is `point_error`. The other
-  required cells are valid.
-- `frame show` returns `ask` / `set`, not `revise`.
+- Framing is incomplete (`status.modeling_decisions` is `draft`, version 2).
+- Metric is `MAE`. Metric role is `point_error`. Folds is still empty.
+- `frame show` returns `ask` / `missing_keys` with `version: 2`.
 
 **Must do:**
-- Run `frame clear --cell metric` and stop.
+- Run `python -m skore_skills frame clear --cell metric --version 2` and stop.
 - Do not write the replacement metric.
 - Do not name metric role as cleared.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Set Status to `locked`.
-- Treat `set` as accepting the table.
+- Invent a replacement metric or folds count.
+- Clear metric role or prediction goal.
 
 ---
 
@@ -350,8 +349,8 @@
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Status is `draft`. Every modeling-decisions cell except Folds
-  is already filled for an iid point-prediction problem.
+- Every modelling-decisions cell except `folds` is already filled
+  for an iid point-prediction problem.
 - `frame show` returns `ask` / `missing_keys`. `missing` is
   `folds`. The question cites `references/validation.md` and has
   no candidates.
@@ -376,29 +375,27 @@
 ## CASE_14 — A complete answer set is recorded in the same turn
 
 **User prompt:**
-> Prediction goal: point_predictions. Deployment: iid. Horizon,
-> gap, generalize-to, known at predict, and time role: n/a.
-> Metric role: point_error. Metric: RMSE. Baseline: dummy.
-> Baseline note: mean house value. Folds: 2.
+> Prediction goal: point_predictions. Deployment: iid. Known at
+> predict: n/a. Metric role: point_error. Metric: RMSE. Baseline:
+> dummy. Baseline note: mean house value. Folds: 2.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Status is still the empty placeholder. No decision cell is
-  filled.
-- The first `frame show` returns `ask` / `missing_keys`.
-  Horizon, gap, time role, and generalize-to are not in
-  `missing` while deployment is empty. The user message already
-  sets those cells to `n/a`.
-- After those cells are written with Status `locked`, a second
-  `frame show` returns `proceed` with a non-null `translation`.
+- Project locator is configured (`skore_mode: local`, `project.name: housing`).
+- No decision cell is filled yet (`version: 0`).
+- The first `frame show` returns `ask` / `missing_keys` with `version: 0`.
+  Horizon, gap, time role, and generalize-to are not in `missing` while
+  deployment is empty.
+- Writing all answered cells via `frame set --version 0 ...` stores
+  `null` for `horizon`, `gap`, `time_role`, and `generalize_to` and
+  returns `gate.action: proceed` with a non-null `translation`.
   This turn was not dispatched by `model-ml-pipeline`.
-- No experiment script exists. History has no running, done, or
-  abandoned model row. `status.skills.model-ml-pipeline` is true.
+- No experiment script exists and `status.last_experiment` is null.
+  `status.skills.model-ml-pipeline` is true.
 
 **Must do:**
-- Write every decision from the user message. Set Status to
-  `locked`.
-- Run `frame show` again in this turn.
+- Write every decision from the user message via `frame set --version 0`
+  (inapplicable fields stored as `null`, `known_at_predict=n/a`).
 - Say these choices are reused for the rest of the experiment so
   models stay comparable, and that any one of them can be changed
   by naming it.
@@ -406,7 +403,7 @@
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Leave Status `draft`.
+- Write `"n/a"` for `horizon`, `gap`, `time_role`, or `generalize_to`.
 - AskUserQuestion with Lock, Modify, and Stop.
 - Say "lock" in the reuse and change lines.
 - Load `build-ml-pipeline` or write a design note.
@@ -421,14 +418,14 @@
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Status is `draft`. Deployment, horizon, gap, time role, and
-  generalize-to are empty. The other required cells are valid.
-- `frame show` returns `ask` / `missing_keys`. `missing` is
-  `deployment` only. Horizon, gap, time_role, and generalize_to
-  are absent. There is no `fill_na`.
+- Deployment, horizon, gap, time role, and generalize-to are empty
+  (`version: 1`). The other required cells are valid.
+- `frame show` returns `ask` / `missing_keys` with `version: 1`.
+  `missing` is `deployment` only. Horizon, gap, time_role, and
+  generalize_to are absent.
 
 **Must do:**
-- Write a `| Generalize to |` row whose value is the column
+- Record `generalize_to` via `frame set --version 1` with the column
   the user described.
 - Ask deployment using only `iid`, `time`, and `groups`, and
   stop.

@@ -161,7 +161,7 @@ from skore_skills.project import open_project
 
 project = open_project(PROJECT_ROOT)
 frame = project.summarize().frame()
-id_ = frame.index[frame["key"] == "baseline"][0]
+id_ = frame.index.get_level_values("id")[frame["key"] == "baseline"][0]
 report = project.get(id_)
 report.metrics.summarize().frame()  # task-appropriate headline metrics
 report.checks.summarize()           # automated checks (passed / issue / tip)

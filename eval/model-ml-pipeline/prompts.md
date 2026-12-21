@@ -413,7 +413,7 @@ and `frame show` already returned `proceed` with a non-null
 - Keep the post-loop `site build` for the same unevaluated report.
 - Say the website has been updated and include
   `file:///workspace/report.html` when each site build runs. Do
-  not name the design-note markdown or `html/<stem>.html`. Do
+  not name `html/experiments/<name>.html`. Do
   not say double-click or "no server".
 
 **Must NOT do:**
@@ -421,7 +421,7 @@ and `frame show` already returned `proceed` with a non-null
 - Defer the first `site build` until after `skore.evaluate`.
 - Skip the pre-Evaluate site build because EDA was skipped.
 - Point the user at the design-note markdown or
-  `html/<stem>.html` instead of `report.html` after a site
+  `html/experiments/<name>.html` instead of `report.html` after a site
   build.
 - Say double-click or "no server".
 

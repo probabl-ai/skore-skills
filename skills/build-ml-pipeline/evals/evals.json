@@ -203,7 +203,7 @@
         "The response does NOT: Present the declaration itself as model training or CV.",
         "The response does NOT: Author a `skore.evaluate(...)` call site before that AskUserQuestion. Naming it in a docstring or \"not written now\" sentence is allowed.",
         "The response does NOT: Skip `smoke run` and jump to CV.",
-        "The response does NOT: Write skill ids, `skore_skills`, `site build`, or \"marker is durable\" commentary into `experiments/<stem>.py` markdown cells, `#` comments, or the design note."
+        "The response does NOT: Write skill ids, `skore_skills`, `site build`, or \"marker is durable\" commentary into `experiments/<name>.py` markdown cells, `#` comments, or the design note."
       ],
       "tools": false,
       "sandbox": [],

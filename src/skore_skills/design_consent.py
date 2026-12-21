@@ -16,7 +16,7 @@ _APPROVED_LINE = re.compile(
     re.MULTILINE,
 )
 _PROCEED_STATUSES = frozenset({"running", "history"})
-_STOP_STATUSES = frozenset({"abandoned", "discarded"})
+_STOP_STATUSES = frozenset({"aside", "abandoned", "discarded"})
 _ASK_CHOICES = ["approve", "modify", "stop"]
 
 

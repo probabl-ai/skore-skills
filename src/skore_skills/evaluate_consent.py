@@ -33,7 +33,7 @@ def evaluate_consent(root: Path, name: str) -> dict[str, Any]:
 
     if exp.status == "history":
         return {"name": cleaned, "action": "stop", "reason": "already_evaluated"}
-    if exp.status in {"abandoned", "discarded"}:
+    if exp.status in {"aside", "abandoned", "discarded"}:
         return {"name": cleaned, "action": "stop", "reason": exp.status}
 
     note = design_context(root, cleaned, notes=exp.notes)

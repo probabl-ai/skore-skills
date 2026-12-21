@@ -84,3 +84,39 @@ def test_is_conflict_error() -> None:
 
     assert is_conflict_error(JournalConflictError("stale")) is True
     assert is_conflict_error(ValueError("other")) is False
+
+
+def test_project_locator_rejects_hub_workspace_with_slash(tmp_path: Path) -> None:
+    set_policy_value(tmp_path, "project.workspace", "acme/team")
+    set_policy_value(tmp_path, "skore_mode", "hub")
+    set_policy_value(tmp_path, "project.name", "housing")
+
+    with pytest.raises(ValueError, match="must not contain '/'"):
+        project_locator(tmp_path)
+    assert try_open_project(tmp_path) is None
+
+
+def test_open_project_forwards_hub_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import skore
+
+    set_policy_value(tmp_path, "skore_mode", "hub")
+    set_policy_value(tmp_path, "project.name", "housing")
+    set_policy_value(tmp_path, "project.workspace", "acme")
+    set_policy_value(tmp_path, "project.host", "https://hub.example")
+
+    captured: dict[str, object] = {}
+
+    def _fake_project(**kwargs: object) -> str:
+        captured.update(kwargs)
+        return "hub-project"
+
+    monkeypatch.setattr(skore, "Project", _fake_project)
+    assert open_project(tmp_path) == "hub-project"
+    assert captured == {
+        "name": "housing",
+        "mode": "hub",
+        "workspace": "acme",
+        "host": "https://hub.example",
+    }

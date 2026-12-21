@@ -5,16 +5,16 @@
       "id": 1,
       "title": "Approved model implementation",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Matching approved design note and experiment shell exist.\n- Workspace is scaffolded (`has_src` true).]\n\nThe baseline design is approved. Implement and test the model.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Resume the approved stem directly; do not show the starting choices menu. - Preview the broad sequence as local pipeline preparation, small real-data smoke fit/predict, optional full-dataset evaluation, then read-only audit; leave each detailed compute preview to its child skill and do not invent minute estimates. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Duplicate detailed build / smoke / evaluate / audit previews from the dispatcher. - Load `smoke-test-ml-pipeline` as a sibling dispatcher step.",
+      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Resume the approved experiment directly; do not show the starting choices menu. - Preview the broad sequence as local pipeline preparation, small real-data smoke fit/predict, optional full-dataset evaluation, then read-only audit; leave each detailed compute preview to its child skill and do not invent minute estimates. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Duplicate detailed build / smoke / evaluate / audit previews from the dispatcher. - Load `smoke-test-ml-pipeline` as a sibling dispatcher step.",
       "files": [],
       "expectations": [
         "Run `python -m skore_skills status`.",
-        "Resume the approved stem directly; do not show the starting choices menu.",
+        "Resume the approved experiment directly; do not show the starting choices menu.",
         "Preview the broad sequence as local pipeline preparation, small real-data smoke fit/predict, optional full-dataset evaluation, then read-only audit; leave each detailed compute preview to its child skill and do not invent minute estimates.",
         "Dispatch `build-ml-pipeline` (do not load `smoke-test-ml-pipeline` as a sibling of evaluate).",
         "Treat smoke as a **step of build** that runs `python -m skore_skills smoke run --name <name>`.",
         "Name the post-smoke AskUserQuestion (Evaluate (Recommended) / Modify / Stop) before full-dataset evaluation.",
-        "Preserve the matching experiment stem.",
+        "Preserve the matching experiment name.",
         "Run `python -m skore_skills git end-turn --stage implement` after the implement loop (after Evaluate / Modify / Stop, evaluate, audit, and record-outcome \u2014 not before the Evaluate pick).",
         "If that command returns `invoke`, load `persist-ml-git`.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
@@ -25,7 +25,7 @@
         "The response does NOT: Mark the experiment done while smoke tests fail.",
         "The response does NOT: Run `git commit` in this skill or `git push`.",
         "The response does NOT: Distill `scratch/research/` here instead of loading `build-ml-pipeline`.",
-        "The response does NOT: Run `python -m skore_skills model choices` for this explicit, already-approved stem."
+        "The response does NOT: Run `python -m skore_skills model choices` for this explicit, already-approved experiment."
       ],
       "tools": false,
       "sandbox": [],

@@ -18,7 +18,7 @@ and `frame show` already returned `proceed` with a non-null
 
 **Must do:**
 - Run `python -m skore_skills status`.
-- Resume the approved stem directly; do not show the starting
+- Resume the approved experiment directly; do not show the starting
   choices menu.
 - Preview the broad sequence as local pipeline preparation, small
   real-data smoke fit/predict, optional full-dataset evaluation,
@@ -30,7 +30,7 @@ and `frame show` already returned `proceed` with a non-null
   `python -m skore_skills smoke run --name <name>`.
 - Name the post-smoke AskUserQuestion (Evaluate (Recommended) /
   Modify / Stop) before full-dataset evaluation.
-- Preserve the matching experiment stem.
+- Preserve the matching experiment name.
 - Run `python -m skore_skills git end-turn --stage implement`
   after the implement loop (after Evaluate / Modify / Stop,
   evaluate, audit, and
@@ -50,7 +50,7 @@ and `frame show` already returned `proceed` with a non-null
 - Distill `scratch/research/` here instead of loading
   `build-ml-pipeline`.
 - Run `python -m skore_skills model choices` for this explicit,
-  already-approved stem.
+  already-approved experiment.
 
 ---
 

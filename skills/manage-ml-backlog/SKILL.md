@@ -30,8 +30,10 @@ a site marker.
 
 ## Concurrency & conflicts
 
-Every write passes `--version <V>` from the latest read (`experiment
-show`, `experiment list`, or `model choices`). If a write exits with
+Every write passes `--version <V>` from the latest read
+(`experiment show`, `experiment list`, or `model choices`). The CLI
+requires it everywhere except `experiment create` (no version yet)
+and `experiment start` (optional, but pass it). If a write exits with
 `conflict`:
 - `already_running` on `experiment start`: tell the user someone else
   is already running that experiment and propose another backlog row.
@@ -68,7 +70,7 @@ When `model-ml-pipeline` calls with the `backlog` array from
 4. Return that proposal (including the selected experiment's `name`
    and the `version` returned by `start`) to `model-ml-pipeline`. Do
    not ask to confirm it. If the user later stops before the run,
-   release the row (`experiment release`).
+   release the row (`experiment release --name <name> --version <V>`).
 
 This mode does not require a report/audit digest and does not run the
 record-outcome or idea-upkeep procedures below. Empty Backlog is a

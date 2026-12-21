@@ -29,6 +29,10 @@ def _seed(root: Path, **values: str | None) -> Any:
     return project
 
 
+def _version(project: Any) -> int:
+    return int(project.journal()["modelling_decisions"]["version"])
+
+
 def _locked_iid(**overrides: str | None) -> dict[str, str | None]:
     rows: dict[str, str | None] = {
         "prediction_goal": "point_predictions",
@@ -630,11 +634,11 @@ def test_frame_clear_dependents_and_conflict(tmp_path: Path) -> None:
 
 
 def test_frame_clear_cascades(tmp_path: Path) -> None:
-    _seed(tmp_path, **_locked_iid())
-    p, _ = frame_clear(tmp_path, "prediction_goal")
+    project = _seed(tmp_path, **_locked_iid())
+    p, _ = frame_clear(tmp_path, "prediction_goal", version=_version(project))
     assert p["blanked"] == ["prediction_goal", "metric_role", "metric"]
 
-    _seed(
+    project = _seed(
         tmp_path,
         **_locked_iid(
             known_at_predict="store_id",
@@ -642,15 +646,15 @@ def test_frame_clear_cascades(tmp_path: Path) -> None:
             baseline_note="store_id",
         ),
     )
-    p, _ = frame_clear(tmp_path, "known_at_predict")
+    p, _ = frame_clear(tmp_path, "known_at_predict", version=_version(project))
     assert p["blanked"] == ["known_at_predict", "baseline", "baseline_note"]
 
-    _seed(tmp_path, **_locked_iid(known_at_predict="none"))
-    p, _ = frame_clear(tmp_path, "known_at_predict")
+    project = _seed(tmp_path, **_locked_iid(known_at_predict="none"))
+    p, _ = frame_clear(tmp_path, "known_at_predict", version=_version(project))
     assert p["blanked"] == ["known_at_predict"]
 
-    _seed(tmp_path, **_locked_iid())
-    p, _ = frame_clear(tmp_path, "deployment")
+    project = _seed(tmp_path, **_locked_iid())
+    p, _ = frame_clear(tmp_path, "deployment", version=_version(project))
     assert p["blanked"] == [
         "deployment",
         "horizon",
@@ -659,12 +663,12 @@ def test_frame_clear_cascades(tmp_path: Path) -> None:
         "generalize_to",
     ]
 
-    _seed(tmp_path, **_locked_iid())
-    p, _ = frame_clear(tmp_path, "metric_role")
+    project = _seed(tmp_path, **_locked_iid())
+    p, _ = frame_clear(tmp_path, "metric_role", version=_version(project))
     assert p["blanked"] == ["metric_role", "metric"]
 
-    _seed(tmp_path, **_locked_iid())
-    p, _ = frame_clear(tmp_path, "baseline")
+    project = _seed(tmp_path, **_locked_iid())
+    p, _ = frame_clear(tmp_path, "baseline", version=_version(project))
     assert p["blanked"] == ["baseline", "baseline_note"]
 
 
@@ -713,10 +717,14 @@ def test_frame_set_conflict_and_cli(
     )
     assert bad_key.exit_code == 2
 
-    clear_unknown = CliRunner().invoke(cli, ["frame", "clear", "--cell", "splitter"])
+    clear_unknown = CliRunner().invoke(
+        cli, ["frame", "clear", "--cell", "splitter", "--version", "1"]
+    )
     assert clear_unknown.exit_code == 2
 
-    clear_empty = CliRunner().invoke(cli, ["frame", "clear", "--cell", "horizon"])
+    clear_empty = CliRunner().invoke(
+        cli, ["frame", "clear", "--cell", "horizon", "--version", "1"]
+    )
     assert clear_empty.exit_code == 2
     assert "horizon is empty" in clear_empty.output
 
@@ -725,3 +733,10 @@ def test_frame_set_conflict_and_cli(
     )
     assert clear_ok.exit_code == 0, clear_ok.output
     assert json.loads(clear_ok.output)["blanked"] == ["metric"]
+
+
+def test_frame_clear_cli_requires_version() -> None:
+    result = CliRunner().invoke(cli, ["frame", "clear", "--cell", "metric"])
+
+    assert result.exit_code == 2
+    assert "--version" in result.output

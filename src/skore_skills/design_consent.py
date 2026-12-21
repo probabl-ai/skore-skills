@@ -38,6 +38,16 @@ def _approved_date(notes: str) -> str:
     return value if _is_approved_value(value) else ""
 
 
+def has_design_notes(notes: str | None) -> bool:
+    """Return True when ``notes`` carry the design template's approval line."""
+    return bool(notes) and _APPROVED_LINE.search(notes or "") is not None
+
+
+def has_approved_design(notes: str | None) -> bool:
+    """Return True when ``notes`` carry an approval date."""
+    return bool(notes) and bool(_approved_date(notes or ""))
+
+
 def has_unapproved_design(notes: str | None) -> bool:
     """Return True when ``notes`` carry the design template's unapproved line."""
     if not notes:
@@ -84,7 +94,7 @@ def design_approve(
     root: Path,
     name: str,
     *,
-    version: int | None = None,
+    version: int,
     today: date | None = None,
 ) -> tuple[dict[str, Any], int]:
     """Stamp ``Approved by user on`` in ``experiment.notes`` via ``update_notes``.
@@ -107,7 +117,7 @@ def design_approve(
     if exp.status in _STOP_STATUSES or exp.status in _FINISHED_STATUSES:
         raise ValueError(f"experiment status is {exp.status}")
 
-    if version is not None and exp.version != version:
+    if exp.version != version:
         return {
             "action": "conflict",
             "reason": "stale_version",
@@ -150,9 +160,7 @@ def design_approve(
     }, 0
 
 
-def render_design_approve(
-    root: Path, name: str, *, version: int | None = None
-) -> tuple[str, int]:
+def render_design_approve(root: Path, name: str, *, version: int) -> tuple[str, int]:
     """Stamp design approval and serialize the result as JSON."""
     payload, code = design_approve(root, name, version=version)
     return json.dumps(payload, indent=2) + "\n", code

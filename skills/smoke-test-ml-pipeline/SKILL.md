@@ -360,7 +360,7 @@ construction property is the load-bearing guarantee.
 ## The standard pytest shape
 
 One test function per smoke test file. The function name mirrors
-the experiment stem so pytest output is self-explanatory.
+the experiment name (hyphens become underscores) so pytest output is self-explanatory.
 
 ```python
 """Smoke test for `experiments/<name>.py`."""
@@ -386,7 +386,7 @@ def train_predict_envs(tmp_path):
     return train_env, predict_env, n_predict_grid_rows, y_true
 
 
-def test_<name>(train_predict_envs):
+def test_<name_with_underscores>(train_predict_envs):
     """Predict-time replay must produce one prediction per predict-grid row."""
     train_env, predict_env, n_predict_grid_rows, y_true = train_predict_envs
 
@@ -460,7 +460,7 @@ depends on who loaded this skill:
   it. Its instructions are still loaded; continue its loop.
 - **Direct debug** — this skill was loaded on its own (for example
   "why is smoke failing?"): load `model-ml-pipeline` when
-  `status.skills.model-ml-pipeline` is true, and name the stem. It
+  `status.skills.model-ml-pipeline` is true, and name the experiment. It
   resumes the approved design and re-enters build for the fix, on
   the model tier that build declares. Do not load
   `build-ml-pipeline` from here: a sub-step this skill loads runs

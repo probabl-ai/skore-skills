@@ -136,7 +136,7 @@ also a [Claude Code plugin marketplace](https://docs.claude.com/en/docs/claude-c
 | [build-ml-pipeline](skills/build-ml-pipeline/SKILL.md) | Declare a skrub DataOps graph from the data source to the predictor after framing is locked. |
 | [evaluate-ml-pipeline](skills/evaluate-ml-pipeline/SKILL.md) | Evaluate one sklearn-compatible learner with the locked validation scheme through `experiment.run` and persist structured skore reports. |
 | [smoke-test-ml-pipeline](skills/smoke-test-ml-pipeline/SKILL.md) | Structural pytest: prediction count must match the predict-grid row count. |
-| [audit-ml-pipeline](skills/audit-ml-pipeline/SKILL.md) | Audit a persisted skore report read-only against reports, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep. |
+| [audit-ml-pipeline](skills/audit-ml-pipeline/SKILL.md) | Audit a persisted skore report read-only, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep. |
 
 ### Ideas and backlog
 

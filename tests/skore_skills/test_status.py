@@ -55,6 +55,7 @@ def test_status_empty_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     assert payload["data_analysis"] == "missing"
     assert payload["git"] is False
     assert payload["last_experiment"] is None
+    assert payload["active_experiment"] is None
     assert payload["loop_stage"] == "setup"
     assert payload["policy"]["git"]["autocommit"] is None
     flags = payload["skills"]
@@ -113,6 +114,7 @@ def test_status_organized_fixture(
         "ruff_toml": True,
         "git": True,
         "last_experiment": "baseline",
+        "active_experiment": "baseline",
         "policy": {
             "env_manager": None,
             "package": None,
@@ -443,3 +445,37 @@ def test_status_skills_ignores_out_of_bound_depth(tmp_path: Path) -> None:
     flags = snapshot(tmp_path)["skills"]
     assert "deep-skill" not in flags
     assert all(value is False for value in flags.values())
+
+
+def test_active_experiment_ignores_finished_and_plain_backlog_rows(
+    tmp_path: Path,
+) -> None:
+    import skore.agent
+
+    from skore_skills.workspace import active_experiment, last_experiment
+    from tests.skore_skills.conftest import configure_local_project
+
+    project = configure_local_project(tmp_path)
+    design = "# x\n\n## Status\n\n- **Approved by user on:** <date or n/a>\n"
+
+    assert active_experiment(tmp_path) is None
+    skore.agent.create_experiment(
+        project, "idea-only", "Plain backlog row?", status="backlog", notes="Some text."
+    )
+    skore.agent.create_experiment(project, "an-idea", "Aside?", status="aside")
+    assert active_experiment(tmp_path) is None
+
+    skore.agent.create_experiment(
+        project, "designed", "Designed?", status="backlog", notes=design
+    )
+    assert active_experiment(tmp_path) == "designed"
+    assert last_experiment(tmp_path) is None
+
+    running = skore.agent.create_experiment(
+        project, "claimed", "Claimed?", status="backlog", notes=design
+    ).start()
+    assert active_experiment(tmp_path) == "claimed"
+
+    running.abandon("dropped")
+    assert active_experiment(tmp_path) == "designed"
+    assert last_experiment(tmp_path) == "claimed"

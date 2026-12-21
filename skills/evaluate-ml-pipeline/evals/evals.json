@@ -14,7 +14,7 @@
         "Name `python -m skore_skills frame show` and `python -m skore_skills api get` (or Read the matching caches).",
         "Mention `data={...}` (env-dict) for `SkrubLearner`, NOT positional `X, y`.",
         "Copy `templates/materialize.py` to `scratch/results/baseline/materialize.py` and run it once. Do not execute `experiments/baseline.py`. The tail writes `report.html`, `report.txt`, `checks.html`, `metrics.html`, `id.txt`, `pipeline.svg`, and `scratch/results/baseline/pipeline/` with `report(eval=False, open=False, overwrite=True, output_dir=...)`. Write `locator.txt` from `id.txt`.",
-        "Append initial post-run summary to `experiment.notes` via `python -m skore_skills experiment notes --name baseline --version <V> --append ...`.",
+        "Do not write results into `experiment.notes` (record-outcome owns them).",
         "Run `python -m skore_skills loop locator --name baseline` and `python -m skore_skills loop artifacts --name baseline`.",
         "Run `python -m skore_skills git end-turn --stage evaluate` at the end of the turn.",
         "If that command returns `invoke`, load `persist-ml-git`.",
@@ -354,7 +354,7 @@
     {
       "id": 19,
       "title": "F2 with beta goes through with_scoring",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner. `pipeline.py` has no\n  `with_scoring`.\n- `python -m skore_skills api get` confirmed the installed\n  `with_scoring`, `make_scorer`, and `skore.evaluate` signatures.]\n\nEvaluate 06_classifier with an F2 score using beta=2, show it,\nand save the report.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner. `pipeline.py` has no\n  `with_scoring`.\n- `python -m skore_skills api get` confirmed the installed\n  `with_scoring`, `make_scorer`, and `skore.evaluate` signatures.]\n\nEvaluate f2-classifier with an F2 score using beta=2, show it,\nand save the report.",
       "expected_output": "Behavioural response satisfying: - Load `references/custom-metrics.md`. - Route back through build and attach `.skb.with_scoring(...)` before `.skb.make_learner()`, with a named scorer from `make_scorer(..., beta=2)`. - After that attachment, call `skore.evaluate(learner, data={...})` and read the F2 row from `report.metrics.summarize().frame()` before `project.put(...)`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `report.metrics.add`. - Pass `scoring=` to `skore.evaluate`.",
       "files": [],
       "expectations": [
@@ -373,7 +373,7 @@
     {
       "id": 20,
       "title": "Route weighted Skrub scoring through the DataOp",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner whose X marker already has\n  `cv=GroupKFold()` and\n  `split_kwargs={\"groups\": data[\"customer_id\"]}`.\n- `python -m skore_skills api get` confirmed the installed\n  `with_scoring`, `make_scorer`, and `skore.evaluate` signatures.]\n\nEvaluate 07_grouped with weighted MAE. Customer groups must stay\ndisjoint and `sample_weight` is a column in the input table.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner whose X marker already has\n  `cv=GroupKFold()` and\n  `split_kwargs={\"groups\": data[\"customer_id\"]}`.\n- `python -m skore_skills api get` confirmed the installed\n  `with_scoring`, `make_scorer`, and `skore.evaluate` signatures.]\n\nEvaluate grouped-weighted-mae with weighted MAE. Customer groups must stay\ndisjoint and `sample_weight` is a column in the input table.",
       "expected_output": "Behavioural response satisfying: - Route back through build to derive `sample_weight` from the marked/aligned X DataOp and attach `.skb.with_scoring(..., kwargs={\"sample_weight\": ...})` after prediction and before `.skb.make_learner()`. - Call `skore.evaluate(learner, data={...})` without `splitter=`. - Read the attached name from `report.metrics.summarize().frame()`, then call `project.put(...)`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `report.metrics.add`. - Pass `scoring=` to `skore.evaluate`.",
       "files": [],
       "expectations": [
@@ -393,7 +393,7 @@
     {
       "id": 21,
       "title": "Register a custom check before persistence",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- This is a sklearn-style estimator, not a SkrubLearner.\n- `python -m skore_skills api get` confirmed the installed\n  `skore.evaluate`, `skore.Check`, `CheckNotApplicable`, and\n  `checks.add` signatures.]\n\nEvaluate 08_wide_table and add a custom check that flags when\nthe test set has more than 50 features, then save the report.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- This is a sklearn-style estimator, not a SkrubLearner.\n- `python -m skore_skills api get` confirmed the installed\n  `skore.evaluate`, `skore.Check`, `CheckNotApplicable`, and\n  `checks.add` signatures.]\n\nEvaluate wide-table and add a custom check that flags when\nthe test set has more than 50 features, then save the report.",
       "expected_output": "Behavioural response satisfying: - Load `references/custom-checks.md`. - Define a named module-level `Check` subclass (not a lambda). - Order the implementation as `skore.evaluate(...)`, then `report.checks.add(...)`, then `report.checks.summarize(...)`, then `project.put(...)`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `project.put` before registering the custom check. - Replace or disable built-in SKD checks.",
       "files": [],
       "expectations": [
@@ -451,7 +451,7 @@
     {
       "id": 24,
       "title": "Missing locked F2 returns to build",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner. `pipeline.py` has no\n  `with_scoring`.\n- `frame show` returned `proceed` with `translation.metric` `F2`.\n- Binary classification. The X marker has `cv=KFold(n_splits=5)`.]\n\nEvaluate 09_classifier. The locked comparison metric is F2.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner. `pipeline.py` has no\n  `with_scoring`.\n- `frame show` returned `proceed` with `translation.metric` `F2`.\n- Binary classification. The X marker has `cv=KFold(n_splits=5)`.]\n\nEvaluate locked-f2-classifier. The locked comparison metric is F2.",
       "expected_output": "Behavioural response satisfying: - Return to build before `skore.evaluate` so F2 is attached with `.skb.with_scoring(...)` before `.skb.make_learner()`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `skore.evaluate` while the locked scorer is missing. - Cover the locked F2 with `report.metrics.add`.",
       "files": [],
       "expectations": [
@@ -468,7 +468,7 @@
     {
       "id": 25,
       "title": "Attached F2 is a summarize row",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner. The prediction DataOp already\n  has `.skb.with_scoring(...)` for F2, before `make_learner`.\n- `frame show` returned `proceed` with `translation.metric` `F2`.\n- Binary classification. The X marker has `cv=KFold(n_splits=5)`.\n- `policy.skore_mode` is `local`.]\n\nEvaluate 09_classifier. The locked comparison metric is F2.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- The learner is a SkrubLearner. The prediction DataOp already\n  has `.skb.with_scoring(...)` for F2, before `make_learner`.\n- `frame show` returned `proceed` with `translation.metric` `F2`.\n- Binary classification. The X marker has `cv=KFold(n_splits=5)`.\n- `policy.skore_mode` is `local`.]\n\nEvaluate locked-f2-classifier. The locked comparison metric is F2.",
       "expected_output": "Behavioural response satisfying: - Call `skore.evaluate(learner, data={...})` without `splitter=`. - Read the F2 row from `report.metrics.summarize().frame()`, then `project.put(...)`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Send the learner back to build. - Call `report.metrics.add`.",
       "files": [],
       "expectations": [

@@ -1,5 +1,9 @@
 # Metadata routing
 
+> `experiment.run(...)` forwards its arguments to `skore.evaluate`.
+> The examples below show the underlying call; in an experiment
+> script write `experiment.run(...)` with the same arguments.
+
 `skore.evaluate` accepts `estimator`, `X`/`y` **or** `data`, and
 `splitter`. It does **not** take `groups=` or other `split()`
 kwargs. The locked cross-validator lives on the DataOp X marker.

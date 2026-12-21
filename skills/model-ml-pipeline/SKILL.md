@@ -56,7 +56,7 @@ before continuing. Lifecycle: `backlog` → `running` → `history` |
 content sections freeze after approval; only Status, Results,
 generated notebook viewers, and the Method
 `<!-- results-embed: pipeline -->` embed change afterwards.
-Abandoned: use `experiment abandon --reason <reason>` (notes freeze
+Abandoned: use `experiment abandon --reason <reason> --version <V>` (notes freeze
 after abandonment). There is no "Success criteria" section. Keep
 `## Notebooks` with Evaluation then Audit.
 
@@ -85,9 +85,8 @@ after abandonment). There is no "Success criteria" section. Keep
    no dummy predictor, standard baseline, EDA-driven proposal,
    Backlog row, or discussion.
 3. **Resume beats menu.** If the user names an experiment `<name>`,
-   or `status.policy.loop.name` / `status.last_experiment` identifies
-   an active experiment (not yet finished in `history` or
-   `abandoned`), run
+   or `status.active_experiment` names an unfinished experiment (a
+   `running` row, or a `backlog` row with design notes), run
    `python -m skore_skills design consent --name <name>`. Treat
    JSON `action` as authoritative. `proceed` → resume that experiment
    directly; do not ask how to start again. `ask` → Design
@@ -96,16 +95,26 @@ after abandonment). There is no "Success criteria" section. Keep
    populate the notes with `experiment template` + `experiment create`
    / `experiment notes` (or `aside`/`abandoned`/`discarded`: explain
    and do not implement). Do not infer approval from "build it".
-   Missing notes: no `site build`, no fill from memory.
+   Missing notes: no `site build`, no fill from memory. A finished
+   experiment (`history` or `abandoned`), including the one in
+   `status.last_experiment` or `status.policy.loop.name`, is never
+   resumed unless the user names it; with no active experiment, go to
+   step 4.
 4. Otherwise run `python -m skore_skills model choices`. Treat its
    JSON as authoritative (`model_names`, `backlog`, `ideas`,
-   `pending_design`, `choices`).
+   `pending_design`, `approved_unbuilt`, `choices`).
    - `pending_design` non-empty — a design note was written but not
      approved yet (for example the locked baseline created last
      turn). Resume the first row: run
      `python -m skore_skills design consent --name <name>` and follow
      Design approval below. Do not create another experiment and do
      not present the menu.
+   - `approved_unbuilt` non-empty — a design was approved but its
+     `experiments/<name>.py` does not exist yet (an interrupted
+     turn). Resume the first row: `design consent --name <name>`
+     returns `proceed`; continue with the Approved-design implement
+     loop. Do not create another experiment and do not present the
+     menu.
    - `action` `stop` / `modeling_decisions_unlocked` — load
      `frame-ml-problem` and stop. Do not offer a model menu.
    - If `choices` includes `baseline` and the user did not ask to
@@ -174,7 +183,10 @@ only by Design approval below. No branch writes model code before
 that gate is `proceed`. Pick a unique readable slug `<name>` (no
 `NN_` prefix); never overwrite an existing experiment.
 
-- **Locked baseline (`baseline`).** The notes name the one
+- **Locked baseline (`baseline`).** Name the experiment `baseline`:
+  that name is reserved, and `model choices` stops offering this
+  choice once a `backlog`, `running`, `history`, or `abandoned` row
+  has it. The notes name the one
   comparison model the journal already recorded. A `dummy` token is a
   `DummyClassifier` or `DummyRegressor` inside the normal skrub
   DataOps declaration: it proves loading, fit/predict, and pytest
@@ -332,8 +344,7 @@ also ask in chat whether the note looks right.
    `evaluate-ml-pipeline` only if `status.skills.evaluate-ml-pipeline`
    is true. It reuses the DataOp `cv`, writes `experiment.run` in the
    experiment script, executes `materialize.py` once (moving the
-   experiment to `history`), and appends initial results to
-   `experiment.notes`. Re-run `status` first, then
+   experiment to `history`). Re-run `status` first, then
    `python -m skore_skills evaluate consent --name <name>`. Consent
    JSON is authoritative, not the user's wording alone. Missing
    `evaluate-ml-pipeline` → one-line skip. Do not invent that skill's

@@ -122,10 +122,6 @@ support the journal and stays available via `sync-ml-reports`.)
    - `hub` — artifacts on https://skore.probabl.ai, requires
      account + workspace access, recommended for team
      collaboration.
-   - `mlflow` — artifacts pushed to an MLflow tracking server (the
-     skore `skore[mlflow]` backend integration), recommended when
-     the team already runs MLflow or standardizes on it for
-     experiment storage.
 
    Default proposal: `local`.
 
@@ -160,7 +156,8 @@ support the journal and stays available via `sync-ml-reports`.)
    unless the user asked to replace a key. Do not read
    `~/.skore.hub/credentials.json` or `.skore` for the secret.
 
-3. **MLflow tracking URI** (only when mode is `mlflow`). Free-form
+3. **MLflow tracking URI** (only for `sync-ml-reports`, never a
+   framing choice). Free-form
    string — the `tracking_uri=` passed to `skore.Project(...)`.
    The agent **cannot** infer the server address; the user must
    supply it. Accept the forms MLflow itself accepts:
@@ -180,35 +177,33 @@ support the journal and stays available via `sync-ml-reports`.)
 
 ### Free-text resolution
 
-- Explicit naming of `local` / `hub` / `mlflow` resolves
-  immediately.
+- Explicit naming of `local` / `hub` resolves immediately.
 - "use the cloud one" / "store remotely" → `hub`.
 - "store locally" / "no account" → `local`.
-- "push to mlflow" / "our mlflow server" / "track in mlflow" →
-  `mlflow` (then ask for the tracking URI).
+- "push to mlflow" / "our mlflow server" / "track in mlflow" → not a
+  framing choice: MLflow stores no journal. Offer `local` or `hub`
+  for the project and point to `sync-ml-reports` for pushing reports
+  to MLflow.
 - Urgency phrasing ("quick" / "you pick") does NOT resolve — falls
   through to the structured ask.
 
 ## What the gate determines
 
-The recorded `skore mode:` decision drives three downstream
+The recorded mode and project locator drive three downstream
 artifacts:
 
-| Downstream artifact | local-mode shape | hub-mode shape | mlflow-mode shape |
-|---|---|---|---|
-| `<SKORE_PROJECT_INIT>` in `experiments/NN_*.py` and `audit/NN_*.py` | `skore.Project(name="<project-name>", mode="local", workspace=str(PROJECT_ROOT / "reports"))` | `skore.Project(name="<project-name>", mode="hub", workspace="<hub-workspace>", host="<hub-host>")` | `skore.Project(name="<experiment-name>", mode="mlflow", tracking_uri="<mlflow-tracking-uri>")` |
-| Skore install (via `add-python-package`) | `env add-skore --mode local --execute` | `env add-skore --mode hub --execute` | `env add-skore --mode mlflow --execute` (the `mlflow>=3` pin is encoded) |
-| `policy.skore_mode` (`.skore`) | `local` | `hub` | `mlflow` |
+| Downstream artifact | local | hub |
+|---|---|---|
+| Project opened by `open_project(PROJECT_ROOT)` in CLI commands, `materialize.py`, `experiments/<name>.py`, and `audit/<name>.py` | `skore.Project(name=<project.name>, mode="local", workspace=<project.workspace>)` | `skore.Project(name=<project.name>, mode="hub", workspace=<project.workspace>, host=<project.host>)` |
+| Skore install (via `add-python-package`) | `env add-skore --mode local --execute` | `env add-skore --mode hub --execute` |
+| `policy.skore_mode` (`.skore`) | `local` | `hub` |
 
-`name=` is a bare project name in **all three** modes — local uses it
-directly, hub uses it as the Hub project name, mlflow uses it as the
-MLflow experiment name. What changes is the **companion kwarg**:
-`workspace=` is required by local (an on-disk directory `Path`) and by
-hub (the Hub workspace identifier `str`). Hub also takes `host=`
-unless `SKORE_HUB_URI` is already that host. MLflow takes
-`tracking_uri=` instead and rejects `workspace=`. These are not "swap
-one word" differences; the substitution marker exists precisely
-because the companion kwargs change.
+`name=` is a bare project name in both modes — local uses it
+directly, hub uses it as the Hub project name. `workspace=` is the
+on-disk directory for local and the Hub workspace identifier for hub.
+Hub also takes `host=` unless `SKORE_HUB_URI` is already that host.
+`mlflow` is not a journal mode: `open_project` rejects it, so
+`sync-ml-reports` is the only skill that handles an MLflow endpoint.
 
 ## Persistence
 
@@ -260,8 +255,8 @@ or `Project.sync` from this reference.
 
 ## Out of scope
 
-- **Running / provisioning the MLflow server.** When the user picks
-  `mlflow`, the gate captures the `tracking_uri=` but does NOT
+- **Running / provisioning the MLflow server.** When `sync-ml-reports`
+  targets MLflow, it captures the `tracking_uri=` but does NOT
   stand up the tracking server, create the backing database, or
   configure object storage. A reachable server (or a local
   `file:`/`sqlite:` backend) at the supplied URI is the user's

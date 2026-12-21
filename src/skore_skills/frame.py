@@ -614,12 +614,10 @@ def frame_set(
     }, 0
 
 
-def frame_clear(
-    root: Path, cell: str, *, version: int | None = None
-) -> tuple[dict[str, Any], int]:
+def frame_clear(root: Path, cell: str, *, version: int) -> tuple[dict[str, Any], int]:
     """Blank one framing cell and its dependents in the project journal.
 
-    Writes with ``version`` when given (or the version read before clearing).
+    Writes with ``version``, the version the caller read from ``frame show``.
     On conflict, re-shows the gate.
 
     Raises
@@ -631,7 +629,6 @@ def frame_clear(
         raise ValueError(f"unknown framing cell: {cell}")
     project = open_project(root)
     record = project.journal()["modelling_decisions"]
-    read_version = int(record["version"])
     rows = _normalize_values(record["values"])
     current = rows[cell]
     if current is None or _empty(current):
@@ -643,9 +640,8 @@ def frame_clear(
     for key in _DECISION_KEYS:
         if _inapplicable(updated, key):
             updated[key] = None
-    target_version = read_version if version is None else version
     try:
-        stored = project.set_modelling_decisions(updated, target_version)
+        stored = project.set_modelling_decisions(updated, version)
     except Exception as exc:
         if is_conflict_error(exc):
             return {
@@ -672,9 +668,7 @@ def render_frame_set(
     return json.dumps(payload, indent=2) + "\n", code
 
 
-def render_frame_clear(
-    root: Path, cell: str, *, version: int | None = None
-) -> tuple[str, int]:
+def render_frame_clear(root: Path, cell: str, *, version: int) -> tuple[str, int]:
     """Blank one framing cell and serialize the JSON payload."""
     payload, code = frame_clear(root, cell, version=version)
     return json.dumps(payload, indent=2) + "\n", code

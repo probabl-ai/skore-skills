@@ -9,6 +9,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from skore_skills.design_consent import has_design_notes
 from skore_skills.frame import modeling_decisions_state
 from skore_skills.installed_skills import installed_skills
 from skore_skills.policy import (
@@ -37,6 +38,7 @@ STATUS_KEYS = (
     "ruff_toml",
     "git",
     "last_experiment",
+    "active_experiment",
     "policy",
     "setup",
     "loop_stage",
@@ -169,19 +171,51 @@ def package_name(root: Path) -> str | None:
     return None
 
 
-def last_experiment(root: Path) -> str | None:
-    """Name of the most recently updated running/history/abandoned experiment."""
+def experiments_frame(root: Path) -> Any | None:
+    """Return the project's experiments frame, or ``None`` without a project."""
     project = try_open_project(root)
-    if project is None:
+    return None if project is None else project.experiments.frame()
+
+
+def last_experiment(root: Path, frame: Any | None = None) -> str | None:
+    """Name of the most recently updated running/history/abandoned experiment."""
+    if frame is None:
+        frame = experiments_frame(root)
+    if frame is None or frame.empty:
         return None
-    frame = project.experiments.frame()
-    if frame.empty:
+    done = frame[frame["status"].isin(_ACTIVE_OR_DONE_STATUSES)]
+    if done.empty:
         return None
-    active = frame[frame["status"].isin(_ACTIVE_OR_DONE_STATUSES)]
-    if active.empty:
-        return None
-    ordered = active.sort_values(by=["updated_at", "id"], ascending=[False, False])
+    ordered = done.sort_values(by=["updated_at", "id"], ascending=[False, False])
     return str(ordered.iloc[0]["name"])
+
+
+def active_experiment(root: Path, frame: Any | None = None) -> str | None:
+    """Name of the unfinished experiment to resume, or ``None``.
+
+    The most recently updated row that is ``running``, or in ``backlog``
+    with design notes (a design in progress). Rows in ``history`` and
+    ``abandoned`` are finished and never active.
+    """
+    if frame is None:
+        frame = experiments_frame(root)
+    if frame is None or frame.empty:
+        return None
+    candidates = frame[
+        (frame["status"] == "running")
+        | (
+            (frame["status"] == "backlog")
+            & frame["notes"].map(lambda notes: has_design_notes(_text(notes)))
+        )
+    ]
+    if candidates.empty:
+        return None
+    ordered = candidates.sort_values(by=["updated_at", "id"], ascending=[False, False])
+    return str(ordered.iloc[0]["name"])
+
+
+def _text(value: Any) -> str | None:
+    return value if isinstance(value, str) else None
 
 
 def data_analysis_state(root: Path) -> str:
@@ -282,6 +316,7 @@ def is_scaffolded(root: Path) -> bool:
 def snapshot(root: Path) -> dict[str, Any]:
     """Return the frozen ``status`` mapping for ``root``."""
     manager = manager_detection(root)
+    frame = experiments_frame(root)
     payload: dict[str, Any] = {
         "package": package_name(root),
         **manager,
@@ -292,7 +327,8 @@ def snapshot(root: Path) -> dict[str, Any]:
         "modeling_decisions": modeling_decisions_state(root),
         "ruff_toml": ruff_is_configured(root),
         "git": (root / ".git").exists(),
-        "last_experiment": last_experiment(root),
+        "last_experiment": last_experiment(root, frame),
+        "active_experiment": active_experiment(root, frame),
     }
     policy = load_policy(root)
     payload["policy"] = policy

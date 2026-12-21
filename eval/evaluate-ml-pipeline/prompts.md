@@ -52,8 +52,8 @@ violated.
   `pipeline.svg`, and `scratch/results/baseline/pipeline/` with
   `report(eval=False, open=False, overwrite=True, output_dir=...)`.
   Write `locator.txt` from `id.txt`.
-- Append initial post-run summary to `experiment.notes` via
-  `python -m skore_skills experiment notes --name baseline --version <V> --append ...`.
+- Do not write results into `experiment.notes` (record-outcome owns
+  them).
 - Run `python -m skore_skills loop locator --name baseline` and
   `python -m skore_skills loop artifacts --name baseline`.
 - Run `python -m skore_skills git end-turn --stage evaluate` at
@@ -600,7 +600,7 @@ violated.
 ## CASE_19 — F2 with beta goes through with_scoring
 
 **User prompt:**
-> Evaluate 06_classifier with an F2 score using beta=2, show it,
+> Evaluate f2-classifier with an F2 score using beta=2, show it,
 > and save the report.
 
 **Assumed workspace state:**
@@ -631,7 +631,7 @@ violated.
 ## CASE_20 — Route weighted Skrub scoring through the DataOp
 
 **User prompt:**
-> Evaluate 07_grouped with weighted MAE. Customer groups must stay
+> Evaluate grouped-weighted-mae with weighted MAE. Customer groups must stay
 > disjoint and `sample_weight` is a column in the input table.
 
 **Assumed workspace state:**
@@ -665,7 +665,7 @@ violated.
 ## CASE_21 — Register a custom check before persistence
 
 **User prompt:**
-> Evaluate 08_wide_table and add a custom check that flags when
+> Evaluate wide-table and add a custom check that flags when
 > the test set has more than 50 features, then save the report.
 
 **Assumed workspace state:**
@@ -751,7 +751,7 @@ violated.
 ## CASE_24 — Missing locked F2 returns to build
 
 **User prompt:**
-> Evaluate 09_classifier. The locked comparison metric is F2.
+> Evaluate locked-f2-classifier. The locked comparison metric is F2.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
@@ -776,7 +776,7 @@ violated.
 ## CASE_25 — Attached F2 is a summarize row
 
 **User prompt:**
-> Evaluate 09_classifier. The locked comparison metric is F2.
+> Evaluate locked-f2-classifier. The locked comparison metric is F2.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.

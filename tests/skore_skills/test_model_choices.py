@@ -139,6 +139,30 @@ def test_approved_or_absent_design_is_not_pending(tmp_path: Path) -> None:
     payload = model_choices(tmp_path)
 
     assert payload["pending_design"] == []
+    assert [row["name"] for row in payload["approved_unbuilt"]] == ["approved-one"]
+    assert "baseline" not in _ids(payload)
+
+    _write(tmp_path / "experiments" / "approved-one.py")
+    assert model_choices(tmp_path)["approved_unbuilt"] == []
+
+
+def test_a_backlog_row_named_baseline_hides_the_baseline_choice(
+    tmp_path: Path,
+) -> None:
+    project = _lock(tmp_path)
+    skore.agent.create_experiment(
+        project, "baseline", "q", status="backlog", notes="plain notes"
+    )
+    payload = model_choices(tmp_path)
+    assert payload["approved_unbuilt"] == payload["pending_design"] == []
+    assert "baseline" not in _ids(payload)
+
+    # An aside idea with that name does not hide the choice.
+    other = tmp_path / "other"
+    other.mkdir()
+    project2 = _lock(other)
+    skore.agent.create_experiment(project2, "baseline", "q", status="aside")
+    assert "baseline" in _ids(model_choices(other))
 
 
 def test_present_eda_enables_proposal_but_skipped_does_not(tmp_path: Path) -> None:

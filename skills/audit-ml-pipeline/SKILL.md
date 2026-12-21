@@ -1,7 +1,7 @@
 ---
 name: audit-ml-pipeline
 description: >
-  Audit a persisted skore report read-only against reports, produce a reusable
+  Audit a persisted skore report read-only, produce a reusable
   digest, create one `aside` idea per fired issue or tip check in the project
   journal, and propose post-audit idea upkeep. Do not execute
   `audit/<name>.py`. Run `materialize.py` once. Never call `skore.evaluate`,

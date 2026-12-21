@@ -261,13 +261,17 @@ def test_design_approve_detects_stale_version(tmp_path: Path) -> None:
 
 
 def test_design_approve_refuses_already_approved_or_frozen(tmp_path: Path) -> None:
-    _create(tmp_path, "done-one", notes=_notes(approved="2026-09-01"))
+    exp_done = _create(tmp_path, "done-one", notes=_notes(approved="2026-09-01"))
     with pytest.raises(ValueError, match="already approved"):
-        design_approve(tmp_path, "done-one", today=date(2026, 10, 6))
+        design_approve(
+            tmp_path, "done-one", version=exp_done.version, today=date(2026, 10, 6)
+        )
 
     exp = _create(tmp_path, "frozen-one", notes=_notes(), status="aside")
     with pytest.raises(ValueError, match="experiment status is aside"):
-        design_approve(tmp_path, "frozen-one", today=date(2026, 10, 6))
+        design_approve(
+            tmp_path, "frozen-one", version=exp.version, today=date(2026, 10, 6)
+        )
     assert exp.status == "aside"
 
 
@@ -287,26 +291,30 @@ def test_design_approve_accepts_a_started_row(tmp_path: Path) -> None:
 def test_design_approve_requires_notes_and_line(tmp_path: Path) -> None:
     configure_local_project(tmp_path)
     with pytest.raises(ValueError, match="design notes are missing"):
-        design_approve(tmp_path, "missing", today=date(2026, 10, 6))
+        design_approve(tmp_path, "missing", version=1, today=date(2026, 10, 6))
 
-    _create(tmp_path, "no-line", notes="# no-line\n\n## Status\n")
+    no_line = _create(tmp_path, "no-line", notes="# no-line\n\n## Status\n")
     with pytest.raises(ValueError, match="missing Approved by user on"):
-        design_approve(tmp_path, "no-line", today=date(2026, 10, 6))
+        design_approve(
+            tmp_path, "no-line", version=no_line.version, today=date(2026, 10, 6)
+        )
 
 
 def test_design_approve_rejects_blank_name() -> None:
     with pytest.raises(ValueError, match="name is required"):
-        design_approve(Path("."), "  ")
+        design_approve(Path("."), "  ", version=1)
 
 
 def test_design_approve_cli_prints_json(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     name = "new-model"
-    _create(tmp_path, name, notes=_notes())
+    exp = _create(tmp_path, name, notes=_notes())
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(cli, ["design", "approve", "--name", name])
+    result = CliRunner().invoke(
+        cli, ["design", "approve", "--name", name, "--version", str(exp.version)]
+    )
 
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
@@ -325,6 +333,15 @@ def test_design_approve_cli_rejects_blank_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["design", "approve", "--name", "  "])
+    result = CliRunner().invoke(
+        cli, ["design", "approve", "--name", "  ", "--version", "1"]
+    )
     assert result.exit_code != 0
     assert "name is required" in result.output
+
+
+def test_design_approve_cli_requires_version() -> None:
+    result = CliRunner().invoke(cli, ["design", "approve", "--name", "x"])
+
+    assert result.exit_code == 2
+    assert "--version" in result.output

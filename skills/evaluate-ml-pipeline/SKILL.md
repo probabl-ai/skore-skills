@@ -5,7 +5,8 @@ description: >
   through `experiment.run` and persist structured skore reports. The splitter
   and any non-default score are already on the DataOp from
   `build-ml-pipeline`. Require design notes, call `experiment.run` without
-  `splitter=`, append results to `experiment.notes`, and record the locator.
+  `splitter=`, and record the locator. Results go into `experiment.notes`
+  once, in record-outcome (`manage-ml-backlog`).
   For shipped train/test tables, fit on train then pass `splitter="prefit"`
   with test only. Finished `history` rows are immutable; a new run uses a new
   name. Dispatched turns return the locator; standalone owns evaluate close.
@@ -124,14 +125,17 @@ skill ids, `G-*` names, or the wrapper CLI.
      `running` row), evaluates, stores the report under
      `experiment.id`, and moves the row to `history` (releasing it
      back to `backlog` on failure if `run` started it).
+   - If `experiment.run` fails on a row that was already `running`
+     (claimed earlier by `manage-ml-backlog`), `run` leaves it
+     `running`. Fix the cause and re-run, or, when the user stops,
+     release it with
+     `python -m skore_skills experiment release --name <name> --version <V>`
+     (or `experiment abandon --name <name> --reason "<reason>" --version <V>`),
+     reading `<V>` from `experiment show --name <name>`.
    - Read `id.txt`, form the locator, and write `locator.txt`.
-   - Read the updated version via
-     `python -m skore_skills experiment show --name <name>` and
-     append the post-run summary (headline result / overview from
-     `report.txt`) to `experiment.notes` via
-     `python -m skore_skills experiment notes --name <name> --version <V> --append ...`.
-     On a `stale_version` conflict, re-read `experiment show`,
-     show the updated notes, and ask before overwriting.
+   - Do not write results into `experiment.notes` here.
+     Record-outcome (`manage-ml-backlog`) is the only writer of the
+     post-run `## Status` and `## Results`.
    - When `policy.notebooks` is `true`, run
      `python -m skore_skills notebook fill experiments/<name>.py`,
      adding `--html` only when `policy.site` is also `true`. Do
@@ -140,7 +144,7 @@ skill ids, `G-*` names, or the wrapper CLI.
      change policy and do not fill.
    - When `policy.site` is `true` and `export-ml-site` is
      installed, run `python -m skore_skills site build --if-stale`
-     after the locator and notes update and before audit/review or
+     after the locator and before audit/review or
      another user gate. This exposes the result viewers
      immediately. It does not replace the close-time build after
      record-outcome. Then End of turn. Do not add materialize
@@ -323,7 +327,7 @@ That does not fit. Do not call `full_report`, and do not call
 ## End of turn
 
 When `model-ml-pipeline` dispatched this turn, pass JSON
-`locator` up and return after the live execution, notes append,
+`locator` up and return after the live execution
 and checkpoint preview above. Do not run the close-time
 `loop notebooks`, `loop artifacts`, audit, record-outcome,
 another site build, or `git end-turn`.

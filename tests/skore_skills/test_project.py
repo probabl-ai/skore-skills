@@ -9,6 +9,7 @@ import skore.agent
 
 from skore_skills.policy import set_policy_value
 from skore_skills.project import (
+    ProjectOpenError,
     find_experiment,
     is_conflict_error,
     open_project,
@@ -93,7 +94,8 @@ def test_project_locator_rejects_hub_workspace_with_slash(tmp_path: Path) -> Non
 
     with pytest.raises(ValueError, match="must not contain '/'"):
         project_locator(tmp_path)
-    assert try_open_project(tmp_path) is None
+    with pytest.raises(ProjectOpenError, match="must not contain '/'"):
+        try_open_project(tmp_path)
 
 
 def test_open_project_forwards_hub_host(
@@ -108,11 +110,14 @@ def test_open_project_forwards_hub_host(
 
     captured: dict[str, object] = {}
 
-    def _fake_project(**kwargs: object) -> str:
-        captured.update(kwargs)
-        return "hub-project"
+    class _FakeProject:
+        def __new__(cls, **kwargs: object) -> str:  # type: ignore[misc]
+            captured.update(kwargs)
+            return "hub-project"
 
-    monkeypatch.setattr(skore, "Project", _fake_project)
+        def journal(self) -> None: ...
+
+    monkeypatch.setattr(skore, "Project", _FakeProject)
     assert open_project(tmp_path) == "hub-project"
     assert captured == {
         "name": "housing",
@@ -120,3 +125,36 @@ def test_open_project_forwards_hub_host(
         "workspace": "acme",
         "host": "https://hub.example",
     }
+
+
+def test_open_project_rejects_skore_without_journal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import skore
+
+    configure_local_project(tmp_path, name="housing")
+
+    class _OldProject:
+        def __init__(self, **kwargs: object) -> None:
+            raise AssertionError("must not be constructed")
+
+    monkeypatch.setattr(skore, "Project", _OldProject)
+    with pytest.raises(ImportError, match="skore >= 0.30.0"):
+        open_project(tmp_path)
+
+
+def test_try_open_project_surfaces_open_failures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_policy_value(tmp_path, "skore_mode", "hub")
+    set_policy_value(tmp_path, "project.name", "housing")
+    set_policy_value(tmp_path, "project.workspace", "acme")
+
+    def _fail(root: Path) -> None:
+        raise RuntimeError("401 Unauthorized")
+
+    monkeypatch.setattr("skore_skills.project.open_project", _fail)
+    with pytest.raises(ProjectOpenError, match="401 Unauthorized") as info:
+        try_open_project(tmp_path)
+    assert "hub mode" in info.value.message
+    assert "api-key" in info.value.message

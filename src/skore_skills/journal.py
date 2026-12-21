@@ -280,7 +280,7 @@ def _run_transition(
 
 
 def experiment_decide(
-    root: Path, name: str, status: str, *, version: int | None = None
+    root: Path, name: str, status: str, *, version: int
 ) -> tuple[dict[str, Any], int]:
     """Move an experiment between ``aside`` and ``discarded``."""
     return _run_transition(
@@ -298,7 +298,7 @@ def experiment_promote(
     name: str,
     *,
     notes: str | None = None,
-    version: int | None = None,
+    version: int,
 ) -> tuple[dict[str, Any], int]:
     """Promote an ``aside`` experiment to ``backlog``."""
     return _run_transition(
@@ -317,7 +317,7 @@ def experiment_update_notes(
     *,
     text: str | None = None,
     append: str | None = None,
-    version: int | None = None,
+    version: int,
 ) -> tuple[dict[str, Any], int]:
     """Replace or append to an experiment's ``notes``."""
     if (text is None) == (append is None):
@@ -355,7 +355,7 @@ def experiment_start(
 
 
 def experiment_release(
-    root: Path, name: str, *, version: int | None = None
+    root: Path, name: str, *, version: int
 ) -> tuple[dict[str, Any], int]:
     """Release a ``running`` experiment back to ``backlog``."""
     return _run_transition(
@@ -368,7 +368,7 @@ def experiment_release(
 
 
 def experiment_abandon(
-    root: Path, name: str, reason: str, *, version: int | None = None
+    root: Path, name: str, reason: str, *, version: int
 ) -> tuple[dict[str, Any], int]:
     """Abandon a ``running`` experiment with ``reason``."""
     return _run_transition(

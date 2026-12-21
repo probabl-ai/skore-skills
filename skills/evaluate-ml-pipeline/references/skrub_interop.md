@@ -1,5 +1,9 @@
 # SkrubLearner + skore.evaluate — the interop pattern
 
+> `experiment.run(...)` forwards its arguments to `skore.evaluate`.
+> The examples below show the underlying call; in an experiment
+> script write `experiment.run(...)` with the same arguments.
+
 *Workflow pattern (durable across library versions). For per-version
 signatures of `skore.evaluate`, `Project`, the report classes, or
 the `SkrubLearner` fit shape, see the workspace's
@@ -223,7 +227,7 @@ The agent does not run that file. Copy `templates/materialize.py` to
 once. The tail writes `report.html`, `report.txt`, `checks.html`,
 `metrics.html`, `id.txt`, and the Method files (`pipeline.svg` and the
 DataOp report `pipeline/`, from `eval=False`). Write `locator.txt`
-from `id.txt` and append the initial summary to `experiment.notes`.
+from `id.txt`.
 When notebooks are on, `notebook fill` the experiment with empty
 outputs. Do not `notebook convert` it.
 

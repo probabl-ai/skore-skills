@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "a25d5aaafeeb8c63f376c23059ad59a77838f4c159d16db79d54f999efdd3a63",
+  "catalog_hash": "bb41e57a2b2f3d14df69ad7e74eb4f57ec7b85228acb46b4aefde49fad146af1",
   "skills": [
     {
       "id": "explore-ml-data",
@@ -38,7 +38,7 @@
       "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme through `experiment.run` and persist structured skore reports.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "72c899e843918bba7ffd0bfe92db9bfb21920201d82744a889ec12899d52fc3b"
+      "hash": "4325412f66c49e73a5e83df33d35c72c650a9c47dc1e97f9f873c33fb9b67346"
     },
     {
       "id": "smoke-test-ml-pipeline",
@@ -47,16 +47,16 @@
       "summary": "Structural pytest: prediction count must match the predict-grid row count.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "8dba14d3d85a6c6f997ece5feb6936bf6ad24264007c8702060baba668f24668"
+      "hash": "f02125f7f0d62198549183205e96dbd36e088e0972d9acfbf4e0edf4c718f062"
     },
     {
       "id": "audit-ml-pipeline",
       "path": "skills/audit-ml-pipeline",
       "title": "Audit ML Pipeline",
-      "summary": "Audit a persisted skore report read-only against reports, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep.",
+      "summary": "Audit a persisted skore report read-only, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "d647bd54682ed353a8ccdc7d8f47ae6b139dcd1c145460c3ab517dfa095bfc86"
+      "hash": "57a6b9214842d46a02d97d3d2e4cb493937374799f3978cf49146a5ee5ba4ed1"
     },
     {
       "id": "manage-ml-backlog",
@@ -65,7 +65,7 @@
       "summary": "Manage the skore project journal's backlog, ideas, and post-run experiment notes through the skore-skills CLI.",
       "category": "action",
       "subcategory": null,
-      "hash": "dd4c2e51cdc851e656747bbcec252d0dc54eac59fc4c7c8229e6f39aff881ee1"
+      "hash": "80a7e4e2ec459216b39008cbbbb497489e2c37752d984a20a4da8f2b3812eacf"
     },
     {
       "id": "triage-ml-task",
@@ -146,7 +146,7 @@
       "summary": "Require complete problem framing, create the first baseline experiment and design notes in the skore project journal for approval, then coordinate later choices, build, smoke testing, evaluation, and review.",
       "category": "meta",
       "subcategory": null,
-      "hash": "a69666e33521911060c812ddaae47ae99fa46c3528c5c9f150f54ccfafe55d5e"
+      "hash": "8bd8b9497c1eb64f4b7aa1810124f266db9d93b2f2ced52585622a23d2f9cc17"
     },
     {
       "id": "choose-python-library",

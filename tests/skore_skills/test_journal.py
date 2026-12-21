@@ -12,6 +12,12 @@ from skore_skills.cli import cli
 from tests.skore_skills.conftest import configure_local_project
 
 
+def _current_version(runner: CliRunner, name: str) -> int:
+    shown = runner.invoke(cli, ["experiment", "show", "--name", name])
+    assert shown.exit_code == 0, shown.output
+    return json.loads(shown.output)["experiment"]["version"]
+
+
 def test_journal_show_objective_context_and_conflicts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -144,6 +150,7 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
         ],
     )
     assert disc.exit_code == 0, disc.output
+    disc_ver = json.loads(disc.output)["experiment"]["version"]
     assert json.loads(disc.output)["experiment"]["status"] == "discarded"
 
     revive = runner.invoke(
@@ -155,15 +162,25 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
             "target-encoding",
             "--status",
             "aside",
+            "--version",
+            str(disc_ver),
         ],
     )
     assert revive.exit_code == 0, revive.output
+    revive_ver = json.loads(revive.output)["experiment"]["version"]
     assert json.loads(revive.output)["experiment"]["status"] == "aside"
 
     # Promote aside -> backlog.
     prom = runner.invoke(
         cli,
-        ["experiment", "promote", "--name", "target-encoding"],
+        [
+            "experiment",
+            "promote",
+            "--name",
+            "target-encoding",
+            "--version",
+            str(revive_ver),
+        ],
     )
     assert prom.exit_code == 0, prom.output
     ver = json.loads(prom.output)["experiment"]["version"]
@@ -218,10 +235,18 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
     )
     assert second_start.exit_code == 1
     assert json.loads(second_start.output)["reason"] == "already_running"
+    running_ver = json.loads(second_start.output)["current"]["version"]
 
     released = runner.invoke(
         cli,
-        ["experiment", "release", "--name", "target-encoding"],
+        [
+            "experiment",
+            "release",
+            "--name",
+            "target-encoding",
+            "--version",
+            str(running_ver),
+        ],
     )
     assert released.exit_code == 0, released.output
     assert json.loads(released.output)["experiment"]["status"] == "backlog"
@@ -231,6 +256,7 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
         ["experiment", "start", "--name", "target-encoding"],
     )
     assert restarted.exit_code == 0, restarted.output
+    restarted_ver = json.loads(restarted.output)["experiment"]["version"]
 
     abandoned = runner.invoke(
         cli,
@@ -241,6 +267,8 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
             "target-encoding",
             "--reason",
             "OOM on laptop",
+            "--version",
+            str(restarted_ver),
         ],
     )
     assert abandoned.exit_code == 0, abandoned.output
@@ -261,8 +289,23 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
     assert missing.exit_code == 1
     assert json.loads(missing.output)["reason"] == "missing_experiment"
 
-    bad_notes = runner.invoke(cli, ["experiment", "notes", "--name", "target-encoding"])
+    bad_notes = runner.invoke(
+        cli, ["experiment", "notes", "--name", "target-encoding", "--version", "1"]
+    )
     assert bad_notes.exit_code == 2
+
+    for argv in (
+        ["decide", "--status", "aside"],
+        ["promote"],
+        ["notes", "--text", "x"],
+        ["release"],
+        ["abandon", "--reason", "x"],
+    ):
+        no_version = runner.invoke(
+            cli, ["experiment", argv[0], "--name", "target-encoding", *argv[1:]]
+        )
+        assert no_version.exit_code == 2, argv
+        assert "--version" in no_version.output
 
 
 def test_experiment_check_source_and_duplicate_check_conflict(
@@ -417,7 +460,17 @@ def test_experiment_report_source_labels_and_version_mismatches(
     assert same_decide.exit_code == 0, same_decide.output
     assert json.loads(same_decide.output)["experiment"]["status"] == "aside"
 
-    promoted = runner.invoke(cli, ["experiment", "promote", "--name", "followup"])
+    promoted = runner.invoke(
+        cli,
+        [
+            "experiment",
+            "promote",
+            "--name",
+            "followup",
+            "--version",
+            str(_current_version(runner, "followup")),
+        ],
+    )
     assert promoted.exit_code == 0, promoted.output
     same_promote = runner.invoke(
         cli,
@@ -437,7 +490,17 @@ def test_experiment_report_source_labels_and_version_mismatches(
     assert json.loads(stale_start.output)["reason"] == "already_running"
 
     # Release back to backlog so remaining assertions see non-running status.
-    released = runner.invoke(cli, ["experiment", "release", "--name", "followup"])
+    released = runner.invoke(
+        cli,
+        [
+            "experiment",
+            "release",
+            "--name",
+            "followup",
+            "--version",
+            str(_current_version(runner, "followup")),
+        ],
+    )
     assert released.exit_code == 0, released.output
 
     # Missing experiment on writes.
@@ -467,6 +530,8 @@ def test_experiment_report_source_labels_and_version_mismatches(
             "hi",
             "--file",
             str(notes_file),
+            "--version",
+            "1",
         ],
     )
     assert both.exit_code == 2
@@ -474,7 +539,16 @@ def test_experiment_report_source_labels_and_version_mismatches(
     # Replace notes via --file.
     replaced = runner.invoke(
         cli,
-        ["experiment", "notes", "--name", "followup", "--file", str(notes_file)],
+        [
+            "experiment",
+            "notes",
+            "--name",
+            "followup",
+            "--file",
+            str(notes_file),
+            "--version",
+            str(_current_version(runner, "followup")),
+        ],
     )
     assert replaced.exit_code == 0, replaced.output
     assert "Replaced via file." in json.loads(replaced.output)["experiment"]["notes"]

@@ -7,10 +7,13 @@ import re
 from pathlib import Path
 from typing import Any
 
+import click
+
 from skore_skills.policy import load_policy
 
 JOURNAL_MODES = frozenset({"local", "hub"})
 DEFAULT_LOCAL_WORKSPACE = "reports"
+MIN_SKORE_VERSION = "0.30.0"
 EXPERIMENT_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
@@ -120,19 +123,49 @@ def open_project(root: Path | str | None = None) -> Any:
         kwargs["host"] = locator["host"]
     if locator["mode"] == "local":
         Path(locator["workspace"]).mkdir(parents=True, exist_ok=True)
+    if not hasattr(skore.Project, "journal"):
+        raise ImportError(
+            f"skore {getattr(skore, '__version__', 'unknown')} does not provide "
+            f"the project journal (needs skore >= {MIN_SKORE_VERSION}); "
+            "upgrade skore in the project environment"
+        )
     return skore.Project(name=locator["name"], **kwargs)
 
 
+class ProjectOpenError(click.ClickException):
+    """The configured skore project exists in ``.skore`` but cannot be opened."""
+
+
 def try_open_project(root: Path) -> Any | None:
-    """Open the configured project or return ``None`` when unavailable."""
+    """Open the configured project, or return ``None`` when none is configured.
+
+    ``None`` means ``skore`` is not importable or ``.skore`` has no project
+    locator yet. A configured project that fails to open (invalid locator, Hub
+    authentication or network failure, an old ``skore``) raises
+    :class:`ProjectOpenError` so callers never mistake it for an empty journal.
+    """
     if not skore_is_available():
         return None
     try:
-        if project_locator(root) is None:
-            return None
-        return open_project(root)
-    except Exception:
+        locator = project_locator(root)
+    except ValueError as exc:
+        raise ProjectOpenError(f"Invalid project locator in .skore: {exc}") from exc
+    if locator is None:
         return None
+    try:
+        return open_project(root)
+    except Exception as exc:
+        message = (
+            f"Could not open the skore project {locator['name']!r} "
+            f"({locator['mode']} mode): {exc}"
+        )
+        if locator["mode"] == "hub":
+            message += (
+                "\nCheck the network connection, the API key "
+                "(SKORE_HUB_API_KEY or `skore hub api-key list`), and the "
+                "workspace and host recorded in .skore."
+            )
+        raise ProjectOpenError(message) from exc
 
 
 def find_experiment(project: Any, name: str) -> Any | None:

@@ -427,11 +427,11 @@ def frame_set_cmd(version: int, pairs: tuple[str, ...]) -> None:
 @click.option("--cell", required=True, help="Framing cell key to blank, e.g. metric.")
 @click.option(
     "--version",
+    required=True,
     type=int,
-    default=None,
     help="Version read from ``frame show`` for optimistic concurrency.",
 )
-def frame_clear_cmd(cell: str, version: int | None) -> None:
+def frame_clear_cmd(cell: str, version: int) -> None:
     """Blank one framing cell and its dependents, then print JSON."""
     from skore_skills.frame import render_frame_clear
 
@@ -469,11 +469,11 @@ def design_consent_cmd(name: str) -> None:
 @click.option("--name", required=True, help="Experiment name, e.g. target-encoding.")
 @click.option(
     "--version",
+    required=True,
     type=int,
-    default=None,
     help="Version read from ``design consent`` for optimistic concurrency.",
 )
-def design_approve_cmd(name: str, version: int | None) -> None:
+def design_approve_cmd(name: str, version: int) -> None:
     """Stamp Approved by user on in experiment notes, then print JSON."""
     from skore_skills.design_consent import render_design_approve
 
@@ -646,8 +646,8 @@ def experiment_create_cmd(
     required=True,
     type=click.Choice(["aside", "discarded"], case_sensitive=True),
 )
-@click.option("--version", type=int, default=None, help="Expected record version.")
-def experiment_decide_cmd(name: str, status: str, version: int | None) -> None:
+@click.option("--version", required=True, type=int, help="Expected record version.")
+def experiment_decide_cmd(name: str, status: str, version: int) -> None:
     """Move an experiment between ``aside`` and ``discarded``."""
     from skore_skills.journal import experiment_decide
 
@@ -663,9 +663,9 @@ def experiment_decide_cmd(name: str, status: str, version: int | None) -> None:
     default=None,
     help="Read optional notes from a file.",
 )
-@click.option("--version", type=int, default=None, help="Expected record version.")
+@click.option("--version", required=True, type=int, help="Expected record version.")
 def experiment_promote_cmd(
-    name: str, notes: str | None, notes_file: Path | None, version: int | None
+    name: str, notes: str | None, notes_file: Path | None, version: int
 ) -> None:
     """Promote an ``aside`` experiment to ``backlog``."""
     from skore_skills.journal import experiment_promote
@@ -693,14 +693,14 @@ def experiment_promote_cmd(
     default=None,
     help="Read markdown text to append from a file.",
 )
-@click.option("--version", type=int, default=None, help="Expected record version.")
+@click.option("--version", required=True, type=int, help="Expected record version.")
 def experiment_notes_cmd(
     name: str,
     text: str | None,
     file_path: Path | None,
     append: str | None,
     append_file: Path | None,
-    version: int | None,
+    version: int,
 ) -> None:
     """Replace or append to an experiment's notes."""
     from skore_skills.journal import experiment_update_notes
@@ -730,8 +730,8 @@ def experiment_start_cmd(name: str, version: int | None) -> None:
 
 @experiment_group.command("release")
 @click.option("--name", required=True, help="Experiment name.")
-@click.option("--version", type=int, default=None, help="Expected record version.")
-def experiment_release_cmd(name: str, version: int | None) -> None:
+@click.option("--version", required=True, type=int, help="Expected record version.")
+def experiment_release_cmd(name: str, version: int) -> None:
     """Release a ``running`` experiment back to ``backlog``."""
     from skore_skills.journal import experiment_release
 
@@ -741,8 +741,8 @@ def experiment_release_cmd(name: str, version: int | None) -> None:
 @experiment_group.command("abandon")
 @click.option("--name", required=True, help="Experiment name.")
 @click.option("--reason", required=True, help="Reason the experiment was dropped.")
-@click.option("--version", type=int, default=None, help="Expected record version.")
-def experiment_abandon_cmd(name: str, reason: str, version: int | None) -> None:
+@click.option("--version", required=True, type=int, help="Expected record version.")
+def experiment_abandon_cmd(name: str, reason: str, version: int) -> None:
     """Abandon a ``running`` experiment with ``--reason``."""
     from skore_skills.journal import experiment_abandon
 

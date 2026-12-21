@@ -6,8 +6,7 @@ Replace the ``<CALL>`` block with that file's fit / ``experiment.run``
 call, same arguments and order. Leave the tail. It writes
 ``report.html``, ``report.txt``, ``checks.html``, ``metrics.html``,
 ``id.txt``, and the Method graph (``pipeline.svg``) and DataOp report
-(``pipeline/``). The agent writes ``locator.txt`` from ``id.txt`` and
-appends the initial summary to ``experiment.notes``.
+(``pipeline/``). The agent writes ``locator.txt`` from ``id.txt``.
 """
 
 from <pkg> import PROJECT_ROOT

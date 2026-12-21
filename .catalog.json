@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "592273214150392c1cd11ba2d47449aab57c9fcfde720a8ff9d77099277b4cb7",
+  "catalog_hash": "7eb42ba3d448dadd509fca479ff6bd0d1bf07f18dd8d4f90a4e74d7400e3ad52",
   "skills": [
     {
       "id": "explore-ml-data",
@@ -29,7 +29,7 @@
       "summary": "Declare a skrub DataOps graph from the data source to the predictor after framing is locked.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "fccc9c825b23f73132ecc2976bb9971fc1c0073a9c63e2b26a28c0b4b84c38c4"
+      "hash": "781eec96a4d5d898579342b75d25b7439cb61eef360bc15c5ff19f92d6a2e72c"
     },
     {
       "id": "evaluate-ml-pipeline",
@@ -38,7 +38,7 @@
       "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "edb8274334ec8e72af68eb5acaeea81a170412b54f02489d8963f8f65df3ca18"
+      "hash": "d2758eaf709591abb78f4ba44e73dfbe4bbc8d4752e1c3e53ac5d75ca774e68e"
     },
     {
       "id": "smoke-test-ml-pipeline",
@@ -47,7 +47,7 @@
       "summary": "Structural pytest: prediction count must match the predict-grid row count.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "a942f1195955f6c8e4600a11f5482d182ac590838e0dc050c29b81570cc715a0"
+      "hash": "c23e21e6ede69961885213404db6e1f687184e5ec2a78aed9a01826b474036d7"
     },
     {
       "id": "audit-ml-pipeline",

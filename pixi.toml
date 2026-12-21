@@ -31,9 +31,9 @@ pytest-xdist = "*"
 python-dotenv = ">=1.0"
 # Tool-enabled API lookup evals import these.
 # Methodology-only pins (skill text / cache paths). Runtime
-# interop tests use feature.test (skrub 0.10.x / skore 0.25.x).
+# interop tests use feature.test (skrub 0.12.x / skore 0.25.x).
 # Keep them off the default catalog environment.
-skrub = "==0.9.0"
+skrub = "==0.12.0"
 scikit-learn = "*"
 skore = "==0.18.0"
 joblib = "<1.5"
@@ -84,7 +84,7 @@ pytest-randomly = "*"
 ipython = "*"
 matplotlib = "*"
 scikit-learn = "*"
-skrub = "==0.10.1"
+skrub = "==0.12.0"
 cloudpickle = "*"
 joblib = ">=1.5"
 ruff = "*"

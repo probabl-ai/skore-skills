@@ -442,9 +442,11 @@ metric problem.
 - **Soft-assertion failure** (metric way off) → the predictions
   exist but are garbage on the smoke window. Most common cause:
   an upstream history node isn't being correctly resolved at
-  predict time, so a lag column is silently NaN. Inspect
-  `learner.skb.full_report()` and look for nodes whose value at
-  predict time doesn't match what fit time saw.
+  predict time, so a lag column is silently NaN. Inspect the
+  fitted learner's
+  `learner.report(environment=predict_env, mode="predict")` and
+  look for nodes whose value at predict time doesn't match what
+  fit time saw.
 - **Failure blocks `done` status.** `manage-ml-backlog`
   record-outcome refuses to flip an experiment to `done` until
   the matching smoke test passes.   `evaluate-ml-pipeline` also

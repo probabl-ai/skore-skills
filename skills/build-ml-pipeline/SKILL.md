@@ -334,7 +334,7 @@ again; continue. Missing design: `design consent`; `ask` /
 
 ### S1. Missing dependency
 
-`import skrub` / `sklearn` failure, or a DataOp HTML stub, loads
+`import skrub` / `sklearn` failure, or a Graphviz error, loads
 `add-python-package` for `skrub` and `scikit-learn`. Do not
 `env add` here. Do not substitute `sklearn.Pipeline`.
 

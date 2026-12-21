@@ -26,9 +26,11 @@ node pages carry each step's source and docstring. Leave `learner`
 as the last expression. Confirm `DataOp.skb.report` and
 `DataOp.skb.draw_graph` with `python -m skore_skills api get`.
 
-Graphviz is required for both calls. If `dot` is null, or output
-contains `install Pydot and Graphviz` or `Format: "svg" not
-recognized`, load `add-python-package` for `skrub` once. That load
+Graphviz is required for `draw_graph().svg`. The DataOp report
+draws its graph in the browser when Graphviz is missing. If `dot`
+is null, or output contains `please install Graphviz` or
+`Format: "svg" not recognized`, load `add-python-package` for
+`skrub` once. That load
 is what installs or verifies Graphviz (`env graphviz --execute`).
 Then run the failed call once more. Do not call `env graphviz` from
 this skill. Do not run `dot -c` or `pip install graphviz`. If

@@ -323,7 +323,7 @@ def build_learner(
     return predictions.skb.make_learner()
 ```
 
-`data_dir_preview` is only for `learner.skb.preview()`. Production
+`data_dir_preview` is only for `learner.data_op.skb.preview()`. Production
 binds via `skore.evaluate(learner, data={"data_dir": ...}, ...)`
 (`evaluate-ml-pipeline/references/skrub_interop.md`).
 

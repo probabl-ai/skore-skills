@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "533186d39ed39db5a30d824ef7b2a85c04c62690318016e92e85b3fd4dc4f41d",
+  "catalog_hash": "834a0d6ad9e4de8c2570a72dfeffb0024580ba3641caabd586bd6fd17151ff10",
   "skills": [
     {
       "id": "explore-ml-data",
@@ -29,7 +29,7 @@
       "summary": "Declare a skrub DataOps graph from the data source to the predictor after framing is locked.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "b82c7de3aa7faef619c9785204433f1441cd2bb0ec5b2b3985760d705adcff29"
+      "hash": "bdac962325ee773108093920f4f98fb2299d183188ac6a315bc13330b419bfe6"
     },
     {
       "id": "evaluate-ml-pipeline",

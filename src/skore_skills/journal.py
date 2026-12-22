@@ -244,9 +244,7 @@ def experiment_list(root: Path, *, status: str | None = None) -> dict[str, Any]:
             for _, row in frame.iterrows()
         ]
         reports = _reports_for_source_ids(project, source_ids)
-        items = [
-            _frame_row_dict(row, reports) for _, row in frame.iterrows()
-        ]
+        items = [_frame_row_dict(row, reports) for _, row in frame.iterrows()]
     return {"experiments": items}
 
 

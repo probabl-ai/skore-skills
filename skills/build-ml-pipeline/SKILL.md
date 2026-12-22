@@ -79,7 +79,10 @@ grid plus marker, and features after the marker.
      the experiment question, and that it is ready for evaluation.
      Then **AskUserQuestion**, Evaluate (Recommended) / Modify /
      Stop, and stop. Do not write `experiment.run`. **Modify** →
-     edit, then `smoke run` again. **Stop** → end.
+     edit, then `smoke run` again. **Stop** → if JSON `context.status`
+     is `running`, release the experiment back to `backlog` with
+     `python -m skore_skills experiment release --name <name> --version <V>`
+     (using JSON `version`), then end.
    - `stop` — smoke file missing, notes missing, or experiment
      already evaluated/frozen. Do not evaluate.
    If the user answers **Evaluate**, load

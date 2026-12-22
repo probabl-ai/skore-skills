@@ -257,7 +257,25 @@ def test_design_approve_detects_stale_version(tmp_path: Path) -> None:
     assert code == 1
     assert payload["action"] == "conflict"
     assert payload["reason"] == "stale_version"
+    assert payload["status"] == "backlog"
     assert payload["current_version"] == updated.version
+
+
+def test_design_approve_detects_concurrent_abandon_as_conflict(tmp_path: Path) -> None:
+    """Abandoning concurrently returns a conflict instead of ValueError."""
+    name = "dropped-model"
+    started = _create(tmp_path, name, notes=_notes()).start()
+    abandoned = started.abandon("out of budget")
+
+    payload, code = design_approve(
+        tmp_path, name, version=started.version, today=date(2026, 10, 6)
+    )
+
+    assert code == 1
+    assert payload["action"] == "conflict"
+    assert payload["reason"] == "stale_version"
+    assert payload["status"] == "abandoned"
+    assert payload["current_version"] == abandoned.version
 
 
 def test_design_approve_refuses_already_approved_or_frozen(tmp_path: Path) -> None:

@@ -109,9 +109,7 @@ def _read_decisions(root: Path) -> tuple[dict[str, str | None], int]:
     return _normalize_values(record["values"]), int(record["version"])
 
 
-def _raw_rows(
-    root: Path, *, project: Any | None = None
-) -> dict[str, str | None]:
+def _raw_rows(root: Path, *, project: Any | None = None) -> dict[str, str | None]:
     """Read modelling decisions as a normalized 12-key map."""
     if project is None:
         project = try_open_project(root)
@@ -362,9 +360,7 @@ def _is_complete(root: Path, rows: dict[str, str | None]) -> bool:
     return not _conflict(rows)
 
 
-def modeling_decisions_state(
-    root: Path, *, project: Any | None = None
-) -> str:
+def modeling_decisions_state(root: Path, *, project: Any | None = None) -> str:
     """Return ``missing``, ``draft``, or ``locked`` derived from stored values."""
     if project is None:
         project = try_open_project(root)
@@ -567,6 +563,8 @@ def _blank_keys(cell: str, rows: dict[str, str | None]) -> list[str]:
     extra: list[str] = []
     if cell == "prediction_goal":
         extra = ["metric_role", "metric"]
+        if _str(rows["prediction_goal"]) == "uncovered":
+            extra.append("baseline_note")
     elif cell == "deployment":
         extra = ["horizon", "gap", "time_role", "generalize_to"]
     elif cell == "known_at_predict" and "group_mean" in _baseline_tokens(
@@ -641,6 +639,13 @@ def frame_clear(root: Path, cell: str, *, version: int) -> tuple[dict[str, Any],
         raise ValueError(f"unknown framing cell: {cell}")
     project = require_project(root)
     record = project.journal()["modelling_decisions"]
+    if int(record["version"]) != version:
+        return {
+            "action": "conflict",
+            "reason": "stale_version",
+            "cell": cell,
+            "gate": frame_show(root),
+        }, 1
     rows = _normalize_values(record["values"])
     current = rows[cell]
     if current is None or _empty(current):
@@ -652,6 +657,8 @@ def frame_clear(root: Path, cell: str, *, version: int) -> tuple[dict[str, Any],
     for key in _DECISION_KEYS:
         if _inapplicable(updated, key):
             updated[key] = None
+        elif updated[key] is None:
+            updated[key] = ""
     try:
         stored = project.set_modelling_decisions(updated, version)
     except Exception as exc:

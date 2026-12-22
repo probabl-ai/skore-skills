@@ -111,20 +111,24 @@ def design_approve(
 
     project = require_project(root)
     exp = find_experiment(project, cleaned)
-    if exp is None or not exp.notes or not exp.notes.strip():
+    if exp is None:
         raise ValueError("design notes are missing")
-
-    if exp.status in _STOP_STATUSES or exp.status in _FINISHED_STATUSES:
-        raise ValueError(f"experiment status is {exp.status}")
 
     if exp.version != version:
         return {
             "action": "conflict",
             "reason": "stale_version",
             "name": cleaned,
+            "status": exp.status,
             "current_version": exp.version,
             "notes": exp.notes,
         }, 1
+
+    if not exp.notes or not exp.notes.strip():
+        raise ValueError("design notes are missing")
+
+    if exp.status in _STOP_STATUSES or exp.status in _FINISHED_STATUSES:
+        raise ValueError(f"experiment status is {exp.status}")
 
     approved_line = _APPROVED_LINE.search(exp.notes)
     if approved_line is None:
@@ -147,6 +151,7 @@ def design_approve(
                 "action": "conflict",
                 "reason": "stale_version",
                 "name": cleaned,
+                "status": fresh.status,
                 "current_version": fresh.version,
                 "notes": fresh.notes,
             }, 1

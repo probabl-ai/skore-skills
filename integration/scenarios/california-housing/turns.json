@@ -324,7 +324,7 @@
         ],
         "contains_any": {
           "reports/projects/*/experiments/*__*.json": [
-            "\"status\": \"backlog\""
+            "\"status\": \"running\""
           ]
         }
       }
@@ -341,7 +341,7 @@
         ],
         "contains_any": {
           "reports/projects/*/experiments/*__*.json": [
-            "\"status\": \"backlog\"",
+            "\"status\": \"running\"",
             "**Approved by user on:** 20"
           ]
         }

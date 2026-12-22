@@ -639,12 +639,44 @@ def test_frame_clear_dependents_and_conflict(tmp_path: Path) -> None:
     assert payload["version"] == 2
     assert payload["gate"]["missing"] == ["metric"]
 
-    # Stale version returns conflict and re-shows the gate.
+    # Stale version returns conflict and re-shows the gate, even if the cell
+    # was concurrently cleared.
     conflict, code = frame_clear(tmp_path, "folds", version=1)
     assert code == 1
     assert conflict["action"] == "conflict"
     assert conflict["reason"] == "stale_version"
     assert conflict["gate"]["version"] == 2
+
+    same_cell_conflict, code = frame_clear(tmp_path, "metric", version=1)
+    assert code == 1
+    assert same_cell_conflict["action"] == "conflict"
+    assert same_cell_conflict["reason"] == "stale_version"
+    assert same_cell_conflict["gate"]["version"] == 2
+
+
+def test_frame_clear_from_uncovered_resets_none_fields_to_empty(tmp_path: Path) -> None:
+    project = configure_local_project(tmp_path)
+    _, code = frame_set(
+        tmp_path,
+        {
+            "prediction_goal": "uncovered",
+            "metric": "hit@10",
+            "baseline_note": "most popular item",
+        },
+        version=0,
+    )
+    assert code == 0
+
+    payload, code = frame_clear(tmp_path, "prediction_goal", version=_version(project))
+    assert code == 0
+    assert payload["blanked"] == [
+        "prediction_goal",
+        "metric_role",
+        "metric",
+        "baseline_note",
+    ]
+    stored = project.journal()["modelling_decisions"]["values"]
+    assert all(value == "" for value in stored.values())
 
 
 def test_frame_clear_cascades(tmp_path: Path) -> None:

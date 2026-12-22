@@ -157,6 +157,16 @@ def test_missing_design_is_stop(tmp_path: Path) -> None:
     }
 
 
+def test_idea_notes_without_approval_line_are_stop(tmp_path: Path) -> None:
+    _create(tmp_path, "idea", notes="Why now: the user asked to scale columns.")
+
+    assert design_consent(tmp_path, "idea") == {
+        "name": "idea",
+        "action": "stop",
+        "reason": "missing_design",
+    }
+
+
 def test_experiment_without_notes_is_stop(tmp_path: Path) -> None:
     _create(tmp_path, "no-notes", notes=None)
 

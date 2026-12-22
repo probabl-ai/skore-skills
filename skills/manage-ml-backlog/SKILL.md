@@ -4,10 +4,12 @@ description: >
   Manage the skore project journal's backlog, ideas, and post-run experiment
   notes through the skore-skills CLI. Pick a backlog row with `experiment
   start`, record outcomes in `experiment.notes`, abandon or release running
-  experiments, promote `aside` ideas to `backlog`, or discard them. When the
+  experiments, drop `backlog` rows, promote `aside` ideas to `backlog`, or
+  discard them. When the
   backlog is empty, ask the user to pick an `aside` idea or suggest one.
   Trigger after audit, when a run finishes, when the user asks what to try
-  next, to triage ideas, to abandon or release a running experiment, or when
+  next, to triage ideas, to drop a backlog item, to abandon or release a
+  running experiment, or when
   model-ml-pipeline routes its Backlog choice here.
 metadata:
   modelTier: medium
@@ -63,11 +65,13 @@ When `model-ml-pipeline` calls with the `backlog` array from
    On `already_running`, tell the user someone else has that row,
    re-read `model choices`, and offer another backlog row. Use the
    `version` returned by `start` for every later write.
-3. Turn the selected row's question + source into a Proposal. Ask only
-   for missing shaping facts; do not invent a Method from a one-line
+3. Read the row's notes with `experiment show --name <name>`. Turn its
+   question, source, and notes into a Proposal. Ask only for shaping
+   facts none of them state; do not invent a Method from a one-line
    question. Do not ask Yes / No on the proposal.
-4. Return that proposal (including the selected experiment's `name`
-   and the `version` returned by `start`) to `model-ml-pipeline`. Do
+4. Return that proposal (including the existing notes, to be kept in
+   the design, the selected experiment's `name`, and the `version`
+   returned by `start`) to `model-ml-pipeline`. Do
    not ask to confirm it. If the user later stops before the run,
    release the row (`experiment release --name <name> --version <V>`).
 
@@ -124,7 +128,18 @@ rephrase either string.
    `python -m skore_skills experiment list`.
 3. **Recording a finished run** (user says "record it" / run finished):
    run Record-outcome steps 1–2 above, then proceed to End of turn.
-4. **Abandoning or releasing a `running` experiment**:
+4. **Dropping, abandoning, or releasing**:
+   - **Drop a `backlog` row** (user no longer wants it, including a
+     design they stopped): a backlog row cannot be discarded. Require
+     a non-blank reason, claim it, then abandon it with the version
+     that `start` returned:
+     ```bash
+     python -m skore_skills experiment start --name <name> --version <V>
+     python -m skore_skills experiment abandon --name <name> --reason "<reason>" --version <V-from-start>
+     ```
+     Say that it now shows in History as abandoned and that its name
+     cannot be reused. On `already_running`, someone else has the
+     row: do not abandon it.
    - **Abandon** (experiment was started and dropped): require a
      non-blank reason from the user, then run:
      ```bash

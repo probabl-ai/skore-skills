@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "834a0d6ad9e4de8c2570a72dfeffb0024580ba3641caabd586bd6fd17151ff10",
+  "catalog_hash": "fb3fd132d5a7a07f5a2b592eebabb48c01a7c512861af463bca8632bc27bb4c3",
   "skills": [
     {
       "id": "explore-ml-data",
@@ -38,7 +38,7 @@
       "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme through `experiment.run` and persist structured skore reports.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "2ad225b8d620124c21bcd97aafa4a49e0f21648cb8476933146ca752d7822685"
+      "hash": "89fd955fbc051da80967b1b972255c9c668e42f0844ebc95a41c5aac0888afc5"
     },
     {
       "id": "smoke-test-ml-pipeline",
@@ -65,7 +65,7 @@
       "summary": "Manage the skore project journal's backlog, ideas, and post-run experiment notes through the skore-skills CLI.",
       "category": "action",
       "subcategory": null,
-      "hash": "6b2d17f3ec097f9505e94f17120c9efcbeac4f2566d79eb9fdbe3da860cc936f"
+      "hash": "7369cd4d1e1a82140217d0489a9a8448196883c1cca46eae231fab756833ac8d"
     },
     {
       "id": "triage-ml-task",
@@ -146,7 +146,7 @@
       "summary": "Require complete problem framing, create the first baseline experiment and design notes in the skore project journal for approval, then coordinate later choices, build, smoke testing, evaluation, and review.",
       "category": "meta",
       "subcategory": null,
-      "hash": "8bd8b9497c1eb64f4b7aa1810124f266db9d93b2f2ced52585622a23d2f9cc17"
+      "hash": "4860a27defd6d80aeacb7164b4213fb2f06b60064881884bcea4a21fe754b7cb"
     },
     {
       "id": "choose-python-library",

@@ -198,3 +198,23 @@
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Force-release `robust-scaling` without user request.
+
+---
+
+## CASE_10 — Dropping a backlog row claims then abandons it
+
+**User prompt:**
+> Drop robust-scaling from the backlog, we won't do it: the columns are already scaled.
+
+**Assumed workspace state:**
+- `robust-scaling` is in `backlog` at version 2.
+
+**Must do:**
+- Run `python -m skore_skills experiment start --name robust-scaling --version 2`.
+- Then run `python -m skore_skills experiment abandon --name robust-scaling`
+  with that reason and the version returned by `start`.
+- Say it now shows in History as abandoned.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Try to discard the row with `experiment decide`.

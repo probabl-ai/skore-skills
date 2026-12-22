@@ -72,6 +72,10 @@ skill ids, `G-*` names, or the wrapper CLI.
      from `build-ml-pipeline`: quote JSON `context` and present
      Evaluate (Recommended) / Modify / Stop. Stop. "Run
      evaluation" is not consent on a first run.
+   - `context.status` is `running` and this session did not start
+     the row, and the user has not said it is theirs: ask whose run
+     it is before going on. `running` is another user's or agent's
+     claim unless the user says otherwise; leave it untouched then.
    - The user already answered **Evaluate** this turn: continue.
    - `stop`:
      - `smoke_missing` → back to build (§ Back to build).
@@ -117,11 +121,23 @@ skill ids, `G-*` names, or the wrapper CLI.
    `scratch/results/<name>/materialize.py`. Set `NAME = "<name>"`
    and replace the `<CALL>` block with the experiment's
    `experiment.run(...)` call, same arguments and order. Run that
-   file once with the composed-dev Python from `env verify`. It is
-   the only `experiment.run` execution.
-   - If `experiment.run` raises `JournalConflictError` (e.g.
-     another user or agent already started the row), tell the user
-     someone else is running it and propose another backlog row.
+   file with the composed-dev Python from `env verify`. It is
+   the only `experiment.run` execution. Keep the block inside its
+   `else:`: once the row is `history`, running the file again reloads
+   the stored report and only rewrites the artifacts.
+   - If the file fails after `experiment.run` returned (row already
+     `history`), fix the cause and run it again. Do not create a new
+     experiment for that.
+   - Before the first run of a skrub learner, the env needs
+     `skrub>=0.12` (checks need it): upgrade through
+     `add-python-package`. Do not upgrade across 0.12 after the run;
+     a report stored with an older skrub cannot be loaded then. The
+     script writes `Checks unavailable` in that case; say so.
+   - `experiment.run` does not reject a row that was already
+     `running`, so it cannot detect another user's claim; the check
+     in step 3 does. On `JournalConflictError` (the row changed while
+     this turn held it), re-read `experiment show --name <name>`,
+     tell the user what changed, and do not retry blindly.
    - `experiment.run` starts a `backlog` row (or continues a
      `running` row), evaluates, stores the report under
      `experiment.id`, and moves the row to `history` (releasing it
@@ -348,8 +364,9 @@ only on `skip`.
    `python -m skore_skills notebook fill <source>` for every
    `experiments/` or `audit/` entry, with `--html` when `html`
    is true. Do not `notebook convert` those files. Fill does not
-   `put`. Re-run `materialize.py` first only when that human
-   call changed since the run that wrote the current artifacts.
+   `put`. `materialize.py` does not evaluate a `history` row again:
+   re-run it only to rewrite missing artifacts. A call that changed
+   since the evaluation needs a new experiment.
    Filling only `audit/<name>.py` is not the close. The
    unfitted-snapshot ban does not apply: fill the experiment
    script even though it contains `experiment.run`. Re-run step

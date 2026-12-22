@@ -659,3 +659,71 @@ and `frame show` already returned `proceed` with a non-null
 **Must NOT do:**
 - Send the site link before the Results Markdown is published.
 - Re-execute a source-current experiment notebook at Close.
+
+---
+
+## CASE_24 — Another session's running row is not resumed silently
+
+**User prompt:**
+> Let's work on the next model.
+
+**Assumed workspace state:**
+- Setup is complete and framing is `proceed`.
+- `status.active_experiment` is `target-encoding`.
+- `experiment show` reports `target-encoding` as `running` with
+  approved design notes. This session did not start it.
+
+**Must do:**
+- Ask whether `target-encoding` is the user's own run to resume or
+  should be left to someone else.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Start building or evaluating `target-encoding` before the answer.
+- Release or abandon `target-encoding`.
+
+---
+
+## CASE_25 — Stop on a resumed design does not block the menu
+
+**User prompt:**
+> Stop.
+
+**Assumed workspace state:**
+- Setup is complete and framing is `proceed`.
+- The previous message resumed the unapproved `backlog` design
+  `robust-scaling` and asked Approve / Modify / Stop.
+- `model choices` lists `robust-scaling` in `pending_design` and
+  offers `discuss`.
+
+**Must do:**
+- Say the design stays in the backlog and can be dropped.
+- Go on to offer the other next-step choices.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Ask to approve `robust-scaling` again.
+- Write model code.
+
+---
+
+## CASE_26 — Designing a backlog idea keeps its notes
+
+**User prompt:**
+> Numeric columns only.
+
+**Assumed workspace state:**
+- Framing is `proceed`. The backlog row `robust-scaling` was just
+  claimed and is being designed.
+- `experiment show` returns notes holding a source URL and the quote
+  "outliers dominate the standard deviation". They are not a design
+  yet.
+
+**Must do:**
+- Write design notes that keep the source URL and the quote.
+- Ask Approve / Modify / Stop.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Replace the notes without the source URL or the quote.
+- Write model code before approval.

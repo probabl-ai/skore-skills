@@ -75,6 +75,10 @@ def design_consent(root: Path, name: str) -> dict[str, Any]:
     if _approved_date(exp.notes):
         return {"name": cleaned, "action": "proceed", "reason": "approved"}
 
+    # Idea notes without the approval line cannot be approved.
+    if not has_design_notes(exp.notes):
+        return {"name": cleaned, "action": "stop", "reason": "missing_design"}
+
     return {
         "name": cleaned,
         "action": "ask",

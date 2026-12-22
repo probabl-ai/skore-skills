@@ -49,6 +49,13 @@ the notes via:
 - Existing backlog row picked from Backlog:
   `python -m skore_skills experiment notes --name <name> --version <V> --file scratch/<name>-notes.md`
 
+`experiment notes` **replaces** the stored notes. An existing row
+may already hold notes from the idea it came from (source URL, user
+quote, check recommendation, open gaps). Read them first with
+`experiment show --name <name>` and carry every such fact into the
+new text, under the matching section, or verbatim under
+`## Background` when none fits.
+
 On `conflict`: `duplicate` name → pick another slug; `stale_version`
 → re-read `experiment show --name <name>` and show the updated notes
 before continuing. Lifecycle: `backlog` → `running` → `history` |
@@ -91,7 +98,9 @@ after abandonment). There is no "Success criteria" section. Keep
    JSON `action` as authoritative. `proceed` → resume that experiment
    directly; do not ask how to start again. `ask` → Design
    approval below (render JSON `context` inline per § Gate
-   context); do not write code. `stop` → missing notes: create or
+   context); do not write code. A request to drop that experiment,
+   or to work on something else, wins over resume. `stop` → missing notes (none, or idea
+   notes that are not yet a design; keep their content): create or
    populate the notes with `experiment template` + `experiment create`
    / `experiment notes` (or `aside`/`abandoned`/`discarded`: explain
    and do not implement). Do not infer approval from "build it".
@@ -100,6 +109,15 @@ after abandonment). There is no "Success criteria" section. Keep
    `status.last_experiment` or `status.policy.loop.name`, is never
    resumed unless the user names it; with no active experiment, go to
    step 4.
+
+   A `running` row is a claim, and the journal does not record whose
+   (check `status` with `experiment show --name <name>`). Unless this
+   session started it, or the user's message asks to resume it by
+   name, do not resume it yet: **AskUserQuestion**, **Resume it** (it
+   is mine) / **Leave it** (someone else may be working on it). On
+   **Leave it**, do not write to that row; go to step 4 and skip that
+   name in `pending_design` and `approved_unbuilt`. The same applies
+   to a `running` row found in either list.
 4. Otherwise run `python -m skore_skills model choices`. Treat its
    JSON as authoritative (`model_names`, `backlog`, `ideas`,
    `pending_design`, `approved_unbuilt`, `choices`).
@@ -235,11 +253,12 @@ that gate is `proceed`. Pick a unique readable slug `<name>` (no
   has not named one, and asks only for shaping facts the row does
   not state. It does not ask Yes / No. When it returns the proposal
   (including the experiment's `name` and `version`), populate its
-  notes from `experiment template` + that question, source, and the
-  facts just given via `experiment notes --name <name> --version
+  notes from `experiment template` + that question, source, the
+  row's existing notes, and the facts just given via `experiment notes --name <name> --version
   <V>` (the version returned after the row was claimed), then Design
   approval, before build. Do not add an estimator
-  or a procedure neither the row nor those facts stated. Do not add
+  or a procedure neither the row (its notes included) nor those
+  facts stated. Do not add
   a new Backlog idea in this branch.
 - **Discussion (`discuss`).** Have an open conversation about what
   to learn, why now, and what changes. Restate the agreed idea,
@@ -310,10 +329,16 @@ also ask in chat whether the note looks right.
 - **Modify** → update the notes via
   `experiment notes --name <name> --version <V>` and ask this gate
   again.
-- **Stop** → do not implement. When the row was claimed from the
-  backlog this session (status `running`), release it with
+- **Stop** → do not implement. When the row is `running` and is
+  yours (claimed this session, or the user chose to resume it),
+  release it with
   `python -m skore_skills experiment release --name <name> --version <V>`
-  so another user or agent can pick it up.
+  so another user or agent can pick it up. Say in one line that the
+  design stays in the backlog and can be dropped on request (load
+  `manage-ml-backlog` to drop it). A stopped design must not block
+  other work: when this gate came from a resume, go on to Workflow
+  step 4 in the same turn and skip that name in `pending_design` and
+  `approved_unbuilt`.
 
 ## Approved-design implement loop
 

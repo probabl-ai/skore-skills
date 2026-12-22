@@ -136,22 +136,8 @@ class ProjectOpenError(click.ClickException):
     """The configured skore project exists in ``.skore`` but cannot be opened."""
 
 
-def try_open_project(root: Path) -> Any | None:
-    """Open the configured project, or return ``None`` when none is configured.
-
-    ``None`` means ``skore`` is not importable or ``.skore`` has no project
-    locator yet. A configured project that fails to open (invalid locator, Hub
-    authentication or network failure, an old ``skore``) raises
-    :class:`ProjectOpenError` so callers never mistake it for an empty journal.
-    """
-    if not skore_is_available():
-        return None
-    try:
-        locator = project_locator(root)
-    except ValueError as exc:
-        raise ProjectOpenError(f"Invalid project locator in .skore: {exc}") from exc
-    if locator is None:
-        return None
+def _open_with_hint(root: Path, locator: dict[str, Any]) -> Any:
+    """Open the configured project, wrapping backend failures with a hint."""
     try:
         return open_project(root)
     except Exception as exc:
@@ -166,6 +152,72 @@ def try_open_project(root: Path) -> Any | None:
                 "workspace and host recorded in .skore."
             )
         raise ProjectOpenError(message) from exc
+
+
+def _local_workspace_needs_init(workspace: Path) -> bool:
+    """Return whether a local workspace directory is absent or empty.
+
+    Empty or absent workspace directories would be initialized by skore on
+    open. Read-only callers must not create them, so they treat such a
+    project as not yet initialized instead of opening it.
+    """
+    if not workspace.exists():
+        return True
+    return workspace.is_dir() and not any(workspace.iterdir())
+
+
+def local_workspace_uninitialized(locator: dict[str, Any] | None) -> bool:
+    """Return True for a local locator whose workspace is absent or empty."""
+    if locator is None or locator["mode"] != "local":
+        return False
+    return _local_workspace_needs_init(Path(locator["workspace"]))
+
+
+def require_project(root: Path) -> Any:
+    """Open the configured project, raising ``ValueError`` when unconfigured.
+
+    Unlike :func:`try_open_project`, this allows skore to initialize an absent
+    local workspace (used by commands that write or read an empty journal).
+    Configured projects that fail to open raise :class:`ProjectOpenError`
+    with the same actionable hint as :func:`try_open_project`.
+    """
+    locator = project_locator(root)
+    if locator is None:
+        raise ValueError(
+            "project locator is not configured in .skore "
+            "(set skore_mode and project.name, plus project.workspace for hub)"
+        )
+    if not skore_is_available():
+        raise ImportError(
+            "skore is not installed in the active environment; "
+            "upgrade skore in the project environment"
+        )
+    return _open_with_hint(root, locator)
+
+
+def try_open_project(root: Path) -> Any | None:
+    """Open the configured project, or return ``None`` when none is configured.
+
+    ``None`` means ``skore`` is not importable, ``.skore`` has no project
+    locator yet, or a configured local workspace has not been initialized yet.
+    Read-only callers therefore never create a local skore workspace. A
+    configured project that fails to open (invalid locator, Hub authentication
+    or network failure, an old ``skore``) raises :class:`ProjectOpenError` so
+    callers never mistake it for an empty journal.
+    """
+    if not skore_is_available():
+        return None
+    try:
+        locator = project_locator(root)
+    except ValueError as exc:
+        raise ProjectOpenError(f"Invalid project locator in .skore: {exc}") from exc
+    if locator is None:
+        return None
+    if locator["mode"] == "local" and _local_workspace_needs_init(
+        Path(locator["workspace"])
+    ):
+        return None
+    return _open_with_hint(root, locator)
 
 
 def find_experiment(project: Any, name: str) -> Any | None:

@@ -8,8 +8,9 @@ description: >
   `splitter=`, and record the locator. Results go into `experiment.notes`
   once, in record-outcome (`manage-ml-backlog`).
   For shipped train/test tables, fit on train then pass `splitter="prefit"`
-  with test only. Finished `history` rows are immutable; a new run uses a new
-  name. Dispatched turns return the locator; standalone owns evaluate close.
+  with test only. A finished `history` report is not re-runnable in place;
+  use a new name (notes stay editable). Dispatched turns return the locator;
+  standalone owns evaluate close.
 
   TRIGGER when code calls `cross_val_score`, `cross_validate`,
   `classification_report`, `.skb.cross_validate`, or a handwritten metric
@@ -76,9 +77,9 @@ skill ids, `G-*` names, or the wrapper CLI.
      - `smoke_missing` → back to build (§ Back to build).
      - `missing_design` → design notes are required before `run`;
        return to `model-ml-pipeline` to populate and approve them.
-     - `already_evaluated` → an experiment in `history` is
-       immutable; create a new experiment with a new name for
-       another evaluation.
+     - `already_evaluated` → an experiment in `history` cannot be
+       re-run in place; create a new experiment with a new name for
+       another evaluation (its notes stay editable for record-outcome).
      - `aside` / `abandoned` / `discarded` → explain and stop
        (an `aside` idea must be promoted to `backlog` before
        running).
@@ -302,12 +303,9 @@ JSON `locator` verbatim. Missing locator is
 - hub — the exact `Consult your report at …` URL:
   `[Open report](<url>) · hub · id: <id>`. If Skore emits no
   URL, link the project landing page as `Open project`.
-- mlflow — an exact `View run …` URL when present. If absent
-  and `tracking_uri` is HTTP(S), use
-  `/#/experiments/<experiment-id>/runs/<run-id>`. For `file:`,
-  `sqlite:`, `databricks`, or any other URI without an emitted
-  URL: `mlflow · tracking: <uri> · experiment: <id> · run:
-  <run-id>`. Do not invent a browser link.
+- mlflow is not a journal mode: `open_project` rejects it, so this
+  skill does not evaluate into MLflow. For an existing MLflow report
+  locator use the sync-ml-reports wording; do not invent a browser link.
 
 The script writes `report._repr_html_()` to
 `scratch/results/<name>/report.html`, `repr(report)` to

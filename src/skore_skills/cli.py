@@ -720,8 +720,8 @@ def experiment_notes_cmd(
 
 @experiment_group.command("start")
 @click.option("--name", required=True, help="Experiment name.")
-@click.option("--version", type=int, default=None, help="Expected record version.")
-def experiment_start_cmd(name: str, version: int | None) -> None:
+@click.option("--version", required=True, type=int, help="Expected record version.")
+def experiment_start_cmd(name: str, version: int) -> None:
     """Move a ``backlog`` experiment to ``running``."""
     from skore_skills.journal import experiment_start
 

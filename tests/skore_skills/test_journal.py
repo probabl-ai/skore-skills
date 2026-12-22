@@ -9,6 +9,8 @@ import pytest
 from click.testing import CliRunner
 
 from skore_skills.cli import cli
+from skore_skills.journal import journal_show
+from skore_skills.policy import set_policy_value
 from tests.skore_skills.conftest import configure_local_project
 
 
@@ -16,6 +18,19 @@ def _current_version(runner: CliRunner, name: str) -> int:
     shown = runner.invoke(cli, ["experiment", "show", "--name", name])
     assert shown.exit_code == 0, shown.output
     return json.loads(shown.output)["experiment"]["version"]
+
+
+def test_journal_show_does_not_initialize_local_workspace(tmp_path: Path) -> None:
+    set_policy_value(tmp_path, "skore_mode", "local")
+    set_policy_value(tmp_path, "project.name", "housing")
+
+    payload = journal_show(tmp_path)
+
+    assert payload["project"] == "housing"
+    assert payload["objective"]["version"] == 0
+    assert payload["modelling_decisions"]["version"] == 0
+    assert payload["experiments_by_status"] == {}
+    assert not (tmp_path / "reports").exists()
 
 
 def test_journal_show_objective_context_and_conflicts(
@@ -133,7 +148,9 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
         ],
     )
     assert dup.exit_code == 1
-    assert json.loads(dup.output)["action"] == "conflict"
+    dup_payload = json.loads(dup.output)
+    assert dup_payload["action"] == "conflict"
+    assert dup_payload["conflict"] == "name"
 
     # Decide aside <-> discarded.
     disc = runner.invoke(
@@ -227,11 +244,19 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
         ["experiment", "start", "--name", "target-encoding", "--version", str(ver2)],
     )
     assert started.exit_code == 0, started.output
-    assert json.loads(started.output)["experiment"]["status"] == "running"
+    started_payload = json.loads(started.output)["experiment"]
+    assert started_payload["status"] == "running"
 
     second_start = runner.invoke(
         cli,
-        ["experiment", "start", "--name", "target-encoding"],
+        [
+            "experiment",
+            "start",
+            "--name",
+            "target-encoding",
+            "--version",
+            str(started_payload["version"]),
+        ],
     )
     assert second_start.exit_code == 1
     assert json.loads(second_start.output)["reason"] == "already_running"
@@ -249,11 +274,19 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
         ],
     )
     assert released.exit_code == 0, released.output
-    assert json.loads(released.output)["experiment"]["status"] == "backlog"
+    released_payload = json.loads(released.output)["experiment"]
+    assert released_payload["status"] == "backlog"
 
     restarted = runner.invoke(
         cli,
-        ["experiment", "start", "--name", "target-encoding"],
+        [
+            "experiment",
+            "start",
+            "--name",
+            "target-encoding",
+            "--version",
+            str(released_payload["version"]),
+        ],
     )
     assert restarted.exit_code == 0, restarted.output
     restarted_ver = json.loads(restarted.output)["experiment"]["version"]
@@ -295,6 +328,7 @@ def test_experiment_lifecycle_and_conflicts_via_cli(
     assert bad_notes.exit_code == 2
 
     for argv in (
+        ["start"],
         ["decide", "--status", "aside"],
         ["promote"],
         ["notes", "--text", "x"],
@@ -349,7 +383,9 @@ def test_experiment_check_source_and_duplicate_check_conflict(
         ],
     )
     assert dup_check.exit_code == 1
-    assert json.loads(dup_check.output)["action"] == "conflict"
+    dup_check_payload = json.loads(dup_check.output)
+    assert dup_check_payload["action"] == "conflict"
+    assert dup_check_payload["conflict"] == "check"
 
 
 def test_experiment_report_source_labels_and_version_mismatches(
@@ -480,7 +516,17 @@ def test_experiment_report_source_labels_and_version_mismatches(
     assert json.loads(same_promote.output)["experiment"]["status"] == "backlog"
 
     # Concurrent start with stale version reports already_running.
-    started = runner.invoke(cli, ["experiment", "start", "--name", "followup"])
+    started = runner.invoke(
+        cli,
+        [
+            "experiment",
+            "start",
+            "--name",
+            "followup",
+            "--version",
+            str(_current_version(runner, "followup")),
+        ],
+    )
     assert started.exit_code == 0, started.output
     stale_start = runner.invoke(
         cli,
@@ -504,7 +550,9 @@ def test_experiment_report_source_labels_and_version_mismatches(
     assert released.exit_code == 0, released.output
 
     # Missing experiment on writes.
-    missing = runner.invoke(cli, ["experiment", "start", "--name", "absent"])
+    missing = runner.invoke(
+        cli, ["experiment", "start", "--name", "absent", "--version", "1"]
+    )
     assert missing.exit_code == 1
     assert json.loads(missing.output)["reason"] == "missing_experiment"
 
@@ -513,7 +561,9 @@ def test_experiment_report_source_labels_and_version_mismatches(
     assert blank_tpl.exit_code == 2
 
     # Invalid transitions raise usage/click error.
-    bad_start = runner.invoke(cli, ["experiment", "start", "--name", "fix-skd001"])
+    bad_start = runner.invoke(
+        cli, ["experiment", "start", "--name", "fix-skd001", "--version", "1"]
+    )
     assert bad_start.exit_code != 0
 
     # Mutually exclusive text/file options fail cleanly.

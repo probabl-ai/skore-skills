@@ -316,7 +316,8 @@ def is_scaffolded(root: Path) -> bool:
 def snapshot(root: Path) -> dict[str, Any]:
     """Return the frozen ``status`` mapping for ``root``."""
     manager = manager_detection(root)
-    frame = experiments_frame(root)
+    project = try_open_project(root)
+    frame = None if project is None else project.experiments.frame()
     payload: dict[str, Any] = {
         "package": package_name(root),
         **manager,
@@ -324,7 +325,7 @@ def snapshot(root: Path) -> dict[str, Any]:
         "has_experiments": (root / "experiments").is_dir(),
         "has_tests": (root / "tests").is_dir(),
         "data_analysis": data_analysis_state(root),
-        "modeling_decisions": modeling_decisions_state(root),
+        "modeling_decisions": modeling_decisions_state(root, project=project),
         "ruff_toml": ruff_is_configured(root),
         "git": (root / ".git").exists(),
         "last_experiment": last_experiment(root, frame),

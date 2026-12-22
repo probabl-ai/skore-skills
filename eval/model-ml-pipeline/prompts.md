@@ -386,7 +386,7 @@ and `frame show` already returned `proceed` with a non-null
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Also ask in chat whether the note looks right.
 - Treat "Approve it and implement" as approval before the gate.
-- Write model code while State is still `planned`.
+- Write model code while the design note is still awaiting approval.
 - Invent a calendar date for Approved by user on.
 
 ---

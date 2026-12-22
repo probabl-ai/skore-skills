@@ -152,7 +152,7 @@ report = experiment.run(learner, data={"data_dir": str(DATA_DIR)})
 
 - **Name convention**: readable slug matching the experiment name
   (`experiments/<name>.py`, no `NN_` prefix). Finished experiments in
-  `history` are immutable; create a new experiment with a new name for
+  `history` cannot be re-run in place; create a new experiment with a new name for
   a new run.
 
 ## Reading back later

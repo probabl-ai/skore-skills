@@ -9,8 +9,9 @@ from typing import Any
 
 from skore_skills.project import (
     is_conflict_error,
-    open_project,
+    local_workspace_uninitialized,
     project_locator,
+    require_project,
     try_open_project,
 )
 
@@ -103,14 +104,17 @@ def _normalize_values(raw: dict[str, str | None]) -> dict[str, str | None]:
 
 def _read_decisions(root: Path) -> tuple[dict[str, str | None], int]:
     """Read modelling decisions and version from the configured project."""
-    project = open_project(root)
+    project = require_project(root)
     record = project.journal()["modelling_decisions"]
     return _normalize_values(record["values"]), int(record["version"])
 
 
-def _raw_rows(root: Path) -> dict[str, str | None]:
+def _raw_rows(
+    root: Path, *, project: Any | None = None
+) -> dict[str, str | None]:
     """Read modelling decisions as a normalized 12-key map."""
-    project = try_open_project(root)
+    if project is None:
+        project = try_open_project(root)
     if project is None:
         return dict.fromkeys(_DECISION_KEYS, "")
     record = project.journal()["modelling_decisions"]
@@ -358,9 +362,12 @@ def _is_complete(root: Path, rows: dict[str, str | None]) -> bool:
     return not _conflict(rows)
 
 
-def modeling_decisions_state(root: Path) -> str:
+def modeling_decisions_state(
+    root: Path, *, project: Any | None = None
+) -> str:
     """Return ``missing``, ``draft``, or ``locked`` derived from stored values."""
-    project = try_open_project(root)
+    if project is None:
+        project = try_open_project(root)
     if project is None:
         return "missing"
     record = project.journal()["modelling_decisions"]
@@ -459,10 +466,15 @@ def frame_show(root: Path, *, revise: bool = False) -> dict[str, Any]:
     """
     if not (root / "src").is_dir():
         return {"action": "stop", "reason": "missing_scaffold"}
-    if project_locator(root) is None:
+    locator = project_locator(root)
+    if locator is None:
         return {"action": "ask", "reason": "missing_project_locator"}
 
-    rows, version = _read_decisions(root)
+    if local_workspace_uninitialized(locator):
+        rows: dict[str, str | None] = dict.fromkeys(_DECISION_KEYS, "")
+        version = 0
+    else:
+        rows, version = _read_decisions(root)
     recorded, targets = _recorded_targets(root)
     if recorded not in _SUPPORTED_TASKS and not _str(rows["prediction_goal"]):
         payload = _ask("uncovered", rows, version=version, reference=_FALLBACK)
@@ -582,7 +594,7 @@ def frame_set(
     unknown = [key for key in updates if key not in _DECISION_KEY_SET]
     if unknown:
         raise ValueError(f"unknown framing cell(s): {', '.join(unknown)}")
-    project = open_project(root)
+    project = require_project(root)
     record = project.journal()["modelling_decisions"]
     merged = _normalize_values(record["values"])
     for key, value in updates.items():
@@ -627,7 +639,7 @@ def frame_clear(root: Path, cell: str, *, version: int) -> tuple[dict[str, Any],
     """
     if cell not in _DECISION_KEY_SET:
         raise ValueError(f"unknown framing cell: {cell}")
-    project = open_project(root)
+    project = require_project(root)
     record = project.journal()["modelling_decisions"]
     rows = _normalize_values(record["values"])
     current = rows[cell]

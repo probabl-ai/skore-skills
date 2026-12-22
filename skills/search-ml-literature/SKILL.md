@@ -26,10 +26,11 @@ project — not skill ids or the wrapper CLI.
 
 ## Procedure
 
-1. Run `python -m skore_skills status`. If `policy.skore_mode` or
-   `policy.project.name` is unset (no project locator yet), route to
-   `frame-ml-problem` first to configure local vs hub and record the
-   locator, then resume. Read the project journal with
+1. Run `python -m skore_skills status`. If `policy.skore_mode` is not
+   `local` or `hub`, or `policy.project.name` is unset, or (for `hub`)
+   `policy.project.workspace` is unset (no valid project locator yet),
+   route to `frame-ml-problem` first to configure local vs hub and
+   record the locator, then resume. Read the project journal with
    `python -m skore_skills journal show`, past experiments with
    `python -m skore_skills experiment list`, and the EDA summary when
    `data_analysis/data_analysis.md` exists. If the query is too vague

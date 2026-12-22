@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "bb41e57a2b2f3d14df69ad7e74eb4f57ec7b85228acb46b4aefde49fad146af1",
+  "catalog_hash": "533186d39ed39db5a30d824ef7b2a85c04c62690318016e92e85b3fd4dc4f41d",
   "skills": [
     {
       "id": "explore-ml-data",
@@ -38,7 +38,7 @@
       "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme through `experiment.run` and persist structured skore reports.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "4325412f66c49e73a5e83df33d35c72c650a9c47dc1e97f9f873c33fb9b67346"
+      "hash": "2ad225b8d620124c21bcd97aafa4a49e0f21648cb8476933146ca752d7822685"
     },
     {
       "id": "smoke-test-ml-pipeline",
@@ -56,7 +56,7 @@
       "summary": "Audit a persisted skore report read-only, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "57a6b9214842d46a02d97d3d2e4cb493937374799f3978cf49146a5ee5ba4ed1"
+      "hash": "8db0f6d82658de31ea8d8f55d12a4d6823da782d6f72623ff4a2001a2ce35d0d"
     },
     {
       "id": "manage-ml-backlog",
@@ -65,7 +65,7 @@
       "summary": "Manage the skore project journal's backlog, ideas, and post-run experiment notes through the skore-skills CLI.",
       "category": "action",
       "subcategory": null,
-      "hash": "80a7e4e2ec459216b39008cbbbb497489e2c37752d984a20a4da8f2b3812eacf"
+      "hash": "6b2d17f3ec097f9505e94f17120c9efcbeac4f2566d79eb9fdbe3da860cc936f"
     },
     {
       "id": "triage-ml-task",
@@ -101,7 +101,7 @@
       "summary": "Shape a user idea or a named artifact into one `aside` experiment in the skore project journal after they confirm.",
       "category": "meta",
       "subcategory": null,
-      "hash": "3daa5aff2c717a285f86c5fa056ec0fc27b1ac1f444d206878253b0555581326"
+      "hash": "558bfeca8982b0d4f779c5b2d2eb4d688e97dc002cc1a735219374512e17af53"
     },
     {
       "id": "search-ml-literature",
@@ -110,7 +110,7 @@
       "summary": "Search scientific and technical sources and create one `aside` idea in the skore project journal for the direction the user confirms.",
       "category": "meta",
       "subcategory": null,
-      "hash": "dd09126f3aad69a2d883b3799864d6cea22a9ff16041b5dfa7eec9bfdcacbcba"
+      "hash": "815a09829324c3173a5f314d73348ff0cfffbcd9b5ea6b9f58398adfbf065054"
     },
     {
       "id": "setup-ml-project",

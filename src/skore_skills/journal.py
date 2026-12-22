@@ -11,7 +11,9 @@ from typing import Any
 from skore_skills.project import (
     find_experiment,
     is_conflict_error,
-    open_project,
+    local_workspace_uninitialized,
+    project_locator,
+    require_project,
     validate_experiment_name,
 )
 
@@ -76,6 +78,64 @@ def _source_label(
     return "user"
 
 
+def _reports_for_source_ids(
+    project: Any, source_ids: list[str | None] | tuple[str | None, ...]
+) -> dict[str, str]:
+    """Return report labels only when some row actually has a source id."""
+    if not any(isinstance(source_id, str) and source_id for source_id in source_ids):
+        return {}
+    return _reports_by_canonical_id(project)
+
+
+def _reports_for_experiment(project: Any, exp: Any) -> dict[str, str]:
+    return _reports_for_source_ids(project, [exp.source_id])
+
+
+def _optional_text(value: Any) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+def _frame_row_dict(row: Any, reports_by_id: dict[str, str]) -> dict[str, Any]:
+    """Serialize one ``Experiments.frame()`` row without re-reading the handle."""
+    source_id = _optional_text(row["source_id"])
+    check_code = _optional_text(row["check_code"])
+    return {
+        "id": str(row["id"]),
+        "name": str(row["name"]),
+        "status": str(row["status"]),
+        "question": str(row["question"]),
+        "notes": _optional_text(row["notes"]),
+        "source_id": source_id,
+        "check_code": check_code,
+        "source": _source_label(source_id, check_code, reports_by_id),
+        "abandon_reason": _optional_text(row["abandon_reason"]),
+        "version": int(row["version"]),
+        "created_at": str(row["created_at"]),
+        "updated_at": str(row["updated_at"]),
+    }
+
+
+def _duplicate_conflict_kind(
+    project: Any, name: str, source_id: str | None, check_code: str | None
+) -> str:
+    """Return ``name`` or ``check`` for a create conflict, or ``unknown``."""
+    frame = project.experiments.frame()
+    if frame.empty:
+        return "unknown"
+    for _, row in frame.iterrows():
+        if str(row["name"]) == name:
+            return "name"
+    if check_code:
+        for _, row in frame.iterrows():
+            row_source = row["source_id"] if isinstance(row["source_id"], str) else None
+            if (
+                row_source == source_id
+                and _optional_text(row["check_code"]) == check_code
+            ):
+                return "check"
+    return "unknown"
+
+
 def render_experiment_template(name: str, question: str | None = None) -> str:
     """Return the experiment notes template rendered for ``name``."""
     cleaned = name.strip()
@@ -98,7 +158,22 @@ def render_experiment_template(name: str, question: str | None = None) -> str:
 
 def journal_show(root: Path) -> dict[str, Any]:
     """Return the project journal records and experiment counts."""
-    project = open_project(root)
+    locator = project_locator(root)
+    if local_workspace_uninitialized(locator):
+        assert locator is not None
+        return {
+            "project": locator["name"],
+            "mode": locator["mode"],
+            "objective": {"text": "", "version": 0, "updated_at": None},
+            "context": {"text": "", "version": 0, "updated_at": None},
+            "modelling_decisions": {
+                "values": {},
+                "version": 0,
+                "updated_at": None,
+            },
+            "experiments_by_status": {},
+        }
+    project = require_project(root)
     record = project.journal()
     frame = project.experiments.frame()
     counts: dict[str, int] = {}
@@ -122,7 +197,7 @@ def _set_project_text(
     text: str,
     version: int,
 ) -> tuple[dict[str, Any], int]:
-    project = open_project(root)
+    project = require_project(root)
     try:
         stored = writer(project, text, version)
     except Exception as exc:
@@ -158,26 +233,30 @@ def journal_set_context(
 
 def experiment_list(root: Path, *, status: str | None = None) -> dict[str, Any]:
     """List experiments stored in the project, optionally filtered by status."""
-    project = open_project(root)
+    project = require_project(root)
     frame = project.experiments.frame()
-    reports = _reports_by_canonical_id(project)
     items: list[dict[str, Any]] = []
     if not frame.empty:
-        for _, row in frame.iterrows():
-            if status is not None and str(row["status"]) != status:
-                continue
-            exp = project.experiments.get(str(row["id"]))
-            items.append(_experiment_dict(exp, reports_by_id=reports))
+        if status is not None:
+            frame = frame[frame["status"].astype(str) == status]
+        source_ids = [
+            row["source_id"] if isinstance(row["source_id"], str) else None
+            for _, row in frame.iterrows()
+        ]
+        reports = _reports_for_source_ids(project, source_ids)
+        items = [
+            _frame_row_dict(row, reports) for _, row in frame.iterrows()
+        ]
     return {"experiments": items}
 
 
 def experiment_show(root: Path, name: str) -> tuple[dict[str, Any], int]:
     """Return one experiment record by ``name``."""
-    project = open_project(root)
+    project = require_project(root)
     exp = find_experiment(project, name)
     if exp is None:
         return {"action": "stop", "reason": "missing_experiment", "name": name}, 1
-    reports = _reports_by_canonical_id(project)
+    reports = _reports_for_experiment(project, exp)
     return {
         "action": "proceed",
         "experiment": _experiment_dict(exp, reports_by_id=reports),
@@ -199,7 +278,7 @@ def experiment_create(
     import skore.agent
 
     name = validate_experiment_name(name)
-    project = open_project(root)
+    project = require_project(root)
     final_notes = notes
     if template and final_notes is None:
         final_notes = render_experiment_template(name, question)
@@ -218,11 +297,14 @@ def experiment_create(
             return {
                 "action": "conflict",
                 "reason": "duplicate",
+                "conflict": _duplicate_conflict_kind(
+                    project, name, source_id, check_code
+                ),
                 "name": name,
                 "detail": str(exc),
             }, 1
         raise
-    reports = _reports_by_canonical_id(project)
+    reports = _reports_for_experiment(project, created)
     return {
         "action": "created",
         "experiment": _experiment_dict(created, reports_by_id=reports),
@@ -232,7 +314,7 @@ def experiment_create(
 def _conflict_payload(
     exp: Any, project: Any, *, reason: str = "stale_version"
 ) -> tuple[dict[str, Any], int]:
-    reports = _reports_by_canonical_id(project)
+    reports = _reports_for_experiment(project, exp)
     return {
         "action": "conflict",
         "reason": reason,
@@ -246,22 +328,22 @@ def _run_transition(
     name: str,
     *,
     action: str,
-    version: int | None,
+    version: int,
     mutate: Callable[[Any], Any],
     noop_status: str | None = None,
     conflict_reason: Callable[[Any], str] | None = None,
 ) -> tuple[dict[str, Any], int]:
-    project = open_project(root)
+    project = require_project(root)
     exp = find_experiment(project, name)
     if exp is None:
         return {"action": "stop", "reason": "missing_experiment", "name": name}, 1
     if noop_status is not None and exp.status == noop_status:
-        reports = _reports_by_canonical_id(project)
+        reports = _reports_for_experiment(project, exp)
         return {
             "action": action,
             "experiment": _experiment_dict(exp, reports_by_id=reports),
         }, 0
-    if version is not None and exp.version != version:
+    if exp.version != version:
         reason = conflict_reason(exp) if conflict_reason else "stale_version"
         return _conflict_payload(exp, project, reason=reason)
     try:
@@ -272,7 +354,7 @@ def _run_transition(
             reason = conflict_reason(fresh) if conflict_reason else "stale_version"
             return _conflict_payload(fresh, project, reason=reason)
         raise
-    reports = _reports_by_canonical_id(project)
+    reports = _reports_for_experiment(project, updated)
     return {
         "action": action,
         "experiment": _experiment_dict(updated, reports_by_id=reports),
@@ -339,7 +421,7 @@ def experiment_update_notes(
 
 
 def experiment_start(
-    root: Path, name: str, *, version: int | None = None
+    root: Path, name: str, *, version: int
 ) -> tuple[dict[str, Any], int]:
     """Move a ``backlog`` experiment to ``running``."""
     return _run_transition(

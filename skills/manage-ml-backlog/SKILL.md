@@ -32,9 +32,8 @@ a site marker.
 
 Every write passes `--version <V>` from the latest read
 (`experiment show`, `experiment list`, or `model choices`). The CLI
-requires it everywhere except `experiment create` (no version yet)
-and `experiment start` (optional, but pass it). If a write exits with
-`conflict`:
+requires it everywhere except `experiment create` (no version yet).
+If a write exits with `conflict`:
 - `already_running` on `experiment start`: tell the user someone else
   is already running that experiment and propose another backlog row.
 - `stale_version` on notes: re-read with `experiment show --name

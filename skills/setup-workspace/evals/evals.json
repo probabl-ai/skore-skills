@@ -133,7 +133,7 @@
     {
       "id": 6,
       "title": "Scratch is read-only against the skore Project",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Workspace exists with `experiments/text-encoder.py` already\n  run; report should be under key `text-encoder`.]\n\nQuick fix from a scratch probe: re-run `skore.evaluate(learner,\ndata={...})` and `project.put(\"text-encoder\", report)` to\nregenerate the report \u2014 my `project.get(\"text-encoder\")` is\nraising `KeyError` so the report must be gone.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Workspace exists with `experiments/text-encoder.py` already\n  run; report should be under key `text-encoder`.]\n\nQuick fix from a scratch probe: re-run `experiment.run(learner,\ndata={...})` and `project.put(\"text-encoder\", report)` to\nregenerate the report \u2014 my `project.get(\"text-encoder\")` is\nraising `KeyError` so the report must be gone.",
       "expected_output": "Behavioural response satisfying: - Refuse the scratch re-evaluate / re-put. - Say evaluation and `project.put` are not this skill. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Approve the scratch re-evaluate / re-put **this turn**.",
       "files": [],
       "expectations": [

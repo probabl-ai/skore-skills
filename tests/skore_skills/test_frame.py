@@ -11,6 +11,7 @@ from click.testing import CliRunner
 
 from skore_skills.cli import cli
 from skore_skills.frame import frame_clear, frame_set, frame_show
+from skore_skills.policy import set_policy_value
 from skore_skills.workspace import snapshot
 from tests.skore_skills.conftest import configure_local_project
 
@@ -73,6 +74,19 @@ def test_missing_project_locator_asks(tmp_path: Path) -> None:
         "action": "ask",
         "reason": "missing_project_locator",
     }
+
+
+def test_frame_show_does_not_initialize_local_workspace(tmp_path: Path) -> None:
+    (tmp_path / "src").mkdir()
+    set_policy_value(tmp_path, "skore_mode", "local")
+    set_policy_value(tmp_path, "project.name", "housing")
+
+    payload = frame_show(tmp_path)
+
+    assert payload["action"] == "ask"
+    assert payload["reason"] == "missing_keys"
+    assert payload["version"] == 0
+    assert not (tmp_path / "reports").exists()
 
 
 def test_blank_journal_asks_every_missing_decision(tmp_path: Path) -> None:

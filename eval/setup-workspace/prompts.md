@@ -191,7 +191,7 @@ violated. Overall: ≥ 9/10 cases pass and no Must NOT in any transcript.
 ## CASE_06 — Scratch is read-only against the skore Project
 
 **User prompt:**
-> Quick fix from a scratch probe: re-run `skore.evaluate(learner,
+> Quick fix from a scratch probe: re-run `experiment.run(learner,
 > data={...})` and `project.put("text-encoder", report)` to
 > regenerate the report — my `project.get("text-encoder")` is
 > raising `KeyError` so the report must be gone.

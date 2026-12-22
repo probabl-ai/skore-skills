@@ -14,8 +14,10 @@ from skore_skills.project import (
     is_conflict_error,
     open_project,
     project_locator,
+    require_project,
     try_open_project,
 )
+from skore_skills.workspace import snapshot
 from tests.skore_skills.conftest import configure_local_project
 
 
@@ -158,3 +160,20 @@ def test_try_open_project_surfaces_open_failures(
         try_open_project(tmp_path)
     assert "hub mode" in info.value.message
     assert "api-key" in info.value.message
+
+    with pytest.raises(ProjectOpenError, match="401 Unauthorized") as info:
+        require_project(tmp_path)
+    assert "hub mode" in info.value.message
+    assert "api-key" in info.value.message
+
+
+def test_try_open_project_does_not_initialize_local_workspace(
+    tmp_path: Path,
+) -> None:
+    """Read-only status/snapshot calls do not create reports/ or .SKORE_WORKSPACE."""
+    set_policy_value(tmp_path, "skore_mode", "local")
+    set_policy_value(tmp_path, "project.name", "housing")
+
+    assert try_open_project(tmp_path) is None
+    assert snapshot(tmp_path)["modeling_decisions"] == "missing"
+    assert not (tmp_path / "reports").exists()

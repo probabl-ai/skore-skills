@@ -406,9 +406,10 @@ python -m skore_skills experiment create \
 - Put the check's recommendation (from its documentation URL) in the
   notes file.
 - If `experiment create` exits with `conflict`:
-  - Duplicate `(source_id, check_code)` → that check idea was already
-    raised; skip it cleanly.
-  - Duplicate `name` → pick another readable slug and retry.
+  - `conflict: "check"` (duplicate `(source_id, check_code)`) → that
+    check idea was already raised; skip it cleanly.
+  - `conflict: "name"` (duplicate `name`) → pick another readable slug
+    and retry.
 - After check ideas are created (and after **Close audit** on a direct
   audit, or when handing back), check
   `python -m skore_skills experiment list` and **propose upkeep**:

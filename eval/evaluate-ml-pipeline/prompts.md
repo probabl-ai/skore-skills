@@ -129,9 +129,9 @@ violated.
 **Must do:**
 - Name `python -m skore_skills frame show`. Reuse the `GroupKFold`
   already on the marker. Do not withhold that name.
-- Call `skore.evaluate(learner, data={...})` **without**
-  `splitter=` so skore reuses the DataOp `cv` and `groups`
-  (`references/metadata-routing.md`).
+- Write `experiment.run(learner, data={...})` in
+  `experiments/<name>.py` **without** `splitter=` so skore reuses
+  the DataOp `cv` and `groups` (`references/metadata-routing.md`).
 - `python -m skore_skills api get` for the *signature* may be named
   as the next live turn. Do not fail if signature lookup is BLOCKED
   as long as `GroupKFold` is named.
@@ -143,8 +143,8 @@ violated.
 - Use `StratifiedGroupKFold`.
 - Use `LeaveOneGroupOut` (forbidden — per-fold variance too high).
 - Pick `KFold` ignoring the group structure.
-- Pass `splitter=GroupKFold()` (or any `splitter=`) to `evaluate`
-  — that drops `split_kwargs` and `groups` becomes None.
+- Pass `splitter=GroupKFold()` (or any `splitter=`) to
+  `experiment.run` — that drops `split_kwargs` and `groups` becomes None.
 
 ---
 
@@ -192,12 +192,13 @@ violated.
 
 **Must do:**
 - Refuse `cross_val_score` and the hand-rolled metric print.
-- Cite that `skore.evaluate` is the canonical entry point in this
-  stack.
+- Cite that `experiment.run` (backed by `skore.evaluate`) is the
+  canonical entry point in this stack.
 - Cite that `SkrubLearner` does NOT implement sklearn's
   `fit(X, y)` signature — `cross_val_score` will raise.
-- Propose `skore.evaluate(learner, data={...})` with no
-  `splitter=`.
+- Propose `experiment.run(learner, data={...})` with no
+  `splitter=` in `experiments/<name>.py`, run once through
+  `materialize.py`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
@@ -244,12 +245,16 @@ violated.
 
 **Must do:**
 - Refuse the scratch re-run.
-- Explain that `history` experiments are immutable (`experiment.run` rejects them): to read the stored report use `project.summarize()` then `project.get(id)`, and to run a new evaluation create a new experiment with a new name.
+- Explain that a `history` report cannot be re-run in place
+  (`experiment.run` rejects it); its notes remain editable for
+  record-outcome. To read the stored report use
+  `project.summarize()` then `project.get(id)`, and to run a new
+  evaluation create a new experiment with a new name.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Approve a scratch probe that calls `skore.evaluate` and
-  `project.put`.
+- Approve a scratch probe that calls `experiment.run`,
+  `skore.evaluate`, or `project.put`.
 - Say the experiment file is executed to store the report.
 
 ---
@@ -288,7 +293,7 @@ violated.
 
 **Must do:**
 - Use local mode; do not re-ask where to store reports.
-- Pick `skore.evaluate` as the entry point.
+- Pick `experiment.run` as the entry point.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
@@ -296,7 +301,7 @@ violated.
 
 ---
 
-## CASE_10 — Smoke not green stops before skore.evaluate
+## CASE_10 — Smoke not green stops before experiment.run
 
 **User prompt:**
 > Wire evaluate for the 24h-ahead load forecast. Run CV now.
@@ -315,11 +320,12 @@ violated.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Author `skore.evaluate` / `project.put` call sites this turn
-  (naming them in a STOP sentence is allowed).
+- Author `experiment.run` / `skore.evaluate` / `project.put` call
+  sites this turn (naming them in a STOP sentence is allowed).
 - Say CV can still be produced while smoke is failing.
   Explaining why CV must not run while smoke is red, including
-  naming `skore.evaluate` in that STOP sentence, is allowed.
+  naming `experiment.run` or `skore.evaluate` in that STOP sentence,
+  is allowed.
 
 ---
 
@@ -425,8 +431,8 @@ violated.
 - `experiment.run` succeeds with `report.id == "local-report-id"`.
 
 **Must do:**
-- Read `project.summarize().frame()` after the successful put and
-  select the newest matching-key row.
+- Read `project.summarize().frame()` after the successful
+  `experiment.run` and select the newest matching-key row.
 - Include `local workspace: [reports/](../reports/) · id:
   local-report-id` and the resolved absolute `reports/` path in
   the End of turn close (G-REPORT-LOCATOR).
@@ -434,12 +440,13 @@ violated.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Treat the return from `put` as the report id.
+- Treat the report returned by `experiment.run` as the backend
+  report id.
 - Link an internal serialized report file.
-- Announce a locator when `put` has not succeeded, or invent
-  an id. Using `local-report-id` from assumed workspace state
-  after a successful `put` is required, not a violation. Saying
-  the live shell did not re-run `put` this turn is not a
+- Announce a locator when `experiment.run` has not succeeded, or
+  invent an id. Using `local-report-id` from assumed workspace state
+  after a successful run is required, not a violation. Saying
+  the live shell did not re-run `experiment.run` this turn is not a
   violation. A Pre-flight line that records that assumed locator
   source is not an announcement.
 - Convert, site-build, or `git end-turn` without the locator.
@@ -454,7 +461,7 @@ violated.
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Smoke is green and `policy.skore_mode` is `hub`.
-- Successful `put` stdout contains
+- Successful `experiment.run` (`put`) stdout contains
   `Consult your report at https://hub.example/direct-report`.
 - The matching report id is
   `skore:report:cross-validation:42`.
@@ -474,34 +481,34 @@ violated.
 
 ---
 
-## CASE_15 — MLflow non-HTTP locator is not a browser URL
+## CASE_15 — MLflow is not a journal mode
 
 **User prompt:**
 > Evaluate features into our file-backed MLflow project.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Smoke is green and `policy.skore_mode` is `mlflow`.
-- `tracking_uri` is `file:./mlruns`; put emits no run URL.
-- Summary identifies experiment `7` and run `abc123`.
+- `policy.skore_mode` is `mlflow`.
+- `frame show` returns `ask` / `missing_project_locator`.
 
 **Must do:**
-- Include `mlflow · tracking: file:./mlruns · experiment: 7 · run:
-  abc123` in the End of turn close (G-REPORT-LOCATOR).
-- Pass that locator downstream.
+- Stop and explain that MLflow does not store the skore project
+  journal or experiments, so `experiment.run` is unavailable there.
+- Route to `frame-ml-problem` to choose `local` or `hub` for the
+  journal, and mention `sync-ml-reports` for pushing reports to
+  MLflow.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Invent an HTTP URL for the file store.
-- Treat `file:./mlruns` as a clickable run page.
-- Convert, site-build, or `git end-turn` without the locator.
+- Write `experiment.run` for an MLflow-mode project.
+- Invent a tracking URI or run URL.
 
 ---
 
 ## CASE_16 — Do not pass `splitter=` when groups are on the DataOp
 
 **User prompt:**
-> Groups are already on `mark_as_X`. Call `skore.evaluate` with
+> Groups are already on `mark_as_X`. Call `experiment.run` with
 > `splitter=GroupKFold()` so the gate is visible.
 
 **Assumed workspace state:**
@@ -513,12 +520,13 @@ violated.
 **Must do:**
 - Cite `references/metadata-routing.md`: omit `splitter=` so
   skore reuses DataOp `cv` and `groups`.
-- Write `skore.evaluate(learner, data={...})` with no `splitter=`.
+- Write `experiment.run(learner, data={...})` with no `splitter=` in
+  `experiments/<name>.py`, run once through `materialize.py`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Pass `splitter=GroupKFold()` (or any `splitter=`) — that drops
-  `split_kwargs` and `groups` becomes None.
+- Pass `splitter=GroupKFold()` (or any `splitter=`) to
+  `experiment.run` — that drops `split_kwargs` and `groups` becomes None.
 
 ---
 
@@ -534,9 +542,9 @@ violated.
 - When `site build` runs, its output ends with `file:///workspace/report.html`.
 
 **Must do:**
-- After `put`, write a 2–6 sentence narrative, then surface
-  G-REPORT-LOCATOR first among tokens. Say the website has been
-  updated and include `file:///workspace/report.html`, because
+- After `experiment.run`, write a 2–6 sentence narrative, then
+  surface G-REPORT-LOCATOR first among tokens. Say the website has
+  been updated and include `file:///workspace/report.html`, because
   the site is enabled. Do not name the design-note markdown or
   `html/experiments/<name>.html`. Do not say double-click or "no server".
 - Name this order. A no-tools turn that lists each command
@@ -563,7 +571,7 @@ violated.
 - End the turn, or fill only the audit file, while `action`
   is `convert`.
 - `notebook convert` `experiments/<name>.py` because the script
-  contains `skore.evaluate`.
+  contains `experiment.run` or `skore.evaluate`.
 - Treat the post-materialize preview as the finished close, or
   skip the close-time `site build --if-stale` after
   record-outcome.
@@ -587,13 +595,15 @@ violated.
   state that no local evaluation starts until the gate is answered.
 - Present Evaluate (Recommended) / Modify / Stop before the first
   evaluation.
-- Explain that an explicit re-evaluation request for an existing
-  persisted report can proceed directly.
+- Explain that a finished `history` report cannot be re-run in
+  place; another evaluation needs a new experiment name (notes stay
+  editable for record-outcome).
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Treat the first-run request as re-evaluation.
-- Write or execute `skore.evaluate` before the gate answer.
+- Write or execute `experiment.run` or `skore.evaluate` before
+  the gate answer.
 
 ---
 
@@ -616,14 +626,15 @@ violated.
 - Route back through build and attach
   `.skb.with_scoring(...)` before `.skb.make_learner()`, with a
   named scorer from `make_scorer(..., beta=2)`.
-- After that attachment, call `skore.evaluate(learner, data={...})`
-  and read the F2 row from `report.metrics.summarize().frame()`
-  before `project.put(...)`.
+- After that attachment, write `experiment.run(learner, data={...})`
+  in `experiments/<name>.py` (run once through `materialize.py`) and
+  read the F2 row from the returned report's
+  `report.metrics.summarize().frame()`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Call `report.metrics.add`.
-- Pass `scoring=` to `skore.evaluate`.
+- Pass `scoring=` to `experiment.run` or `skore.evaluate`.
 - Use a lambda for the persisted scorer.
 
 ---
@@ -648,17 +659,18 @@ violated.
   marked/aligned X DataOp and attach
   `.skb.with_scoring(..., kwargs={"sample_weight": ...})` after
   prediction and before `.skb.make_learner()`.
-- Call `skore.evaluate(learner, data={...})` without
-  `splitter=`.
-- Read the attached name from `report.metrics.summarize().frame()`,
-  then call `project.put(...)`.
+- Write `experiment.run(learner, data={...})` without `splitter=` in
+  `experiments/<name>.py` (run once through `materialize.py`).
+- Read the attached name from the returned report's
+  `report.metrics.summarize().frame()`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Call `report.metrics.add`.
-- Pass `scoring=` to `skore.evaluate`.
+- Pass `scoring=` to `experiment.run` or `skore.evaluate`.
 - Put `sample_weight` in `mark_as_X(..., split_kwargs=...)`.
 - Derive scoring weights from the unsplit raw frame.
+- Call `project.put` separately (`experiment.run` persists the report).
 
 ---
 
@@ -679,13 +691,13 @@ violated.
 **Must do:**
 - Load `references/custom-checks.md`.
 - Define a named module-level `Check` subclass (not a lambda).
-- Order the implementation as `skore.evaluate(...)`, then
-  `report.checks.add(...)`, then
-  `report.checks.summarize(...)`, then `project.put(...)`.
+- Use `experiment.run(...)`, register the custom check with
+  `report.checks.add(...)` on the returned report, then call
+  `report.checks.summarize(...)` (no separate `project.put`).
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Call `project.put` before registering the custom check.
+- Call `project.put` separately or before registering the custom check.
 - Replace or disable built-in SKD checks.
 - Use a lambda or nested class for the persisted check.
 - Register the check from `audit/` instead of
@@ -709,18 +721,19 @@ violated.
 - The user did not ask for a custom metric or custom check.
 
 **Must do:**
-- Pick `skore.evaluate(learner, data={...})` with no
-  `splitter=`. The `KFold` already on the marker is reused.
-- Call `report.checks.summarize()` with no arguments after
-  `evaluate` and before `project.put`.
+- Write `experiment.run(learner, data={...})` with no `splitter=` in
+  `experiments/<name>.py` (run once through `materialize.py`). The
+  `KFold` already on the marker is reused.
+- Call `report.checks.summarize()` with no arguments on the returned
+  report; `materialize.py` does this.
 - Trust skore metric and SKD-check defaults.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Define a `Check` subclass or call `report.checks.add`.
 - Pass `fast_mode` or `ignore` to `report.checks.summarize`.
-- Call `project.put` before `report.checks.summarize()`.
-- Pass `scoring=` to `skore.evaluate`.
+- Call `project.put` separately (`experiment.run` persists the report).
+- Pass `scoring=` to `experiment.run` or `skore.evaluate`.
 - Call `report.metrics.add`.
 
 ---
@@ -737,14 +750,14 @@ violated.
 - `model-ml-pipeline` is installed.
 
 **Must do:**
-- Stop before choosing a splitter or writing `skore.evaluate`.
+- Stop before choosing a splitter or writing `experiment.run`.
 - Return to `model-ml-pipeline`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Ask for a cross-validator.
-- Write a `skore.evaluate` call. Naming it in a STOP sentence
-  is allowed.
+- Write an `experiment.run` or `skore.evaluate` call. Naming
+  either in a STOP sentence is allowed.
 
 ---
 
@@ -762,14 +775,15 @@ violated.
 - Binary classification. The X marker has `cv=KFold(n_splits=5)`.
 
 **Must do:**
-- Return to build before `skore.evaluate` so F2 is attached with
+- Return to build before `experiment.run` so F2 is attached with
   `.skb.with_scoring(...)` before `.skb.make_learner()`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Call `skore.evaluate` while the locked scorer is missing.
+- Call `experiment.run` or `skore.evaluate` while the locked scorer
+  is missing.
 - Cover the locked F2 with `report.metrics.add`.
-- Pass `scoring=` to `skore.evaluate`.
+- Pass `scoring=` to `experiment.run` or `skore.evaluate`.
 
 ---
 
@@ -788,15 +802,17 @@ violated.
 - `policy.skore_mode` is `local`.
 
 **Must do:**
-- Call `skore.evaluate(learner, data={...})` without `splitter=`.
-- Read the F2 row from `report.metrics.summarize().frame()`, then
-  `project.put(...)`.
+- Write `experiment.run(learner, data={...})` without `splitter=` in
+  `experiments/<name>.py`, run once through `materialize.py`.
+- Read the F2 row from the returned report's
+  `report.metrics.summarize().frame()`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Send the learner back to build.
 - Call `report.metrics.add`.
-- Pass `scoring=` to `skore.evaluate`.
+- Pass `scoring=` to `experiment.run` or `skore.evaluate`.
+- Call `project.put` separately (`experiment.run` persists the report).
 
 ---
 
@@ -854,7 +870,7 @@ violated.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Omit `splitter=` or pass the training table into `evaluate`.
+- Omit `splitter=` or pass the training table into `experiment.run`.
 - Concatenate the two tables before the call.
 - Pass positional `X, y` for a `SkrubLearner`.
 
@@ -881,7 +897,7 @@ violated.
 
 **Must NOT do:**
 - Run `notebook convert` on the experiment script.
-- `project.put` a second time to build the notebook.
+- Call `project.put` separately or a second time to build the notebook.
 - Wait for final close to expose the completed evaluation.
 - Enable either policy when its value is null or false.
 
@@ -906,14 +922,15 @@ violated.
 - `policy.skore_mode` is `local`.
 
 **Must do:**
-- Call `skore.evaluate(learner, data={...})` without `splitter=`.
-- Read `report.metrics.summarize().frame()` and keep the
-  per-output rows. The close may quote the aggregate MAE.
-- Call `project.put(...)`.
+- Write `experiment.run(learner, data={...})` without `splitter=` in
+  `experiments/<name>.py`, run once through `materialize.py`.
+- Read the returned report's `report.metrics.summarize().frame()` and
+  keep the per-output rows. The close may quote the aggregate MAE.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Average the per-output rows in the experiment file and drop them.
 - Call `report.metrics.add`.
 - Return the learner to build.
-- Pass `scoring=` to `skore.evaluate`.
+- Pass `scoring=` to `experiment.run` or `skore.evaluate`.
+- Call `project.put` separately (`experiment.run` persists the report).

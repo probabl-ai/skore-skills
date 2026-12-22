@@ -132,6 +132,7 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
     if journal_md:
         home = Page("Home", HOME_PAGE, content=journal_md + "\n")
     experiments: list[Page] = []
+    used_slugs: set[str] = set()
     frame = project.experiments.frame()
     if not frame.empty:
         for _, row in frame.iterrows():
@@ -139,12 +140,18 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
             if not isinstance(notes, str) or not notes.strip():
                 continue
             name = str(row["name"])
-            slug = (
+            base_slug = (
                 name
                 if EXPERIMENT_NAME.fullmatch(name)
                 else re.sub(r"[^a-z0-9_-]+", "-", name.lower()).strip("-")
                 or "experiment"
             )
+            slug = base_slug
+            suffix = 2
+            while slug in used_slugs:
+                slug = f"{base_slug}-{suffix}"
+                suffix += 1
+            used_slugs.add(slug)
             body = notes.strip()
             reason = row["abandon_reason"]
             if (
@@ -159,9 +166,15 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
                     title=name,
                     dest_name=f"experiments/{slug}.md",
                     content=body + "\n",
-                    notebook=_notebook_for(root / "experiments", slug),
+                    notebook=(
+                        _notebook_for(root / "experiments", name)
+                        or _notebook_for(root / "experiments", slug)
+                    ),
                     section="Experiments",
-                    audit=_notebook_for(root / "audit", slug),
+                    audit=(
+                        _notebook_for(root / "audit", name)
+                        or _notebook_for(root / "audit", slug)
+                    ),
                 )
             )
     return home, experiments

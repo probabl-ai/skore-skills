@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from skore_skills.gate_context import design_context
-from skore_skills.project import find_experiment, is_conflict_error, open_project
+from skore_skills.project import find_experiment, is_conflict_error, require_project
 
 _APPROVED_LINE = re.compile(
     r"^(?P<prefix>\s*-\s*\*\*Approved by user on:\*\*)(?P<value>[^\n]*)$",
@@ -62,7 +62,7 @@ def design_consent(root: Path, name: str) -> dict[str, Any]:
     if not cleaned:
         raise ValueError("name is required")
 
-    project = open_project(root)
+    project = require_project(root)
     exp = find_experiment(project, cleaned)
     if exp is None or not exp.notes or not exp.notes.strip():
         return {"name": cleaned, "action": "stop", "reason": "missing_design"}
@@ -109,7 +109,7 @@ def design_approve(
     if not cleaned:
         raise ValueError("name is required")
 
-    project = open_project(root)
+    project = require_project(root)
     exp = find_experiment(project, cleaned)
     if exp is None or not exp.notes or not exp.notes.strip():
         raise ValueError("design notes are missing")

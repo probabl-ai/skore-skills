@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from skore_skills.gate_context import design_context
-from skore_skills.project import find_experiment, open_project
+from skore_skills.project import find_experiment, require_project
 
 _ASK_CHOICES = ["evaluate", "modify", "stop"]
 
@@ -16,7 +16,8 @@ def evaluate_consent(root: Path, name: str) -> dict[str, Any]:
     """Return the pre-evaluation gate for experiment ``name``.
 
     Checks smoke test pairing and experiment status/notes from the project.
-    Finished ``history`` rows are immutable (a new run needs a new experiment).
+    A finished ``history`` report cannot be re-run in place (a new run needs
+    a new experiment); its notes remain editable for record-outcome.
     """
     cleaned = name.strip()
     if not cleaned:
@@ -26,7 +27,7 @@ def evaluate_consent(root: Path, name: str) -> dict[str, Any]:
     if not smoke.is_file():
         return {"name": cleaned, "action": "stop", "reason": "smoke_missing"}
 
-    project = open_project(root)
+    project = require_project(root)
     exp = find_experiment(project, cleaned)
     if exp is None or not exp.notes or not exp.notes.strip():
         return {"name": cleaned, "action": "stop", "reason": "missing_design"}

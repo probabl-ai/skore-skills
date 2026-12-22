@@ -41,8 +41,8 @@ choices that `run` treats as already authorized.
 | `contains_any` | One file matching the glob contains every substring. |
 
 Paths are POSIX and stay inside the workspace. Substring checks should
-use filled cells, not scaffold placeholders. Stem slugs stay globbed
-because the agent chooses them.
+use filled cells, not scaffold placeholders. Experiment-name slugs stay
+globbed because the agent chooses them.
 
 `validate` also checks the seed directory against the `setup-open` turn,
 which is the untouched seed.

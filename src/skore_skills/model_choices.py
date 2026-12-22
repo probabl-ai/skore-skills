@@ -8,8 +8,8 @@ from typing import Any
 
 from skore_skills.design_consent import has_approved_design, has_unapproved_design
 from skore_skills.frame import _raw_rows, modeling_decisions_state
-from skore_skills.journal import _reports_by_canonical_id, _source_label
-from skore_skills.project import open_project
+from skore_skills.journal import _reports_for_source_ids, _source_label
+from skore_skills.project import require_project, try_open_project
 from skore_skills.workspace import snapshot
 
 _MODEL_STATUSES = frozenset({"running", "history", "abandoned"})
@@ -17,10 +17,19 @@ _BASELINE_NAME = "baseline"
 _BASELINE_TAKEN_STATUSES = frozenset({"backlog", "running", "history", "abandoned"})
 
 
-def _project_facts(root: Path) -> dict[str, Any]:
-    project = open_project(root)
+def _project_facts(root: Path, *, project: Any | None = None) -> dict[str, Any]:
+    if project is None:
+        project = require_project(root)
     frame = project.experiments.frame()
-    reports = _reports_by_canonical_id(project)
+    source_ids = (
+        [
+            row["source_id"] if isinstance(row["source_id"], str) else None
+            for _, row in frame.iterrows()
+        ]
+        if not frame.empty
+        else []
+    )
+    reports = _reports_for_source_ids(project, source_ids)
     facts: dict[str, Any] = {
         "history_names": set(),
         "backlog": [],
@@ -70,14 +79,15 @@ def _project_facts(root: Path) -> dict[str, Any]:
 def model_choices(root: Path) -> dict[str, Any]:
     """Return model-entry choices justified by workspace and project evidence."""
     status = snapshot(root)
-    if modeling_decisions_state(root) != "locked":
+    project = try_open_project(root)
+    if modeling_decisions_state(root, project=project) != "locked" or project is None:
         return {
             "action": "stop",
             "reason": "modeling_decisions_unlocked",
             "modeling_decisions": status["modeling_decisions"],
         }
 
-    facts = _project_facts(root)
+    facts = _project_facts(root, project=project)
     backlog = facts["backlog"]
     pending_design = facts["pending_design"]
     approved_unbuilt = facts["approved_unbuilt"]
@@ -93,7 +103,7 @@ def model_choices(root: Path) -> dict[str, Any]:
     )
     model_names = sorted(facts["history_names"] | experiment_names)
 
-    rows = _raw_rows(root)
+    rows = _raw_rows(root, project=project)
     choices: list[dict[str, str]] = []
     if (
         not model_names

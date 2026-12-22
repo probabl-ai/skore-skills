@@ -323,7 +323,10 @@ Brief outline; full anatomy with concrete examples →
    write `n/a — backend did not expose a locator`. Do not call
    `put`, inspect private storage, or invent a frontend URL.
 7. **Checks summary** — `checks = report.checks.summarize()`, then
-   `checks` as the last expression. `materialize.py` writes
+   `checks` as the last expression. The stored report keeps no custom
+   check: when `experiments/<name>.py` calls `report.checks.add`, do
+   the same import and call first, in `audit/<name>.py` and in the
+   `<CHECKS>` block of `materialize.py`. `materialize.py` writes
    `checks.html`. Its repr groups the walk by severity; every
    `issue` / `tip` line ends with the documentation URL. Read that
    page and apply its recommendation (custom `CSTM*` checks may

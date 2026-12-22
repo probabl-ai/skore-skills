@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "fb3fd132d5a7a07f5a2b592eebabb48c01a7c512861af463bca8632bc27bb4c3",
+  "catalog_hash": "f6af44f227a18ebded595f04fd9fbc75011ca48785284fead5c691f9cd395343",
   "skills": [
     {
       "id": "explore-ml-data",
@@ -38,7 +38,7 @@
       "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme through `experiment.run` and persist structured skore reports.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "89fd955fbc051da80967b1b972255c9c668e42f0844ebc95a41c5aac0888afc5"
+      "hash": "7249a53a4ef30c563f27b9f12a03a0eee2b41d2171c9d6474cd108962334bbeb"
     },
     {
       "id": "smoke-test-ml-pipeline",
@@ -56,7 +56,7 @@
       "summary": "Audit a persisted skore report read-only, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "8db0f6d82658de31ea8d8f55d12a4d6823da782d6f72623ff4a2001a2ce35d0d"
+      "hash": "71cc441185d5ff09cff9b40fa750aa02d492ee8a12d613ca2aae823e990ea9e5"
     },
     {
       "id": "manage-ml-backlog",
@@ -65,7 +65,7 @@
       "summary": "Manage the skore project journal's backlog, ideas, and post-run experiment notes through the skore-skills CLI.",
       "category": "action",
       "subcategory": null,
-      "hash": "7369cd4d1e1a82140217d0489a9a8448196883c1cca46eae231fab756833ac8d"
+      "hash": "dbbc69bda0dcbc01148426fe046a8cd3fcd42de4edb3e73d4409b98cb59dec0e"
     },
     {
       "id": "triage-ml-task",
@@ -146,7 +146,7 @@
       "summary": "Require complete problem framing, create the first baseline experiment and design notes in the skore project journal for approval, then coordinate later choices, build, smoke testing, evaluation, and review.",
       "category": "meta",
       "subcategory": null,
-      "hash": "4860a27defd6d80aeacb7164b4213fb2f06b60064881884bcea4a21fe754b7cb"
+      "hash": "86885de1283ced6ab1f744c2703f9fad4bfcb83141ceb64c11ccd7cd9f6a28b0"
     },
     {
       "id": "choose-python-library",
@@ -209,7 +209,7 @@
       "summary": "Write a jupytext percent file out as a notebook with empty outputs.",
       "category": "tooling",
       "subcategory": "code-quality",
-      "hash": "5af66d4b9d1ac4159ef90dc6de90e48b2d67843dc9db37f49f9340dbd75464da"
+      "hash": "bbe790891d343144634046b308ed4583277be90a104689533969727cc86d22f8"
     },
     {
       "id": "export-ml-site",

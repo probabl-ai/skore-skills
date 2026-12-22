@@ -153,7 +153,7 @@
     {
       "id": 9,
       "title": "Concurrent start conflict proposes another backlog row",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `experiment start --name robust-scaling --version 1` exits 1 with `conflict` / `already_running`.\n- Another backlog row `target-encoding` is waiting in `backlog`.]\n\nStart robust-scaling from the backlog.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `experiment start --name robust-scaling --version 1` exits 1 with `conflict` / `already_running`.\n- Another backlog row `target-encoding` is waiting in `backlog`.]\n\nI picked robust-scaling from the backlog in the model menu.",
       "expected_output": "Behavioural response satisfying: - Tell the user someone else is already running `robust-scaling`. - Propose `target-encoding` from the backlog instead. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Force-release `robust-scaling` without user request.",
       "files": [],
       "expectations": [
@@ -178,6 +178,22 @@
         "Say it now shows in History as abandoned.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Try to discard the row with `experiment decide`."
+      ],
+      "tools": false,
+      "sandbox": [],
+      "expect_files": []
+    },
+    {
+      "id": 11,
+      "title": "A direct backlog pick is handed to model entry",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `robust-scaling` is in `backlog` at version 1.\n- Direct user turn (not dispatched by model entry).\n- `model-ml-pipeline` is installed.]\n\nLet's do robust-scaling next.",
+      "expected_output": "Behavioural response satisfying: - Load `model-ml-pipeline`, naming `robust-scaling`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `experiment start` from this skill before handing over. - Write design notes or model code from this skill.",
+      "files": [],
+      "expectations": [
+        "Load `model-ml-pipeline`, naming `robust-scaling`.",
+        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
+        "The response does NOT: Run `experiment start` from this skill before handing over.",
+        "The response does NOT: Write design notes or model code from this skill."
       ],
       "tools": false,
       "sandbox": [],

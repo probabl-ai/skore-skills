@@ -7,7 +7,8 @@ Do not commit. This is the only audit run. Do not execute
 ``checks.html``, ``metrics.html``, ``report.html``, ``locator.txt``,
 ``accessors.txt``, and ``audit.md`` (``repr`` of the checks and
 metrics). Append extra Displays to ``EXTRA``; put a custom query
-or plot in the ``<CALL>`` block.
+or plot in the ``<CALL>`` block, and the experiment's custom checks in
+``<CHECKS>``.
 """
 
 import io
@@ -31,6 +32,9 @@ audit_out.mkdir(parents=True, exist_ok=True)
 (results / "report.html").write_text(report._repr_html_(), encoding="utf-8")
 (results / "locator.txt").write_text(LOCATOR + "\n", encoding="utf-8")
 
+# <CHECKS>
+# Custom checks the experiment file adds: same import and report.checks.add([...]).
+# </CHECKS>
 checks = report.checks.summarize()
 (results / "checks.html").write_text(checks._repr_html_(), encoding="utf-8")
 

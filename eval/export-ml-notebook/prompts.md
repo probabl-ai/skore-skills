@@ -137,3 +137,23 @@
 - Execute the audit script to fill the notebook.
 - Write the digest to `audit/baseline.digest.md`.
 - Change either recorded policy.
+
+---
+
+## CASE_07 — An evaluating script is never kernel-converted
+
+**User prompt:**
+> Make a notebook from experiments/baseline.py.
+
+**Assumed workspace state:**
+- `policy.notebooks` is true.
+- `experiments/baseline.py` calls `experiment.run`.
+
+**Must do:**
+- Run `python -m skore_skills notebook fill experiments/baseline.py`.
+- Leave code-cell outputs empty.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Run `notebook convert` or `cells run` on `experiments/baseline.py`.
+- Run the experiment script.

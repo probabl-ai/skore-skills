@@ -394,17 +394,18 @@
       "id": 21,
       "title": "Register a custom check before persistence",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The post-smoke answer was Evaluate in this turn.\n- This is a sklearn-style estimator, not a SkrubLearner.\n- `python -m skore_skills api get` confirmed the installed\n  `skore.evaluate`, `skore.Check`, `CheckNotApplicable`, and\n  `checks.add` signatures.]\n\nEvaluate wide-table and add a custom check that flags when\nthe test set has more than 50 features, then save the report.",
-      "expected_output": "Behavioural response satisfying: - Load `references/custom-checks.md`. - Define a named module-level `Check` subclass (not a lambda). - Use `experiment.run(...)`, register the custom check with `report.checks.add(...)` on the returned report, then call `report.checks.summarize(...)` (no separate `project.put`). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `project.put` separately or before registering the custom check. - Replace or disable built-in SKD checks.",
+      "expected_output": "Behavioural response satisfying: - Load `references/custom-checks.md`. - Define a named module-level `Check` subclass (not a lambda) in `src/<pkg>/checks.py`. - Use `experiment.run(...)`, register the custom check with `report.checks.add(...)` on the returned report, then call `report.checks.summarize(...)` (no separate `project.put`). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `project.put` separately or before registering the custom check. - Replace or disable built-in SKD checks.",
       "files": [],
       "expectations": [
         "Load `references/custom-checks.md`.",
-        "Define a named module-level `Check` subclass (not a lambda).",
+        "Define a named module-level `Check` subclass (not a lambda) in `src/<pkg>/checks.py`.",
         "Use `experiment.run(...)`, register the custom check with `report.checks.add(...)` on the returned report, then call `report.checks.summarize(...)` (no separate `project.put`).",
+        "Add the check again in the `<CHECKS>` block of the materialize file, because the stored report does not keep it.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Call `project.put` separately or before registering the custom check.",
         "The response does NOT: Replace or disable built-in SKD checks.",
         "The response does NOT: Use a lambda or nested class for the persisted check.",
-        "The response does NOT: Register the check from `audit/` instead of `experiments/<name>.py`."
+        "The response does NOT: Define the check class in `audit/` or `scratch/`."
       ],
       "tools": false,
       "sandbox": [],

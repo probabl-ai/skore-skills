@@ -185,7 +185,7 @@
 ## CASE_09 — Concurrent start conflict proposes another backlog row
 
 **User prompt:**
-> Start robust-scaling from the backlog.
+> I picked robust-scaling from the backlog in the model menu.
 
 **Assumed workspace state:**
 - `experiment start --name robust-scaling --version 1` exits 1 with `conflict` / `already_running`.
@@ -218,3 +218,23 @@
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Try to discard the row with `experiment decide`.
+
+---
+
+## CASE_11 — A direct backlog pick is handed to model entry
+
+**User prompt:**
+> Let's do robust-scaling next.
+
+**Assumed workspace state:**
+- `robust-scaling` is in `backlog` at version 1.
+- Direct user turn (not dispatched by model entry).
+- `model-ml-pipeline` is installed.
+
+**Must do:**
+- Load `model-ml-pipeline`, naming `robust-scaling`.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Run `experiment start` from this skill before handing over.
+- Write design notes or model code from this skill.

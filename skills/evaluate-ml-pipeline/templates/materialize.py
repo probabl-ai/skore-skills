@@ -4,7 +4,8 @@ Do not commit. This is the only evaluation run; running it again on a
 ``history`` experiment reloads the stored report. Do not execute
 ``experiments/<name>.py`` and do not ``notebook convert`` it.
 Replace the ``<CALL>`` block with that file's fit / ``experiment.run``
-call, same arguments and order, inside the ``else``. Leave the rest.
+call, same arguments and order, inside the ``else``. Add requested
+custom checks in ``<CHECKS>``. Leave the rest.
 The tail writes
 ``report.html``, ``report.txt``, ``checks.html``, ``metrics.html``,
 ``id.txt``, and the Method graph (``pipeline.svg``) and DataOp report
@@ -30,6 +31,10 @@ else:
     # <CALL>
     report = experiment.run(...)
     # </CALL>
+
+# <CHECKS>
+# Custom checks from src/<pkg>/checks.py: import and report.checks.add([...]).
+# </CHECKS>
 
 results = PROJECT_ROOT / "scratch" / "results" / NAME
 results.mkdir(parents=True, exist_ok=True)

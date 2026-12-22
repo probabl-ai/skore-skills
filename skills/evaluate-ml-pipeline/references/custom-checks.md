@@ -13,9 +13,9 @@ and do not go through `build-ml-pipeline`.
 
 ## Subclass `Check` for report inspection
 
-Define a named module-level subclass in `experiments/<name>.py` (or a
-helper module under `src/<pkg>/`). Nested classes and lambdas are not
-portable.
+Define a named module-level subclass in `src/<pkg>/checks.py`, so the
+experiment, evaluation, and audit files can all import it. Nested
+classes and lambdas are not portable.
 
 ```python
 from skore import Check, CheckNotApplicable
@@ -64,14 +64,26 @@ reports.
 Do not reimplement SKD\* (the gallery's high-variance CV check
 overlaps SKD003 — pedagogical only).
 
-Because `experiment.run(...)` evaluates and persists the report in one
-step, apply any user-requested custom check on the loaded report when
-summarizing checks:
+## Add it again after every load
+
+The stored report does not keep custom checks: one returned by
+`project.get` only runs the built-in checks. Add the check to the
+report object each time, before `report.checks.summarize()`:
 
 ```python
+from <pkg>.checks import HighFeatureCount
+
 report.checks.add([HighFeatureCount()])
 checks = report.checks.summarize()
 ```
+
+Put these lines in:
+
+- `experiments/<name>.py`, after `experiment.run(...)`;
+- the `<CHECKS>` block of `scratch/results/<name>/materialize.py`, which
+  runs on the first evaluation and on later reloads;
+- the `<CHECKS>` block of `scratch/audit/<name>/materialize.py`, and
+  `audit/<name>.py` after `project.get`.
 
 `add` does not replace built-in SKD checks. Do not pass `fast_mode`
 or `ignore`.

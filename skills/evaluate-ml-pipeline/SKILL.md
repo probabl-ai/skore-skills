@@ -265,9 +265,10 @@ Go back to build (§ Back to build). `BaseEstimator` alone, and
 
 An extra check the user asks for after the lock:
 `references/custom-checks.md`. Subclass `skore.Check` at module
-level in `experiments/<name>.py` (or `src/<pkg>/`) and apply
-`report.checks.add(...)` before `report.checks.summarize()` on the
-returned report. `add` extends SKD checks. Do not invent a check.
+level in `src/<pkg>/checks.py` and apply `report.checks.add(...)`
+before `report.checks.summarize()`, on the returned report and again
+after every reload: the stored report does not keep it. `add`
+extends SKD checks. Do not invent a check.
 Confirm `Check` and `checks.add` with `api get`.
 
 `experiment.run(...)` evaluates and persists the report under

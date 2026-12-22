@@ -1147,3 +1147,29 @@ def test_journal_text_is_not_rendered_as_html(tmp_path: Path) -> None:
     assert "<img" not in home
     page = (docs / "experiments" / "dropped.md").read_text(encoding="utf-8")
     assert "> **Abandoned:** &lt;img src=x onerror=alert(1)>" in page
+
+
+def test_experiment_notes_html_is_escaped(tmp_path: Path) -> None:
+    project = _scaffold(tmp_path)
+    _add_experiment(
+        project,
+        "baseline",
+        notes=(
+            "## Method\n\n"
+            "<!-- results-embed: pipeline -->\n\n"
+            "<script>alert(1)</script>\n\n"
+            "<!-- <img src=x onerror=alert(2)> -->\n\n"
+            "<!--><b onclick=alert(3)>x</b> -->\n\n"
+            "[run](javascript:alert(4).html)\n\n"
+            '`<iframe src="javascript:alert(5)"></iframe>`\n'
+        ),
+    )
+
+    docs, _pages, _stub = site_mod.stage_docs(tmp_path)
+    text = (docs / "experiments" / "baseline.md").read_text(encoding="utf-8")
+
+    assert "<!-- results-embed: pipeline -->" in text
+    assert "&lt;script>alert(1)&lt;/script>" in text
+    for live in ("<script", "<img", "<b ", "skore-embed"):
+        assert live not in text
+    assert '`<iframe src="javascript:alert(5)"></iframe>`' in text

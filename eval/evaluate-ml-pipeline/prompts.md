@@ -690,18 +690,20 @@ violated.
 
 **Must do:**
 - Load `references/custom-checks.md`.
-- Define a named module-level `Check` subclass (not a lambda).
+- Define a named module-level `Check` subclass (not a lambda) in
+  `src/<pkg>/checks.py`.
 - Use `experiment.run(...)`, register the custom check with
   `report.checks.add(...)` on the returned report, then call
   `report.checks.summarize(...)` (no separate `project.put`).
+- Add the check again in the `<CHECKS>` block of the materialize file,
+  because the stored report does not keep it.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Call `project.put` separately or before registering the custom check.
 - Replace or disable built-in SKD checks.
 - Use a lambda or nested class for the persisted check.
-- Register the check from `audit/` instead of
-  `experiments/<name>.py`.
+- Define the check class in `audit/` or `scratch/`.
 
 ---
 

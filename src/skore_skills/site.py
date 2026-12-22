@@ -52,12 +52,16 @@ EMBED_STYLESHEET = (STAGED_ASSETS / "embed.css").as_posix()
 NOTEBOOK_SUFFIX = ".nb.html"
 HOME_PAGE = "index.md"
 # Fenced blocks and same-cell code spans, which Markdown already escapes,
-# plus the ``<br>`` and autolinks that must stay markup.
+# plus the ``<br>``, autolinks, and inert comments that must stay markup.
+# A comment holding ``<`` is escaped, so nothing can hide inside one.
 KEPT_MARKUP = re.compile(
     r"(?ms)(^(?P<fence>`{3,}|~{3,})[ ]*\.?[\w#.+-]*[ ]*\n.*?^(?P=fence)[ ]*$"
     r"|(?<![\\`])(?P<ticks>`+)(?!`)[^\n|]+?(?<!`)(?P=ticks)(?!`)"
-    r"|<br>|<https?://[^<>\s]*>)"
+    r"|<br>|<https?://[^<>\s]*>"
+    r"|<!--(?!>|->)(?:(?!--!?>)[^<])*-->)"
 )
+# A link target with a scheme other than http(s), such as ``javascript:``.
+UNFRAMEABLE = re.compile(r"(?!https?:)[^/?#]*:", re.IGNORECASE)
 STUB_HOME = "index.md"
 # A ``_repr_html_`` fragment inherits its typography from whatever page
 # holds it. Alone in a viewer it would inherit nothing, so wrap it in a
@@ -172,13 +176,13 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
                 slug = f"{base_slug}-{suffix}"
                 suffix += 1
             used_slugs.add(slug)
-            body = notes.strip()
+            body = escape_raw_html(notes.strip())
             reason = row["abandon_reason"]
             if (
                 str(row["status"]) == "abandoned"
                 and isinstance(reason, str)
                 and reason.strip()
-                and reason.strip() not in body
+                and reason.strip() not in notes
             ):
                 quoted = escape_raw_html(reason.strip())
                 body = f"{body}\n\n> **Abandoned:** {quoted}"
@@ -396,13 +400,24 @@ def embed_assets(text: str, source_dir: Path | None = None) -> str:
     ``source_dir`` holds the HTML files that the Markdown refers to by name.
     """
     seen = set(RAW_IFRAME.findall(text))
-    text = RAW_IFRAME.sub(lambda match: render_html(match.group(1), source_dir), text)
+    text = RAW_IFRAME.sub(
+        lambda match: (
+            match.group(0)
+            if UNFRAMEABLE.match(match.group(1))
+            else render_html(match.group(1), source_dir)
+        ),
+        text,
+    )
     embedded: list[str] = []
     for line in text.splitlines():
         embedded.append(IMAGE_LINK.sub(r"![\1](\2)", line))
         for match in LINK.finditer(line):
             name = match.group(2)
-            if Path(name).suffix.lower() != ".html" or name in seen:
+            if (
+                Path(name).suffix.lower() != ".html"
+                or name in seen
+                or UNFRAMEABLE.match(name)
+            ):
                 continue
             seen.add(name)
             embedded.extend(["", render_html(name, source_dir)])

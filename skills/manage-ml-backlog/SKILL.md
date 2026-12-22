@@ -156,13 +156,13 @@ rephrase either string.
 5. **Picking what to run next & idea upkeep**:
    - **Backlog has rows (`status == "backlog"`)**: list waiting
      backlog rows (`name`, `question`, `source`) and any `running`
-     rows. When the user picks a backlog row to run, claim it with:
-     ```bash
-     python -m skore_skills experiment start --name <name> --version <V>
-     ```
-     On `already_running` conflict, tell the user someone else is
-     running it and propose another backlog row. Return the picked
-     experiment to `model-ml-pipeline` for notes/approval/build.
+     rows. When the user picks a backlog row to run, do not claim it
+     here. Load `model-ml-pipeline` if it is installed, naming the
+     picked row, and stop: its Backlog branch claims the row through
+     § Model-entry selection mode, then takes it through notes,
+     approval, and build. Skip End of turn; that skill owns the
+     close. If it is not installed, say so in one line and leave the
+     row in `backlog`.
    - **Backlog is empty**: list `aside` ideas from
      `python -m skore_skills experiment list --status aside`.
      - If `aside` ideas exist, ask the user to choose one to promote
@@ -189,12 +189,11 @@ rephrase either string.
        python -m skore_skills experiment decide --name <name> --status aside --version <V>
        ```
      Do not delete any experiment. Do not create design notes or model
-     code in this backlog turn unless returning a picked backlog row
-     to `model-ml-pipeline`.
+     code from this skill.
 
 ## Stop conditions
 
-- Do not design or implement the next experiment in this turn.
+- Do not design or implement the next experiment from this skill.
 - Do not dispatch setup or audit by skill id.
 - Do not invent metrics or fabricate backlog rows.
 - Do not derive, shorten, or merge G-AUDIT-FINDING with the headline

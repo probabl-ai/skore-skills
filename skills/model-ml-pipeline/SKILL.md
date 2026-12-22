@@ -63,8 +63,9 @@ before continuing. Lifecycle: `backlog` → `running` → `history` |
 content sections freeze after approval; only Status, Results,
 generated notebook viewers, and the Method
 `<!-- results-embed: pipeline -->` embed change afterwards.
-Abandoned: use `experiment abandon --reason <reason> --version <V>` (notes freeze
-after abandonment). There is no "Success criteria" section. Keep
+Abandoned: use
+`experiment abandon --name <name> --reason "<reason>" --version <V>` (notes
+freeze after abandonment). There is no "Success criteria" section. Keep
 `## Notebooks` with Evaluation then Audit.
 
 ## Entry routing — deterministic

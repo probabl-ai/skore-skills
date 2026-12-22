@@ -49,7 +49,8 @@ experiment or audit file is the same: `notebook fill` writes the
 writes the digest and the HTML viewers. Do not `notebook convert`
 those files and do not `cells run` them. Kernel `notebook convert`
 stays only for a source that is itself the execution (the unfitted
-experiment snapshot). A generated notebook records its source
+experiment snapshot, which calls neither `experiment.run` nor
+`skore.evaluate`). A generated notebook records its source
 fingerprint; `loop notebooks` fills or converts again only when
 the source or required HTML changed.
 
@@ -64,7 +65,7 @@ reading the table.
 | `null` | any | step 2, then match this table again. Do not take the convert row only because it is listed first. |
 | `false` | any | step 3. Do not fill until the policy is `true`. |
 | `true` | the user asked for HTML, a site viewer, or the notebook on the site | step 4 `notebook fill --html`, then step 5. `data_analysis/`, `experiments/<name>.py`, and `audit/<name>.py` stay `notebook fill`, not `notebook convert`. |
-| `true` | the source is itself the execution (unfitted experiment snapshot, before `skore.evaluate`) and the user did not ask for HTML or a site viewer | kernel `notebook convert`, not `notebook fill` |
+| `true` | the source is itself the execution (unfitted experiment snapshot: no `experiment.run` or `skore.evaluate` in the file) and the user did not ask for HTML or a site viewer | kernel `notebook convert`, not `notebook fill` |
 | `true` | notebook, ipynb, or convert, with no HTML and no site viewer | step 4 `notebook fill` only. No `--html`. No `site build`. |
 
 ## Sequence
@@ -107,8 +108,10 @@ reading the table.
    mention `--html` or `site build` as an optional aside.
 
    Kernel `notebook convert` is only for a source that is itself
-   the execution: the unfitted experiment snapshot, before
-   `skore.evaluate` exists. Convert injects `%matplotlib inline`
+   the execution: the unfitted experiment snapshot. Read the file
+   first. If it contains `experiment.run` or `skore.evaluate`,
+   converting would run that evaluation: use `notebook fill`.
+   Convert injects `%matplotlib inline`
    for that kernel run so seaborn / matplotlib last expressions
    emit `image/png`, then strips that setup cell from the written
    notebook. Do not put `%matplotlib inline` in the `.py`

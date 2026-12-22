@@ -139,7 +139,7 @@ def test_site_build_runs_mkdocs(
     generated = (tmp_path / "_build" / "mkdocs.yml").read_text(encoding="utf-8")
     assert 'site_name: "claim_predictor"' in generated
     assert "  homepage: index.html\n" in generated
-    assert "Home: index.md" in generated
+    assert '"Home": "index.md"' in generated
     assert "font: false" in generated
     assert (
         "markdown_extensions:\n  - pymdownx.arithmatex:\n      generic: true\n"
@@ -283,8 +283,8 @@ def test_site_build_groups_experiments_and_writes_top_nav(
     generated = (tmp_path / "_build" / "mkdocs.yml").read_text(encoding="utf-8")
     assert (
         "  - Experiments:\n"
-        "      - baseline: experiments/baseline.md\n"
-        "      - tuning: experiments/tuning.md\n"
+        '      - "baseline": "experiments/baseline.md"\n'
+        '      - "tuning": "experiments/tuning.md"\n'
     ) in generated
     assert "bare-idea" not in generated
     staged_abandoned = (
@@ -965,7 +965,7 @@ def test_site_build_stub_index_in_nav(
     assert result.exit_code == 0, result.output
     nav = (tmp_path / "_build" / "mkdocs.yml").read_text(encoding="utf-8")
     assert "Home: index.md" in nav
-    assert "Exploratory data analysis: data_analysis/data_analysis.md" in nav
+    assert '"Exploratory data analysis": "data_analysis/data_analysis.md"' in nav
     assert (tmp_path / "_build" / "docs" / "index.md").is_file()
     assert "  homepage: index.html\n" in nav
     launcher = (tmp_path / "report.html").read_text(encoding="utf-8")
@@ -1094,3 +1094,56 @@ def test_site_stages_an_unsafe_experiment_name_inside_experiments(
     assert dests == ["experiments/escape-x-y.md"]
     assert (docs / "experiments" / "escape-x-y.md").is_file()
     assert not (tmp_path / "escape").exists()
+
+
+def test_nav_quotes_names_that_are_not_plain_yaml(tmp_path: Path) -> None:
+    """A name with YAML syntax stays one string in the generated nav."""
+    project = _scaffold(tmp_path)
+    _add_experiment(project, "xgb: depth 3 🚀", "# notes\n")
+
+    _docs, pages, stub_home = site_mod.stage_docs(tmp_path)
+    nav = site_mod.render_mkdocs_yml(
+        pages, stub_home=stub_home, site_name="s", entry="index.html"
+    )
+
+    assert '- "xgb: depth 3 🚀": "experiments/xgb-depth-3.md"' in nav
+
+
+def test_escape_raw_html_keeps_code_breaks_and_autolinks() -> None:
+    """Only ``<`` that Markdown would treat as raw HTML is escaped."""
+    text = (
+        "| <script>x</script> | `a<b` | one<br>two |\n"
+        "<https://example.org> and a stray ` <b>\n"
+        "```python\n"
+        "a < b\n"
+        "```\n"
+        "```\n"
+        "<i>unclosed fence\n"
+    )
+
+    assert site_mod.escape_raw_html(text) == (
+        "| &lt;script>x&lt;/script> | `a<b` | one<br>two |\n"
+        "<https://example.org> and a stray ` &lt;b>\n"
+        "```python\n"
+        "a < b\n"
+        "```\n"
+        "```\n"
+        "&lt;i>unclosed fence\n"
+    )
+
+
+def test_journal_text_is_not_rendered_as_html(tmp_path: Path) -> None:
+    """Project text reaches the home and abandoned pages as text."""
+    project = _scaffold(tmp_path)
+    _add_experiment(project, "idea", "# idea\n", question="<script>alert(1)</script>")
+    dropped = _add_experiment(project, "dropped", "# dropped\n")
+    dropped.start().abandon("<img src=x onerror=alert(1)>")
+
+    docs, _pages, _ = site_mod.stage_docs(tmp_path)
+
+    home = (docs / "index.md").read_text(encoding="utf-8")
+    assert "&lt;script>" in home
+    assert "<script" not in home
+    assert "<img" not in home
+    page = (docs / "experiments" / "dropped.md").read_text(encoding="utf-8")
+    assert "> **Abandoned:** &lt;img src=x onerror=alert(1)>" in page

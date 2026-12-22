@@ -51,6 +51,13 @@ RESULT_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".svg", ".gif"}
 EMBED_STYLESHEET = (STAGED_ASSETS / "embed.css").as_posix()
 NOTEBOOK_SUFFIX = ".nb.html"
 HOME_PAGE = "index.md"
+# Fenced blocks and same-cell code spans, which Markdown already escapes,
+# plus the ``<br>`` and autolinks that must stay markup.
+KEPT_MARKUP = re.compile(
+    r"(?ms)(^(?P<fence>`{3,}|~{3,})[ ]*\.?[\w#.+-]*[ ]*\n.*?^(?P=fence)[ ]*$"
+    r"|(?<![\\`])(?P<ticks>`+)(?!`)[^\n|]+?(?<!`)(?P=ticks)(?!`)"
+    r"|<br>|<https?://[^<>\s]*>)"
+)
 STUB_HOME = "index.md"
 # A ``_repr_html_`` fragment inherits its typography from whatever page
 # holds it. Alone in a viewer it would inherit nothing, so wrap it in a
@@ -122,6 +129,18 @@ def result_report_source(root: Path, stem: str, kind: str) -> Path | None:
     return path if path.is_file() else None
 
 
+def escape_raw_html(text: str) -> str:
+    """Return Markdown ``text`` with raw HTML shown as text rather than run."""
+    parts: list[str] = []
+    end = 0
+    for match in KEPT_MARKUP.finditer(text):
+        parts.append(text[end : match.start()].replace("<", "&lt;"))
+        parts.append(match.group(0))
+        end = match.end()
+    parts.append(text[end:].replace("<", "&lt;"))
+    return "".join(parts)
+
+
 def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
     """Build the home page and experiment note pages from the skore project."""
     project = try_open_project(root)
@@ -130,7 +149,8 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
     home: Page | None = None
     journal_md = project.summarize().to_markdown().strip()
     if journal_md:
-        home = Page("Home", HOME_PAGE, content=journal_md + "\n")
+        content = escape_raw_html(journal_md) + "\n"
+        home = Page("Home", HOME_PAGE, content=content)
     experiments: list[Page] = []
     used_slugs: set[str] = set()
     frame = project.experiments.frame()
@@ -160,7 +180,8 @@ def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
                 and reason.strip()
                 and reason.strip() not in body
             ):
-                body = f"{body}\n\n> **Abandoned:** {reason.strip()}"
+                quoted = escape_raw_html(reason.strip())
+                body = f"{body}\n\n> **Abandoned:** {quoted}"
             experiments.append(
                 Page(
                     title=name,
@@ -245,6 +266,12 @@ def render_launcher(title: str, entry: str) -> str:
     )
 
 
+def _nav_entry(page: Page) -> str:
+    """Return one ``title: path`` nav item, quoted as YAML strings."""
+    title = json.dumps(page.title, ensure_ascii=False)
+    return f"{title}: {json.dumps(page.dest_name, ensure_ascii=False)}"
+
+
 def render_mkdocs_yml(
     pages: list[Page], *, stub_home: bool = False, site_name: str, entry: str
 ) -> str:
@@ -288,12 +315,12 @@ def render_mkdocs_yml(
         sections: dict[str, list[Page]] = {}
         for page in pages:
             if page.section is None:
-                lines.append(f"  - {page.title}: {page.dest_name}")
+                lines.append(f"  - {_nav_entry(page)}")
             else:
                 sections.setdefault(page.section, []).append(page)
         for title, children in sections.items():
             lines.append(f"  - {title}:")
-            lines.extend(f"      - {page.title}: {page.dest_name}" for page in children)
+            lines.extend(f"      - {_nav_entry(page)}" for page in children)
     lines.append("")
     return "\n".join(lines)
 

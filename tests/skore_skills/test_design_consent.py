@@ -373,3 +373,19 @@ def test_design_approve_cli_requires_version() -> None:
 
     assert result.exit_code == 2
     assert "--version" in result.output
+
+
+@pytest.mark.parametrize(
+    "value", ["pending", "TBD", "no", "-", "N/A.", "2026-13-45", "20261006"]
+)
+def test_only_an_iso_date_counts_as_approval(tmp_path: Path, value: str) -> None:
+    name = "new-model"
+    exp = _create(tmp_path, name, notes=_notes(approved=value))
+
+    assert design_consent(tmp_path, name)["reason"] == "first_approval"
+
+    payload, code = design_approve(
+        tmp_path, name, version=exp.version, today=date(2026, 12, 22)
+    )
+    assert code == 0, payload
+    assert design_consent(tmp_path, name)["reason"] == "approved"

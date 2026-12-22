@@ -15,19 +15,22 @@ _APPROVED_LINE = re.compile(
     r"^(?P<prefix>\s*-\s*\*\*Approved by user on:\*\*)(?P<value>[^\n]*)$",
     re.MULTILINE,
 )
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _FINISHED_STATUSES = frozenset({"history"})
 _STOP_STATUSES = frozenset({"aside", "abandoned", "discarded"})
 _ASK_CHOICES = ["approve", "modify", "stop"]
 
 
 def _is_approved_value(value: str) -> bool:
+    """Return True when ``value`` is an ISO date (``YYYY-MM-DD``)."""
     text = value.strip().strip("`")
-    if not text:
+    if _ISO_DATE.fullmatch(text) is None:
         return False
-    if text.startswith("<") and text.endswith(">"):
+    try:
+        date.fromisoformat(text)
+    except ValueError:
         return False
-    lowered = text.lower()
-    return lowered != "n/a" and not lowered.startswith("n/a ")
+    return True
 
 
 def _approved_date(notes: str) -> str:

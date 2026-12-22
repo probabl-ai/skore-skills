@@ -17,6 +17,8 @@ WORKSPACE_KEY = "workspace"
 
 AUTOCOMMIT_VALUES = ("off", "on")
 SNAPSHOT_VALUES = ("committed", "declined", "skipped")
+SKORE_MODES = ("local", "hub", "mlflow")
+DATA_ANALYSIS_VALUES = ("skipped",)
 LOOP_STAGES = (
     "setup",
     "data_analysis",
@@ -34,12 +36,16 @@ POLICY_SET_KEYS = (
     "package",
     "tabular",
     "skore_mode",
+    "data_analysis",
+    "project.name",
+    "project.workspace",
+    "project.host",
     "notebooks",
     "site",
     "git.autocommit",
     "git.snapshot",
     "loop.stage",
-    "loop.stem",
+    "loop.name",
     "setup.env",
     "setup.workspace",
     "setup.editable",
@@ -58,11 +64,13 @@ def empty_policy() -> dict[str, Any]:
         "package": None,
         "tabular": None,
         "skore_mode": None,
+        "data_analysis": None,
+        "project": {"name": None, "workspace": None, "host": None},
         "notebooks": None,
         "site": None,
         "env": {"managed": None},
         "git": {"autocommit": None, "snapshot": None},
-        "loop": {"stage": None, "stem": None},
+        "loop": {"stage": None, "name": None},
         "setup": dict.fromkeys(SETUP_PIECES),
     }
 
@@ -81,11 +89,19 @@ def _merge_loaded(raw: Any) -> dict[str, Any]:
         "package",
         "tabular",
         "skore_mode",
+        "data_analysis",
         "notebooks",
         "site",
     ):
         if key in raw:
             data[key] = raw[key]
+    project = raw.get("project")
+    if isinstance(project, dict):
+        merged_project = dict(data["project"])
+        for subkey in ("name", "workspace", "host"):
+            if subkey in project:
+                merged_project[subkey] = project[subkey]
+        data["project"] = merged_project
     env = raw.get("env")
     if isinstance(env, dict) and "managed" in env:
         managed = env["managed"]
@@ -108,8 +124,8 @@ def _merge_loaded(raw: Any) -> dict[str, Any]:
         merged = dict(data["loop"])
         if "stage" in loop:
             merged["stage"] = loop["stage"]
-        if "stem" in loop:
-            merged["stem"] = loop["stem"]
+        if "name" in loop:
+            merged["name"] = loop["name"]
         data["loop"] = merged
     setup = raw.get("setup")
     if isinstance(setup, dict):
@@ -192,6 +208,14 @@ def set_policy_value(root: Path, key: str, value: str) -> dict[str, Any]:
     if key not in POLICY_SET_KEYS:
         raise ValueError(f"unknown policy key: {key}")
     parsed: Any = None if value in {"", "null", "none"} else value
+    if key == "skore_mode" and parsed is not None and parsed not in SKORE_MODES:
+        raise ValueError(f"skore_mode must be one of {', '.join(SKORE_MODES)}")
+    if (
+        key == "data_analysis"
+        and parsed is not None
+        and parsed not in DATA_ANALYSIS_VALUES
+    ):
+        raise ValueError("data_analysis must be skipped")
     if (
         key == "git.autocommit"
         and parsed is not None
@@ -221,6 +245,13 @@ def set_policy_value(root: Path, key: str, value: str) -> dict[str, Any]:
         else:
             raise ValueError(f"{key} must be true or false")
     policy = load_policy(root)
+    if (
+        key == "project.workspace"
+        and parsed is not None
+        and policy.get("skore_mode") == "hub"
+        and "/" in str(parsed)
+    ):
+        raise ValueError("hub workspace must not contain '/'")
     if key.startswith("setup."):
         policy["setup"][key.split(".", 1)[1]] = parsed
     elif key.startswith("git."):
@@ -229,6 +260,8 @@ def set_policy_value(root: Path, key: str, value: str) -> dict[str, Any]:
         policy["loop"][key.split(".", 1)[1]] = parsed
     elif key.startswith("env."):
         policy["env"][key.split(".", 1)[1]] = parsed
+    elif key.startswith("project."):
+        policy["project"][key.split(".", 1)[1]] = parsed
     else:
         policy[key] = parsed
     save_policy(root, policy)
@@ -242,15 +275,15 @@ def infer_loop_stage(
     recorded = policy.get("loop", {}).get("stage")
     if recorded in LOOP_STAGES:
         return str(recorded)
-    if not snapshot.get("has_src") and not snapshot.get("has_journal"):
+    if not snapshot.get("has_src"):
         return "setup"
     if snapshot.get("data_analysis") not in {"present", "skipped"}:
         return "data_analysis"
-    stem = policy.get("loop", {}).get("stem") or snapshot.get("last_history_stem")
-    if not stem:
+    name = policy.get("loop", {}).get("name") or snapshot.get("last_experiment")
+    if not name:
         return "implement"
-    if not (root / "tests" / "smoke" / f"test_{stem}.py").is_file():
+    if not (root / "tests" / "smoke" / f"test_{name}.py").is_file():
         return "implement"
-    if not (root / "audit" / f"{stem}.py").is_file():
+    if not (root / "audit" / f"{name}.py").is_file():
         return "evaluate"
     return "backlog"

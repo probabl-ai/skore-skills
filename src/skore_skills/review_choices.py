@@ -21,8 +21,6 @@ def _framing_rows(source: dict[str, Any]) -> list[dict[str, str]]:
     deployment = source.get("deployment")
     rows: list[dict[str, str]] = []
     for label, key in _LABELS:
-        if key in {"status", "revised_on"}:
-            continue
         if key in _TIME_CELLS and deployment != "time":
             continue
         if key == "generalize_to" and deployment != "groups":
@@ -31,7 +29,7 @@ def _framing_rows(source: dict[str, Any]) -> list[dict[str, str]]:
         if not isinstance(value, str):
             continue
         text = value.strip()
-        if not text or text == "n/a":
+        if not text:
             continue
         rows.append(
             {
@@ -60,7 +58,7 @@ def _framing(
 def review_choices(root: Path) -> dict[str, Any]:
     """Return the stored-choice board for ``root``.
 
-    Read-only. Does not write ``.skore`` or the journal.
+    Read-only. Does not write ``.skore`` or the project journal.
     """
     status = snapshot(root)
     policy = status["policy"]
@@ -75,7 +73,7 @@ def review_choices(root: Path) -> dict[str, Any]:
                 "id": "skore_mode",
                 "value": None,
                 "reason": (
-                    "not chosen yet; the first choice happens when a report is stored"
+                    "not chosen yet; the first choice happens at problem framing"
                 ),
             }
         )
@@ -179,7 +177,7 @@ def review_choices(root: Path) -> dict[str, Any]:
             {
                 "id": "loop",
                 "value": status["loop_stage"],
-                "stem": policy.get("loop", {}).get("stem"),
+                "name": policy.get("loop", {}).get("name"),
                 "reason": "it follows the files",
             },
         ],

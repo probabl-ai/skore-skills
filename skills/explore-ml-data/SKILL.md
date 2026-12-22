@@ -3,8 +3,9 @@ name: explore-ml-data
 description: >
   Explore the dataset before designing any model. Place
   `data_analysis/data_analysis.py` and do not execute it. Run `materialize.py`
-  once, write `data_analysis.md` and JOURNAL § Data understanding. Never
-  design the model, edit `src/<pkg>/`, or modify raw data files.
+  once and write `data_analysis/data_analysis.md`. Exploratory data analysis
+  lives outside the skore project journal. Never design the model, edit
+  `src/<pkg>/`, or modify raw data files.
 
   TRIGGER when the user asks to explore, profile, or understand the data;
   triage sent them here (`status.data_analysis` missing); a data source
@@ -14,7 +15,7 @@ description: >
   STOP when `status.setup.pending` is non-empty (load `setup-ml-project`),
   when there is no data (send to triage), the request is not raw-data
   exploration, or EDA is recorded with no refresh and no methodology concern.
-  Do not invent a package root or a root `JOURNAL.md` while setup is pending.
+  Do not invent a package root while setup is pending.
 
   HOW TO USE: G-TABULAR via `add-python-package`, infer or ask the targets,
   load `plot-ml-figure` if installed, then ask the five-option continuation
@@ -26,19 +27,19 @@ metadata:
 # Explore ML Data
 
 One project-level exploratory data analysis: a notebook the user
-can open, HTML reports, a short `data_analysis.md` that embeds
-them, and a JOURNAL index row.
+can open, HTML reports, and a short `data_analysis/data_analysis.md`
+that embeds them. Exploratory data analysis is kept outside the skore
+project journal.
 
 ## Human-facing prose
 
 Details: `setup-workspace` `references/human_facing_prose.md`.
-Notebook markdown, `data_analysis.md`, JOURNAL text, and `#`
-comments describe **this** dataset — not the skills framework, the
-CLI, or the command that produced an output. Questions, replies,
-and the close narrative use the same data-science language — not
-skill ids, `G-*` names, or the wrapper CLI.
-`<!-- results-embed: … -->` is a site marker. Authoring hints stay
-in this skill. `style` is ruff only.
+Notebook markdown, `data_analysis.md`, and `#` comments describe
+**this** dataset — not the skills framework, the CLI, or the command
+that produced an output. Questions, replies, and the close narrative
+use the same data-science language — not skill ids, `G-*` names, or
+the wrapper CLI. `<!-- results-embed: … -->` is a site marker.
+Authoring hints stay in this skill. `style` is ruff only.
 
 ## Artifacts
 
@@ -53,7 +54,6 @@ in this skill. `style` is ruff only.
 | `scratch/data_analysis/materialize.py` | Agent — the only run; gitignored |
 | `scratch/data_analysis/<slug>.json` | Agent — `TableReport.json()` per family; gitignored |
 | `scratch/data_analysis/extras.json` | Agent — `tables[]`, `targets`, leakage, png and html paths |
-| JOURNAL § Data understanding | Index: status, 2–4 line summary, link |
 
 TableReport owns dtypes, missingness, univariate distributions,
 cardinality, and top pairwise associations. Extra cells cover
@@ -72,7 +72,7 @@ Details: `references/cell_anatomy.md`. Extra recipes:
 | Continuation pick | → pre-defined option, query, automatic exploration, or describe a plot; no end-turn yet |
 | Close this stage | → fill / site / git end-turn / `triage-ml-task` if installed |
 | Methodology concern while EDA is done | → skip G-DATA-ANALYSIS; Keep exploring § Automatic exploration (named concern skips the canned survey) |
-| Changed data source or "also plot X" | → overwrite `data_analysis/data_analysis.*`, refresh JOURNAL |
+| Changed data source or "also plot X" | → overwrite `data_analysis/data_analysis.*` |
 
 ## Stop conditions
 
@@ -86,8 +86,7 @@ Details: `references/cell_anatomy.md`. Extra recipes:
   If `status.setup.env` or `status.setup.workspace` is
   `declined`, stop in one line. A declined `git` or `editable`
   is not asked again; continue. Do not define `PROJECT_ROOT` by
-  hand or write a root `JOURNAL.md` while workspace setup is
-  pending.
+  hand while workspace setup is pending.
 - **Read-only raw data.** Never clean, rewrite, or re-save the
   user's files. Never tell the user to drop a column or file
   (“drop it”). Leakage stays Open questions / a `measure`
@@ -124,8 +123,8 @@ Details: `references/cell_anatomy.md`. Extra recipes:
   no default-path notebook, even as a “Deliverable A assuming
   pandas.” Do not install sklearn / skore / pytest unless the
   user picked an extra that needs them.
-- **Targets.** Infer from JOURNAL Status / the user prompt when
-  the columns are obvious, including every named output. Otherwise
+- **Targets.** Infer from the user prompt (and project objective if
+  present) when the columns are obvious, including every named output. Otherwise
   AskUserQuestion `allow_multiple` (column names plus "no target
   yet") and **stop** — write no notebook yet. "no target yet" is
   exclusive. Do not list feature-vs-target / leakage as always-on
@@ -187,7 +186,7 @@ Details: `references/cell_anatomy.md`. Extra recipes:
 ```
 - [ ] Setup: pending empty | load setup-ml-project and stop
 - [ ] Detect: status.data_analysis present|skipped|missing
-- [ ] G-DATA-ANALYSIS: run | skip when the analysis file is absent (skip → JOURNAL only, STOP). present → keep or re-run; never write skipped
+- [ ] G-DATA-ANALYSIS: run | skip when the analysis file is absent (skip → `eda stamp --status skipped`, STOP). present → keep or re-run; never write skipped
 - [ ] G-TABULAR + add frame lib + skrub + matplotlib + seaborn
 - [ ] Targets: inferred | AskUserQuestion | none
 - [ ] Families: one file | AskUserQuestion grouping
@@ -197,7 +196,7 @@ Details: `references/cell_anatomy.md`. Extra recipes:
 - [ ] scratch/data_analysis/materialize.py once → HTML, figures,
       <slug>.json per family, extras.json
 - [ ] notebook fill when policy.notebooks is true
-- [ ] Author data_analysis.md + JOURNAL
+- [ ] Author data_analysis/data_analysis.md and run `eda stamp --status done`
 - [ ] Preview `site build` if `policy.site` (skip on G-DATA-ANALYSIS skip)
 - [ ] AskUserQuestion five options, including Close (skip if user
       already closed the turn)
@@ -300,15 +299,12 @@ not write or execute the notebook.
    figure that earns no such sentence.
    Ground claims in both JSON files and the HTML. Do not invent
    columns.
-5. JOURNAL § Data understanding table: run
-   `python -m skore_skills eda stamp --status done` for the Status
-   cell. Do not type the date. Write the short summary (shape,
-   each target's balance or skew, one or two findings that shape
-   modelling)
-   and Report
-   `[data_analysis/data_analysis.md](../data_analysis/data_analysis.md)`.
-   Skip path: `eda stamp --status skipped` only. Do not fill or
-   `git end-turn` on skip.
+5. Record EDA completion in `.skore` by running
+   `python -m skore_skills eda stamp --status done` (clears any prior
+   skip flag; `data_analysis/data_analysis.md` is the EDA report — do
+   not write EDA into the skore project journal).
+   Skip path: `python -m skore_skills eda stamp --status skipped` only.
+   Do not fill or `git end-turn` on skip.
 6. **Continuation board** — unless the user already closed
    the turn (“EDA is done”, “close the turn”): if `policy.site`
    is true and `export-ml-site` is installed, run
@@ -391,13 +387,13 @@ board for this pick.
    if installed with stage `data_analysis` and the canned
    survey concern below. Missing skill → one-line skip and
    re-ask the five-option board without another `site build`.
-   Do not ask intake. Pass JOURNAL,
+   Do not ask intake. Pass the project journal,
    `data_analysis.md` (implications + open questions), and
    `scratch/data_analysis/extras.json` as **context**. The
    worker abstracts the **problem class** (no dataset proper
    name) before searching. Canned question:
 
-   > Given the kind of problem in JOURNAL (domain, task,
+   > Given the kind of problem in the project journal (domain, task,
    > constraints) and the kinds of structure already seen in
    > EDA (not the dataset’s proper name), what extra
    > measurements on a raw table like this are still worth
@@ -460,7 +456,7 @@ rewrite `data_analysis.md` in this block.
 ### User-facing close
 
 The user-facing message is a short story plus links. It is not
-Pre-flight, not a dump of markdown, and not JOURNAL table cells
+Pre-flight, not a dump of markdown, and not journal table cells
 alone. Do not name `site build`, `--if-stale`, or other wrapper
 commands in that message.
 

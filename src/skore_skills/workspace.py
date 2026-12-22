@@ -1,15 +1,15 @@
-"""Read-only filesystem snapshot of an ML workspace.
+"""Read-only workspace snapshot combining filesystem and skore project state.
 
 Detection uses root manifests only. Ambient PATH managers are ignored.
 """
 
 from __future__ import annotations
 
-import re
 import tomllib
 from pathlib import Path
 from typing import Any
 
+from skore_skills.design_consent import has_design_notes
 from skore_skills.frame import modeling_decisions_state
 from skore_skills.installed_skills import installed_skills
 from skore_skills.policy import (
@@ -18,8 +18,10 @@ from skore_skills.policy import (
     infer_loop_stage,
     load_policy,
 )
+from skore_skills.project import try_open_project
 
 MANAGER_ORDER = ("pixi", "uv", "poetry", "hatch", "conda", "pip-venv")
+_ACTIVE_OR_DONE_STATUSES = frozenset({"running", "history", "abandoned"})
 
 STATUS_KEYS = (
     "package",
@@ -30,13 +32,13 @@ STATUS_KEYS = (
     "mismatch",
     "has_src",
     "has_experiments",
-    "has_journal",
     "has_tests",
     "data_analysis",
     "modeling_decisions",
     "ruff_toml",
     "git",
-    "last_history_stem",
+    "last_experiment",
+    "active_experiment",
     "policy",
     "setup",
     "loop_stage",
@@ -169,37 +171,59 @@ def package_name(root: Path) -> str | None:
     return None
 
 
-def last_history_stem(root: Path) -> str | None:
-    """Stem of the last ``journal/*.md`` note, excluding ``JOURNAL.md``."""
-    journal = root / "journal"
-    if not journal.is_dir():
-        return None
-    notes = sorted(
-        path
-        for path in journal.glob("*.md")
-        if path.name != "JOURNAL.md" and path.is_file()
-    )
-    if not notes:
-        return None
-    return notes[-1].stem
+def experiments_frame(root: Path) -> Any | None:
+    """Return the project's experiments frame, or ``None`` without a project."""
+    project = try_open_project(root)
+    return None if project is None else project.experiments.frame()
 
 
-_DATA_ANALYSIS_SECTION = re.compile(
-    r"^## Data understanding\s*\n(.*?)(?=^## |\Z)",
-    re.MULTILINE | re.DOTALL,
-)
-_DATA_ANALYSIS_SKIPPED = re.compile(r"(?im)^\s*\|\s*Status\s*\|\s*skipped\b")
+def last_experiment(root: Path, frame: Any | None = None) -> str | None:
+    """Name of the most recently updated running/history/abandoned experiment."""
+    if frame is None:
+        frame = experiments_frame(root)
+    if frame is None or frame.empty:
+        return None
+    done = frame[frame["status"].isin(_ACTIVE_OR_DONE_STATUSES)]
+    if done.empty:
+        return None
+    ordered = done.sort_values(by=["updated_at", "id"], ascending=[False, False])
+    return str(ordered.iloc[0]["name"])
+
+
+def active_experiment(root: Path, frame: Any | None = None) -> str | None:
+    """Name of the unfinished experiment to resume, or ``None``.
+
+    The most recently updated row that is ``running``, or in ``backlog``
+    with design notes (a design in progress). Rows in ``history`` and
+    ``abandoned`` are finished and never active.
+    """
+    if frame is None:
+        frame = experiments_frame(root)
+    if frame is None or frame.empty:
+        return None
+    candidates = frame[
+        (frame["status"] == "running")
+        | (
+            (frame["status"] == "backlog")
+            & frame["notes"].map(lambda notes: has_design_notes(_text(notes)))
+        )
+    ]
+    if candidates.empty:
+        return None
+    ordered = candidates.sort_values(by=["updated_at", "id"], ascending=[False, False])
+    return str(ordered.iloc[0]["name"])
+
+
+def _text(value: Any) -> str | None:
+    return value if isinstance(value, str) else None
 
 
 def data_analysis_state(root: Path) -> str:
     """Return ``present``, ``skipped``, or ``missing`` for data analysis."""
     if (root / "data_analysis" / "data_analysis.md").is_file():
         return "present"
-    journal = root / "journal" / "JOURNAL.md"
-    if journal.is_file():
-        match = _DATA_ANALYSIS_SECTION.search(journal.read_text(encoding="utf-8"))
-        if match and _DATA_ANALYSIS_SKIPPED.search(match.group(1)):
-            return "skipped"
+    if load_policy(root).get("data_analysis") == "skipped":
+        return "skipped"
     return "missing"
 
 
@@ -218,7 +242,6 @@ def setup_status(
     env_manager: str | None,
     ambiguous: bool,
     has_src: bool,
-    has_journal: bool,
     git: bool,
 ) -> dict[str, Any]:
     """Return each setup piece as ``done``, ``declined``, or ``missing``.
@@ -242,7 +265,6 @@ def setup_status(
             env_manager=env_manager,
             ambiguous=ambiguous,
             has_src=has_src,
-            has_journal=has_journal,
             git=git,
         )
         if stored == "done" or inferred:
@@ -265,7 +287,6 @@ def _setup_inferred(
     env_manager: str | None,
     ambiguous: bool,
     has_src: bool,
-    has_journal: bool,
     git: bool,
 ) -> bool:
     """Return True when the workspace already proves this piece is done."""
@@ -280,7 +301,7 @@ def _setup_inferred(
             return True
         return not ambiguous and env_manager == recorded
     if piece == "workspace":
-        return has_src or has_journal
+        return has_src
     if piece == "git":
         autocommit = policy.get("git", {}).get("autocommit")
         return git and autocommit in AUTOCOMMIT_VALUES
@@ -288,28 +309,27 @@ def _setup_inferred(
 
 
 def is_scaffolded(root: Path) -> bool:
-    """Return True if ``src/`` or ``journal/`` exists.
-
-    Fail closed when both are missing (empty / unorganized tree).
-    """
-    return (root / "src").is_dir() or (root / "journal").is_dir()
+    """Return True if ``src/`` exists."""
+    return (root / "src").is_dir()
 
 
 def snapshot(root: Path) -> dict[str, Any]:
     """Return the frozen ``status`` mapping for ``root``."""
     manager = manager_detection(root)
+    project = try_open_project(root)
+    frame = None if project is None else project.experiments.frame()
     payload: dict[str, Any] = {
         "package": package_name(root),
         **manager,
         "has_src": (root / "src").is_dir(),
         "has_experiments": (root / "experiments").is_dir(),
-        "has_journal": (root / "journal").is_dir(),
         "has_tests": (root / "tests").is_dir(),
         "data_analysis": data_analysis_state(root),
-        "modeling_decisions": modeling_decisions_state(root),
+        "modeling_decisions": modeling_decisions_state(root, project=project),
         "ruff_toml": ruff_is_configured(root),
         "git": (root / ".git").exists(),
-        "last_history_stem": last_history_stem(root),
+        "last_experiment": last_experiment(root, frame),
+        "active_experiment": active_experiment(root, frame),
     }
     policy = load_policy(root)
     payload["policy"] = policy
@@ -318,7 +338,6 @@ def snapshot(root: Path) -> dict[str, Any]:
         env_manager=payload["env_manager"],
         ambiguous=payload["ambiguous"],
         has_src=payload["has_src"],
-        has_journal=payload["has_journal"],
         git=payload["git"],
     )
     payload["loop_stage"] = infer_loop_stage(root, policy, payload)

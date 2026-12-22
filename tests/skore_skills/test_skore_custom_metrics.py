@@ -116,7 +116,7 @@ def test_dataop_scoring_without_kwargs_uses_pattern_a() -> None:
         splitter=KFold(n_splits=N_SPLITS),
     )
 
-    assert "custom_mae" in report.metrics.score().index
+    assert "custom_mae" in report.metrics.summarize().frame().index
 
 
 def test_weighted_dataop_scoring_survives_grouped_round_trip(
@@ -127,7 +127,7 @@ def test_weighted_dataop_scoring_survives_grouped_round_trip(
         _dataop_learner(grouped=True, weighted=True),
         data={"data": frame},
     )
-    before = report.metrics.score()
+    before = report.metrics.summarize().frame()
 
     assert "weighted_mae" in before.index
     for train_idx, test_idx in report._split_indices:
@@ -138,4 +138,4 @@ def test_weighted_dataop_scoring_survives_grouped_round_trip(
     project = Project("weighted-dataop", workspace=tmp_path)
     project.put("report", report)
     reloaded = project.get(report.id)
-    pd.testing.assert_frame_equal(reloaded.metrics.score(), before)
+    pd.testing.assert_frame_equal(reloaded.metrics.summarize().frame(), before)

@@ -1,24 +1,25 @@
-"""Read the modeling-decisions block and the next gate."""
+"""Read and update the project's modelling decisions and framing gate."""
 
 from __future__ import annotations
 
 import json
 import re
-from datetime import date
 from pathlib import Path
 from typing import Any
 
-_SECTION = re.compile(
-    r"^## Modeling decisions\s*\n(.*?)(?=^## |\Z)",
-    re.MULTILINE | re.DOTALL,
+from skore_skills.project import (
+    is_conflict_error,
+    local_workspace_uninitialized,
+    project_locator,
+    require_project,
+    try_open_project,
 )
+
 _QUANTITY = re.compile(r"^(?P<value>\d+(?:\.\d+)?)\s+(?P<unit>[A-Za-z]+)$")
 _FOLDS = re.compile(r"^[1-9]\d*$")
 _PREDEFINED = "predefined"
 
 _LABELS = (
-    ("Status", "status"),
-    ("Revised on", "revised_on"),
     ("Prediction goal", "prediction_goal"),
     ("Deployment", "deployment"),
     ("Horizon", "horizon"),
@@ -32,7 +33,8 @@ _LABELS = (
     ("Baseline note", "baseline_note"),
     ("Folds", "folds"),
 )
-_BY_LABEL = dict(_LABELS)
+_DECISION_KEYS = tuple(key for _, key in _LABELS)
+_DECISION_KEY_SET = frozenset(_DECISION_KEYS)
 
 _REFERENCES = {
     "prediction_goal": "references/prediction-goal.md",
@@ -71,49 +73,50 @@ _TIME_KEYS = ("horizon", "gap", "time_role")
 _GROUP_KEYS = ("generalize_to",)
 
 
-def _cells(line: str) -> list[str]:
-    return [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
-
-
-def _empty(value: str) -> bool:
+def _empty(value: str | None) -> bool:
+    if value is None:
+        return True
     text = value.strip()
     if not text:
         return True
     return text.startswith("<") and text.endswith(">")
 
 
-def _section_text(root: Path) -> str:
-    path = root / "journal" / "JOURNAL.md"
-    if not path.is_file():
-        return ""
-    match = _SECTION.search(path.read_text(encoding="utf-8"))
-    return match.group(1) if match else ""
+def _str(value: str | None) -> str:
+    return "" if value is None else value.strip()
 
 
-def _raw_rows(root: Path) -> dict[str, str]:
-    rows = {key: "" for _, key in _LABELS}
-    for line in _section_text(root).splitlines():
-        if not line.strip().startswith("|"):
+def _normalize_values(raw: dict[str, str | None]) -> dict[str, str | None]:
+    """Return a 12-key map keeping explicit ``None`` and stripping strings."""
+    rows: dict[str, str | None] = {}
+    for key in _DECISION_KEYS:
+        if key not in raw:
+            rows[key] = ""
             continue
-        cells = _cells(line)
-        if len(cells) != 2 or cells[0] in {"Variable", "---"}:
-            continue
-        if set(cells[1]) <= {"-", ":"} and set(cells[0]) <= {"-", ":"}:
-            continue
-        key = _BY_LABEL.get(cells[0])
-        if key is None or _empty(cells[1]):
-            continue
-        rows[key] = cells[1].strip()
+        val = raw[key]
+        if val is None:
+            rows[key] = None
+        else:
+            cleaned = val.strip()
+            rows[key] = "" if _empty(cleaned) else cleaned
     return rows
 
 
-def modeling_decisions_state(root: Path) -> str:
-    """Return ``missing``, ``draft``, or ``locked`` for the journal block."""
-    status = _raw_rows(root)["status"].split()
-    token = status[0].lower().rstrip(".,;:") if status else ""
-    if token in {"draft", "locked"}:
-        return token
-    return "missing"
+def _read_decisions(root: Path) -> tuple[dict[str, str | None], int]:
+    """Read modelling decisions and version from the configured project."""
+    project = require_project(root)
+    record = project.journal()["modelling_decisions"]
+    return _normalize_values(record["values"]), int(record["version"])
+
+
+def _raw_rows(root: Path, *, project: Any | None = None) -> dict[str, str | None]:
+    """Read modelling decisions as a normalized 12-key map."""
+    if project is None:
+        project = try_open_project(root)
+    if project is None:
+        return dict.fromkeys(_DECISION_KEYS, "")
+    record = project.journal()["modelling_decisions"]
+    return _normalize_values(record["values"])
 
 
 def _recorded_targets(root: Path) -> tuple[str, list[str]]:
@@ -183,30 +186,31 @@ def _metric_candidates(goal: str) -> list[str]:
     return ["imposed", "proper_score", "ranking", "thresholded", "point_error"]
 
 
-def _baseline_tokens(value: str) -> list[str]:
-    return [part.strip() for part in value.split(",") if part.strip()]
+def _baseline_tokens(value: str | None) -> list[str]:
+    return [part.strip() for part in _str(value).split(",") if part.strip()]
 
 
-def _note_parts(value: str) -> list[str]:
-    return [part.strip() for part in value.split(";") if part.strip()]
+def _note_parts(value: str | None) -> list[str]:
+    return [part.strip() for part in _str(value).split(";") if part.strip()]
 
 
-def _baseline_candidates(rows: dict[str, str]) -> list[str]:
-    if not rows["deployment"]:
+def _baseline_candidates(rows: dict[str, str | None]) -> list[str]:
+    deployment = _str(rows["deployment"])
+    if not deployment:
         return list(_BASELINES)
     candidates: list[str] = []
-    if rows["deployment"] == "time":
+    if deployment == "time":
         candidates.append("seasonal_naive")
-    known = rows["known_at_predict"]
+    known = _str(rows["known_at_predict"])
     if known and known != "n/a":
         candidates.append("group_mean")
-    if rows["prediction_goal"] == "probabilities":
+    if _str(rows["prediction_goal"]) == "probabilities":
         candidates.append("logistic")
     candidates.extend(["production", "dummy"])
     return candidates
 
 
-def _candidates(root: Path, key: str, rows: dict[str, str]) -> list[str] | None:
+def _candidates(root: Path, key: str, rows: dict[str, str | None]) -> list[str] | None:
     if key == "prediction_goal":
         return _goal_candidates(root)
     if key == "deployment":
@@ -214,7 +218,7 @@ def _candidates(root: Path, key: str, rows: dict[str, str]) -> list[str] | None:
     if key == "time_role":
         return ["sort_key", "covariate"]
     if key == "metric_role":
-        return _metric_candidates(rows["prediction_goal"])
+        return _metric_candidates(_str(rows["prediction_goal"]))
     if key == "baseline":
         return _baseline_candidates(rows)
     return None
@@ -246,23 +250,24 @@ def _number(value: float) -> int | float:
     return int(value) if value.is_integer() else value
 
 
-def _inapplicable(rows: dict[str, str], key: str) -> bool:
-    if rows["prediction_goal"] == "uncovered":
+def _inapplicable(rows: dict[str, str | None], key: str) -> bool:
+    if _str(rows["prediction_goal"]) == "uncovered":
         return key not in {"prediction_goal", "metric", "baseline_note"}
-    deployment = rows["deployment"]
-    if key in {"horizon", "gap", "time_role"}:
+    deployment = _str(rows["deployment"])
+    if key in _TIME_KEYS:
         return deployment in {"iid", "groups"}
-    if key == "generalize_to":
+    if key in _GROUP_KEYS:
         return deployment in {"iid", "time"}
     return False
 
 
-def _valid(root: Path, key: str, rows: dict[str, str]) -> bool:
-    value = rows[key]
+def _valid(root: Path, key: str, rows: dict[str, str | None]) -> bool:
+    raw = rows[key]
     if _inapplicable(rows, key):
-        return True
-    if not value:
+        return raw is None
+    if raw is None or not raw.strip():
         return False
+    value = raw.strip()
     if key == "horizon":
         return _quantities(value) is not None
     if key == "gap":
@@ -287,11 +292,11 @@ def _valid(root: Path, key: str, rows: dict[str, str]) -> bool:
     return value in allowed
 
 
-def _required(rows: dict[str, str]) -> list[str]:
-    if rows["prediction_goal"] == "uncovered":
+def _required(rows: dict[str, str | None]) -> list[str]:
+    if _str(rows["prediction_goal"]) == "uncovered":
         return ["prediction_goal", "metric", "baseline_note"]
     keys = ["prediction_goal", "deployment"]
-    deployment = rows["deployment"]
+    deployment = _str(rows["deployment"])
     if deployment == "time":
         keys.extend(["horizon", "gap", "time_role"])
     elif deployment == "groups":
@@ -309,31 +314,11 @@ def _required(rows: dict[str, str]) -> list[str]:
     return keys
 
 
-def _na_keys(deployment: str) -> tuple[str, ...]:
-    """Return cells this deployment records as ``n/a``."""
-    if deployment == "iid":
-        return (*_TIME_KEYS, *_GROUP_KEYS)
-    if deployment == "time":
-        return _GROUP_KEYS
-    if deployment == "groups":
-        return _TIME_KEYS
-    return ()
-
-
-def _fill_na_keys(rows: dict[str, str]) -> list[str]:
-    """Return unused deployment cells that are not yet ``n/a``."""
-    if rows["prediction_goal"] == "uncovered":
-        return []
-    return [key for key in _na_keys(rows["deployment"]) if rows[key] != "n/a"]
-
-
-def _effective(rows: dict[str, str]) -> dict[str, str]:
-    values: dict[str, str] = {}
-    for _, key in _LABELS:
-        if key in {"status", "revised_on"}:
-            continue
-        if _inapplicable(rows, key) and not rows[key]:
-            values[key] = "n/a"
+def _effective(rows: dict[str, str | None]) -> dict[str, str | None]:
+    values: dict[str, str | None] = {}
+    for key in _DECISION_KEYS:
+        if _inapplicable(rows, key):
+            values[key] = None
         else:
             values[key] = rows[key]
     return values
@@ -343,15 +328,15 @@ def _note_names(note: str) -> set[str]:
     return {part for part in re.split(r"[\s,]+", note.strip()) if part}
 
 
-def _conflict(rows: dict[str, str]) -> str:
-    if rows["prediction_goal"] == "uncovered":
+def _conflict(rows: dict[str, str | None]) -> str:
+    if _str(rows["prediction_goal"]) == "uncovered":
         return ""
-    if rows["deployment"] == "time":
-        horizons = _quantities(rows["horizon"])
-        gap = _quantity(rows["gap"])
+    if _str(rows["deployment"]) == "time":
+        horizons = _quantities(_str(rows["horizon"]))
+        gap = _quantity(_str(rows["gap"]))
         if horizons and gap and horizons[0][1] != gap[1]:
             return "gap_unit_mismatch"
-    generalize = rows["generalize_to"]
+    generalize = _str(rows["generalize_to"])
     tokens = _baseline_tokens(rows["baseline"])
     notes = _note_parts(rows["baseline_note"])
     if len(tokens) == len(notes) and generalize not in {"", "n/a"}:
@@ -363,27 +348,55 @@ def _conflict(rows: dict[str, str]) -> str:
     return ""
 
 
-def _translation(root: Path, rows: dict[str, str]) -> dict[str, Any] | None:
-    if rows["prediction_goal"] == "uncovered":
+def _is_complete(root: Path, rows: dict[str, str | None]) -> bool:
+    if not _str(rows["prediction_goal"]):
+        return False
+    if any(not _valid(root, key, rows) for key in _required(rows)):
+        return False
+    if any(
+        _inapplicable(rows, key) and rows[key] is not None for key in _DECISION_KEYS
+    ):
+        return False
+    return not _conflict(rows)
+
+
+def modeling_decisions_state(root: Path, *, project: Any | None = None) -> str:
+    """Return ``missing``, ``draft``, or ``locked`` derived from stored values."""
+    if project is None:
+        project = try_open_project(root)
+    if project is None:
+        return "missing"
+    record = project.journal()["modelling_decisions"]
+    rows = _normalize_values(record["values"])
+    if not any(_str(value) for value in rows.values()):
+        return "missing"
+    if _is_complete(root, rows):
+        return "locked"
+    return "draft"
+
+
+def _translation(root: Path, rows: dict[str, str | None]) -> dict[str, Any] | None:
+    if _str(rows["prediction_goal"]) == "uncovered":
         return None
     effective = _effective(rows)
-    time = effective["deployment"] == "time"
-    horizons = _quantities(effective["horizon"]) if time else None
-    gap = _quantity(effective["gap"]) if time else None
-    predefined = effective["folds"] == _PREDEFINED
-    holdout = effective["folds"] == "1"
+    deployment = _str(effective["deployment"])
+    time = deployment == "time"
+    horizons = _quantities(_str(effective["horizon"])) if time else None
+    gap = _quantity(_str(effective["gap"])) if time else None
+    folds = _str(effective["folds"])
+    predefined = folds == _PREDEFINED
+    holdout = folds == "1"
     splitter = "prefit" if predefined else None
     pattern = None
     scheme = None
     groups = None
     if not predefined and not holdout and time:
         pattern, scheme = "B", "date_time"
-    elif not predefined and not holdout and effective["deployment"] == "groups":
+    elif not predefined and not holdout and deployment == "groups":
         splitter, pattern = "GroupKFold", "B"
-        groups = effective["generalize_to"]
+        groups = _str(effective["generalize_to"])
     elif not predefined and not holdout:
         splitter, pattern = "KFold", "A"
-    folds = effective["folds"]
     scored_once = holdout or predefined
     task, targets = _recorded_targets(root)
     return {
@@ -399,7 +412,7 @@ def _translation(root: Path, rows: dict[str, str]) -> dict[str, Any] | None:
         "gap_unit": None if gap is None else gap[1],
         "groups": groups,
         "report": "EstimatorReport" if scored_once else None,
-        "metric": effective["metric"],
+        "metric": _str(effective["metric"]),
         "task": task,
         "targets": targets,
     }
@@ -407,15 +420,20 @@ def _translation(root: Path, rows: dict[str, str]) -> dict[str, Any] | None:
 
 def _ask(
     reason: str,
-    rows: dict[str, str],
+    rows: dict[str, str | None],
     *,
+    version: int,
     missing: list[str] | None = None,
     candidates: list[str] | None = None,
     reference: str | None = None,
     choices: list[str] | None = None,
     full: bool = False,
 ) -> dict[str, Any]:
-    payload: dict[str, Any] = {"action": "ask", "reason": reason}
+    payload: dict[str, Any] = {
+        "action": "ask",
+        "reason": reason,
+        "version": version,
+    }
     if missing is not None:
         payload["missing"] = missing
     if candidates is not None:
@@ -425,48 +443,58 @@ def _ask(
     if choices is not None:
         payload["choices"] = choices
     if full:
-        context = _effective(rows)
+        context: dict[str, str | None] = _effective(rows)
     else:
         context = {
             key: value
             for key, value in rows.items()
-            if value and key not in {"status", "revised_on"}
+            if value is not None and value != ""
         }
     payload["context"] = context
     return payload
 
 
 def frame_show(root: Path, *, revise: bool = False) -> dict[str, Any]:
-    """Return the modeling-decisions gate for ``root``.
+    """Return the modelling-decisions gate for ``root``.
 
-    Filesystem only: ``journal/JOURNAL.md`` and, when present,
-    ``scratch/data_analysis/extras.json``. Does not write either file.
+    Reads ``project.journal()["modelling_decisions"]`` and, when present,
+    ``scratch/data_analysis/extras.json``. Does not write.
     """
-    journal = root / "journal"
-    if not journal.is_dir() or not (journal / "JOURNAL.md").is_file():
+    if not (root / "src").is_dir():
         return {"action": "stop", "reason": "missing_scaffold"}
+    locator = project_locator(root)
+    if locator is None:
+        return {"action": "ask", "reason": "missing_project_locator"}
 
-    rows = _raw_rows(root)
+    if local_workspace_uninitialized(locator):
+        rows: dict[str, str | None] = dict.fromkeys(_DECISION_KEYS, "")
+        version = 0
+    else:
+        rows, version = _read_decisions(root)
     recorded, targets = _recorded_targets(root)
-    if recorded not in _SUPPORTED_TASKS and not rows["prediction_goal"]:
-        payload = _ask("uncovered", rows, reference=_FALLBACK)
+    if recorded not in _SUPPORTED_TASKS and not _str(rows["prediction_goal"]):
+        payload = _ask("uncovered", rows, version=version, reference=_FALLBACK)
         payload["context"] = {"task": recorded, "targets": targets}
         return payload
 
-    locked = rows["status"].split()[:1] == ["locked"]
-    fill = _fill_na_keys(rows)
     pending = [key for key in _required(rows) if not _valid(root, key, rows)]
-    if revise and locked and not pending and not fill and not _conflict(rows):
-        return _ask("revise", rows, choices=list(_REVISE), full=True)
+    stale_inapplicable = [
+        key
+        for key in _DECISION_KEYS
+        if _inapplicable(rows, key) and rows[key] is not None
+    ]
+    complete = not pending and not stale_inapplicable and not _conflict(rows)
+    if revise and complete:
+        return _ask("revise", rows, version=version, choices=list(_REVISE), full=True)
 
-    if pending or fill:
+    if pending:
         questions: list[dict[str, Any]] = []
         for key in pending:
             item: dict[str, Any] = {
                 "key": key,
                 "reference": (
                     _FALLBACK
-                    if rows["prediction_goal"] == "uncovered"
+                    if _str(rows["prediction_goal"]) == "uncovered"
                     else _REFERENCES[key]
                 ),
             }
@@ -475,25 +503,32 @@ def frame_show(root: Path, *, revise: bool = False) -> dict[str, Any]:
                 item["candidates"] = candidates
             questions.append(item)
         payload = _ask(
-            "missing_keys" if pending else "fill_na",
+            "missing_keys",
             rows,
-            missing=pending if pending else None,
+            version=version,
+            missing=pending,
         )
-        if questions:
-            payload["questions"] = questions
-            if len(questions) == 1:
-                payload["reference"] = questions[0]["reference"]
-                if "candidates" in questions[0]:
-                    payload["candidates"] = questions[0]["candidates"]
-        if fill:
-            payload["fill_na"] = fill
+        payload["questions"] = questions
+        if len(questions) == 1:
+            payload["reference"] = questions[0]["reference"]
+            if "candidates" in questions[0]:
+                payload["candidates"] = questions[0]["candidates"]
         return payload
+
+    if stale_inapplicable:
+        return _ask(
+            "stale_inapplicable",
+            rows,
+            version=version,
+            missing=stale_inapplicable,
+        )
 
     conflict = _conflict(rows)
     if conflict == "gap_unit_mismatch":
         return _ask(
             conflict,
             rows,
+            version=version,
             missing=["gap"],
             reference=_REFERENCES["gap"],
             full=True,
@@ -502,32 +537,34 @@ def frame_show(root: Path, *, revise: bool = False) -> dict[str, Any]:
         return _ask(
             conflict,
             rows,
+            version=version,
             missing=["baseline"],
             candidates=_baseline_candidates(rows),
             reference=_REFERENCES["baseline"],
             full=True,
         )
 
-    if modeling_decisions_state(root) == "locked":
-        return {
-            "action": "proceed",
-            "reason": "locked",
-            "decisions": _effective(rows),
-            "translation": _translation(root, rows),
-        }
-    return _ask("set", rows, full=True)
+    return {
+        "action": "proceed",
+        "reason": "locked",
+        "version": version,
+        "decisions": _effective(rows),
+        "translation": _translation(root, rows),
+    }
 
 
 def render_frame_show(root: Path, *, revise: bool = False) -> str:
-    """Serialize the modeling-decisions gate as JSON."""
+    """Serialize the modelling-decisions gate as JSON."""
     return json.dumps(frame_show(root, revise=revise), indent=2) + "\n"
 
 
-def _blank_keys(cell: str, rows: dict[str, str]) -> list[str]:
+def _blank_keys(cell: str, rows: dict[str, str | None]) -> list[str]:
     """Return ``cell`` and the dependents a reopen must clear."""
     extra: list[str] = []
     if cell == "prediction_goal":
         extra = ["metric_role", "metric"]
+        if _str(rows["prediction_goal"]) == "uncovered":
+            extra.append("baseline_note")
     elif cell == "deployment":
         extra = ["horizon", "gap", "time_role", "generalize_to"]
     elif cell == "known_at_predict" and "group_mean" in _baseline_tokens(
@@ -541,130 +578,116 @@ def _blank_keys(cell: str, rows: dict[str, str]) -> list[str]:
     return [cell, *extra]
 
 
-def _section_span(text: str) -> tuple[int, int, str]:
-    match = _SECTION.search(text)
-    if match is None:
-        raise ValueError("modeling decisions section is missing")
-    return match.start(1), match.end(1), match.group(1)
+def frame_set(
+    root: Path,
+    updates: dict[str, str | None],
+    *,
+    version: int,
+) -> tuple[dict[str, Any], int]:
+    """Write modelling-decision values, marking inapplicable fields ``None``.
+
+    Passes ``version`` to ``project.set_modelling_decisions`` for optimistic
+    concurrency. On conflict, re-reads and returns the fresh gate.
+    """
+    unknown = [key for key in updates if key not in _DECISION_KEY_SET]
+    if unknown:
+        raise ValueError(f"unknown framing cell(s): {', '.join(unknown)}")
+    project = require_project(root)
+    record = project.journal()["modelling_decisions"]
+    merged = _normalize_values(record["values"])
+    for key, value in updates.items():
+        if value is None:
+            merged[key] = None
+        else:
+            cleaned = value.strip()
+            merged[key] = "" if _empty(cleaned) else cleaned
+    for key in _DECISION_KEYS:
+        if _inapplicable(merged, key):
+            merged[key] = None
+        elif merged[key] is None:
+            merged[key] = ""
+    try:
+        stored = project.set_modelling_decisions(merged, version)
+    except Exception as exc:
+        if is_conflict_error(exc):
+            return {
+                "action": "conflict",
+                "reason": "stale_version",
+                "gate": frame_show(root),
+            }, 1
+        raise
+    return {
+        "action": "updated",
+        "version": int(stored["version"]),
+        "values": stored["values"],
+        "gate": frame_show(root),
+    }, 0
 
 
-def _row_keys(section: str) -> set[str]:
-    found: set[str] = set()
-    for line in section.splitlines():
-        if not line.strip().startswith("|"):
-            continue
-        cells = _cells(line)
-        if len(cells) != 2:
-            continue
-        key = _BY_LABEL.get(cells[0])
-        if key is not None:
-            found.add(key)
-    return found
+def frame_clear(root: Path, cell: str, *, version: int) -> tuple[dict[str, Any], int]:
+    """Blank one framing cell and its dependents in the project journal.
 
-
-def _apply_updates(section: str, updates: dict[str, str]) -> str:
-    rewritten: list[str] = []
-    for line in section.splitlines():
-        if not line.strip().startswith("|"):
-            rewritten.append(line)
-            continue
-        cells = _cells(line)
-        if len(cells) != 2:
-            rewritten.append(line)
-            continue
-        key = _BY_LABEL.get(cells[0])
-        if key is None or key not in updates:
-            rewritten.append(line)
-            continue
-        rewritten.append(f"| {cells[0]} | {updates[key]} |")
-    return "\n".join(rewritten)
-
-
-def frame_clear(root: Path, cell: str, *, today: date | None = None) -> dict[str, Any]:
-    """Blank one framing cell and its dependents.
-
-    Writes ``journal/JOURNAL.md``. Sets Status to ``draft`` and
-    Revised on to ``today``. Does not write a new value for ``cell``.
+    Writes with ``version``, the version the caller read from ``frame show``.
+    On conflict, re-shows the gate.
 
     Raises
     ------
     ValueError
-        When the journal or the cell cannot be cleared.
+        When the cell name is unknown or the cell is already empty / inapplicable.
     """
-    decision_keys = {key for _, key in _LABELS if key not in {"status", "revised_on"}}
-    if cell not in decision_keys:
+    if cell not in _DECISION_KEY_SET:
         raise ValueError(f"unknown framing cell: {cell}")
-    path = root / "journal" / "JOURNAL.md"
-    if not path.is_file():
-        raise ValueError("journal is missing")
-    rows = _raw_rows(root)
-    value = rows[cell].strip()
-    if _empty(value) or value == "n/a":
+    project = require_project(root)
+    record = project.journal()["modelling_decisions"]
+    if int(record["version"]) != version:
+        return {
+            "action": "conflict",
+            "reason": "stale_version",
+            "cell": cell,
+            "gate": frame_show(root),
+        }, 1
+    rows = _normalize_values(record["values"])
+    current = rows[cell]
+    if current is None or _empty(current):
         raise ValueError(f"{cell} is empty")
     blanked = _blank_keys(cell, rows)
-    text = path.read_text(encoding="utf-8")
-    start, end, section = _section_span(text)
-    present = _row_keys(section)
-    required = ("status", "revised_on", *blanked)
-    missing = [key for key in required if key not in present]
-    if missing:
-        joined = ", ".join(missing)
-        raise ValueError(f"modeling decisions table is missing {joined}")
-    revised = (today or date.today()).isoformat()
-    updates = dict.fromkeys(blanked, "")
-    updates["status"] = "draft"
-    updates["revised_on"] = revised
-    cleared = text[:start] + _apply_updates(section, updates) + text[end:]
-    path.write_text(cleared, encoding="utf-8")
+    updated = dict(rows)
+    for key in blanked:
+        updated[key] = ""
+    for key in _DECISION_KEYS:
+        if _inapplicable(updated, key):
+            updated[key] = None
+        elif updated[key] is None:
+            updated[key] = ""
+    try:
+        stored = project.set_modelling_decisions(updated, version)
+    except Exception as exc:
+        if is_conflict_error(exc):
+            return {
+                "action": "conflict",
+                "reason": "stale_version",
+                "cell": cell,
+                "gate": frame_show(root),
+            }, 1
+        raise
     return {
         "action": "cleared",
         "cell": cell,
         "blanked": blanked,
-        "status": "draft",
-        "revised_on": revised,
-    }
+        "version": int(stored["version"]),
+        "gate": frame_show(root),
+    }, 0
 
 
-def render_frame_clear(root: Path, cell: str) -> str:
-    """Blank one framing cell and serialize the result as JSON."""
-    return json.dumps(frame_clear(root, cell), indent=2) + "\n"
+def render_frame_set(
+    root: Path, updates: dict[str, str | None], *, version: int
+) -> tuple[str, int]:
+    """Write modelling decisions and serialize the JSON payload."""
+    payload, code = frame_set(root, updates, version=version)
+    return json.dumps(payload, indent=2) + "\n", code
 
 
-def frame_fill(root: Path) -> dict[str, Any]:
-    """Write ``n/a`` for cells the recorded deployment does not use.
-
-    Writes ``journal/JOURNAL.md``. Does not change Status or
-    Revised on. Horizon, gap, and time role are filled when
-    deployment is ``iid`` or ``groups``. Generalize-to is filled
-    when deployment is ``iid`` or ``time``. An unknown deployment
-    fills nothing.
-
-    Raises
-    ------
-    ValueError
-        When the journal or a cell to fill cannot be written.
-    """
-    path = root / "journal" / "JOURNAL.md"
-    if not path.is_file():
-        raise ValueError("journal is missing")
-    rows = _raw_rows(root)
-    keys = _fill_na_keys(rows)
-    if not keys:
-        return {"action": "unchanged", "filled": []}
-    text = path.read_text(encoding="utf-8")
-    start, end, section = _section_span(text)
-    missing = [key for key in keys if key not in _row_keys(section)]
-    if missing:
-        joined = ", ".join(missing)
-        raise ValueError(f"modeling decisions table is missing {joined}")
-    updates = dict.fromkeys(keys, "n/a")
-    path.write_text(
-        text[:start] + _apply_updates(section, updates) + text[end:],
-        encoding="utf-8",
-    )
-    return {"action": "filled", "filled": keys}
-
-
-def render_frame_fill(root: Path) -> str:
-    """Write unused framing cells as ``n/a`` and serialize the result."""
-    return json.dumps(frame_fill(root), indent=2) + "\n"
+def render_frame_clear(root: Path, cell: str, *, version: int) -> tuple[str, int]:
+    """Blank one framing cell and serialize the JSON payload."""
+    payload, code = frame_clear(root, cell, version=version)
+    return json.dumps(payload, indent=2) + "\n", code

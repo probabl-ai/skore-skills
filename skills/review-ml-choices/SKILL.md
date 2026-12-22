@@ -58,9 +58,9 @@ ids, `G-*` names, or the wrapper CLI in the question.
    - `env_managed` → do not run `env add-skore` here. If the
      recorded destination is `hub` or `mlflow`, do not use
      `--mode local`.
-   - `data_analysis` when `action` is `rerun` → do not write a
-     JOURNAL `skipped` row. The written analysis stays; the
-     change is to run it again.
+   - `data_analysis` when `action` is `rerun` → do not stamp
+     `data_analysis: skipped`. The written analysis stays; the change
+     is to run it again.
 5. One `framing` row → load `frame-ml-problem` naming that
    row's `id`. Do not blank the cell here.
 6. A request to change a `read_only` row: say that row's
@@ -70,8 +70,8 @@ ids, `G-*` names, or the wrapper CLI in the question.
 ## Stop conditions
 
 - Do not `policy set` any key.
-- Do not edit JOURNAL, including a Data understanding `skipped`
-  row.
+- Do not modify the skore project journal or stamp `data_analysis:
+  skipped`.
 - Do not load `sync-ml-reports` when `policy.skore_mode` is
   unset.
 - Do not `env add-skore`, `git commit`, or scaffold `src/`.

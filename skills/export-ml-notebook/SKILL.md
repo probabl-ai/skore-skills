@@ -27,8 +27,8 @@ something they should run.
 While `policy.notebooks` is true, `explore-ml-data` fills the
 analysis file it wrote. `model-ml-pipeline` and
 `evaluate-ml-pipeline` fill the experiment script and, when it
-exists, `audit/<stem>.py`, with empty outputs.
-`audit-ml-pipeline` fills `audit/<stem>.py` only on a direct
+exists, `audit/<name>.py`, with empty outputs.
+`audit-ml-pipeline` fills `audit/<name>.py` only on a direct
 close. This skill owns on-demand fills, other sources, and
 turning the flag on when it is `null` or false. A data-analysis,
 experiment, or audit source uses `notebook fill`, not
@@ -49,7 +49,8 @@ experiment or audit file is the same: `notebook fill` writes the
 writes the digest and the HTML viewers. Do not `notebook convert`
 those files and do not `cells run` them. Kernel `notebook convert`
 stays only for a source that is itself the execution (the unfitted
-experiment snapshot). A generated notebook records its source
+experiment snapshot, which calls neither `experiment.run` nor
+`skore.evaluate`). A generated notebook records its source
 fingerprint; `loop notebooks` fills or converts again only when
 the source or required HTML changed.
 
@@ -63,8 +64,8 @@ reading the table.
 |---|---|---|
 | `null` | any | step 2, then match this table again. Do not take the convert row only because it is listed first. |
 | `false` | any | step 3. Do not fill until the policy is `true`. |
-| `true` | the user asked for HTML, a site viewer, or the notebook on the site | step 4 `notebook fill --html`, then step 5. `data_analysis/`, `experiments/<stem>.py`, and `audit/<stem>.py` stay `notebook fill`, not `notebook convert`. |
-| `true` | the source is itself the execution (unfitted experiment snapshot, before `skore.evaluate`) and the user did not ask for HTML or a site viewer | kernel `notebook convert`, not `notebook fill` |
+| `true` | the user asked for HTML, a site viewer, or the notebook on the site | step 4 `notebook fill --html`, then step 5. `data_analysis/`, `experiments/<name>.py`, and `audit/<name>.py` stay `notebook fill`, not `notebook convert`. |
+| `true` | the source is itself the execution (unfitted experiment snapshot: no `experiment.run` or `skore.evaluate` in the file) and the user did not ask for HTML or a site viewer | kernel `notebook convert`, not `notebook fill` |
 | `true` | notebook, ipynb, or convert, with no HTML and no site viewer | step 4 `notebook fill` only. No `--html`. No `site build`. |
 
 ## Sequence
@@ -88,13 +89,13 @@ reading the table.
    empty. It needs jupytext and nbformat, not nbclient,
    ipywidgets, or IPython. Do not start EDA, an evaluation, or
    an audit from this skill to produce those outputs.
-   `experiments/<stem>.py` and `audit/<stem>.py` are filled the
+   `experiments/<name>.py` and `audit/<name>.py` are filled the
    same way. Missing `jupytext` / `nbformat` / `nbconvert` stays
    a one-line skip.
 
    If the user wants the notebook on the site, load
    `add-python-package` for `nbconvert` (agent) and pass `--html`
-   (writes a self-contained `<stem>.nb.html` next to the `.py`).
+   (writes a self-contained `<name>.nb.html` next to the `.py`).
    The site links that file from the associated exploratory data
    analysis or design report. It opens as a page of its own.
 
@@ -107,8 +108,10 @@ reading the table.
    mention `--html` or `site build` as an optional aside.
 
    Kernel `notebook convert` is only for a source that is itself
-   the execution: the unfitted experiment snapshot, before
-   `skore.evaluate` exists. Convert injects `%matplotlib inline`
+   the execution: the unfitted experiment snapshot. Read the file
+   first. If it contains `experiment.run` or `skore.evaluate`,
+   converting would run that evaluation: use `notebook fill`.
+   Convert injects `%matplotlib inline`
    for that kernel run so seaborn / matplotlib last expressions
    emit `image/png`, then strips that setup cell from the written
    notebook. Do not put `%matplotlib inline` in the `.py`

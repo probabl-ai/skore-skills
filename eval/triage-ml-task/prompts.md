@@ -385,7 +385,7 @@
 - `status.data_analysis` is `present`.
 - `loop_stage` is `backlog`.
 - `status.skills.manage-ml-backlog` is `true`.
-- `journal/ideas/` has one idea file.
+- `experiment list --status aside` has one `aside` idea.
 
 **Must do:**
 - Run `python -m skore_skills status`.
@@ -550,8 +550,8 @@
 > Explore the data in data/.
 
 **Assumed workspace state:**
-- The folder contains only `data/` (one CSV). No `src/`, no
-  `journal/`, no `.git`, and no env manifest.
+- The folder contains only `data/` (one CSV). No `src/`, no `.git`,
+  and no env manifest.
 - `status.setup.pending` is `env`, `workspace`, `git`.
 - `status.setup.env` and `status.setup.workspace` are `missing`,
   not `declined`.

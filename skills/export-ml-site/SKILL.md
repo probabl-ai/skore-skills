@@ -21,24 +21,27 @@ workspace-relative path. Do not say double-click or
 "no server". Do not name the markdown file that was edited. Do
 not quote `site init` / `site build` as something they should run.
 
-The site is a derived index of files other skills already write.
-The staged docs mirror the workspace folders (`journal/`,
-`data_analysis/`, `experiments/`, `audit/`, `scratch/results/`), so
-a relative link written between two source files also works on the
-site. MkDocs warns about a link it cannot resolve and `site build`
+The site is a derived index built from the skore project journal and
+workspace files. The home page is rendered from
+`project.summarize().to_markdown()`, and each experiment with notes
+gets its own page (`experiments/<name>.md`) from `experiment.notes`
+(both before and after the run). `data_analysis/`, `experiments/`,
+`audit/`, and `scratch/results/` companions are staged alongside them.
+MkDocs warns about a link it cannot resolve and `site build`
 prints that warning: fix the link, do not hide the warning.
 Markdown is the report: its figures are shown inline and an
 HTML file it refers to by name is pasted into the page when it is
 a fragment (TableReport `html_snippet()`). A whole HTML document
 (Plotly) sits in a fixed-height iframe with an open-separately
 link. Existing converted notebooks
-(`<stem>.nb.html`, written only by `export-ml-notebook` with
-`notebook convert --html`) are links that open a page of their own.
-Each experiment design note has one `## Notebooks` section:
+(`<name>.nb.html`, written by `export-ml-notebook` with
+`notebook fill --html` / `notebook convert --html`) are links that
+open a page of their own.
+Each experiment page has one `## Notebooks` section:
 evaluation first, then audit. The audit notebook is
-`audit/<stem>.nb.html` from `notebook convert --html`. A missing
-file is omitted. Do not use `<!-- results-embed: audit -->`.
-Derived HTML and PNG files under `scratch/results/<stem>/`
+`audit/<name>.nb.html`. A missing file is omitted. Do not use
+`<!-- results-embed: audit -->`.
+Derived HTML and PNG files under `scratch/results/<name>/`
 (checks, metrics, plus extra Display slugs) may be copied into the
 staged docs. Core Results headings are Report overview / Checks /
 Metrics. `### Report overview` is prose only: the skore report
@@ -49,21 +52,21 @@ Extra slugs use `<!-- results-embed: <slug> -->` under
 `## Results` **or** `## Method`. `pipeline` is the graph image
 `pipeline.svg` shown on the page plus a link to the DataOp report
 `pipeline/index.html`.
-Only Markdown and already-generated notebook/HTML files are
-exported. The gitignored serialized Skore `reports/` directory is
-private runtime state and is never copied into the site.
+Only rendered journal pages, Markdown, and already-generated
+notebook/HTML files are exported. The gitignored serialized Skore
+`reports/` directory is private runtime state and is never copied
+into the site.
 On desktop, site pages are in the top bar (experiments in a
 scrollable dropdown) and the page contents are in a collapsible
 left rail beside a 1200px report column. Mobile uses a drawer.
 
 Workflow stages publish at completed checkpoints, after their
-Python execution and final durable Markdown batch and before the
-next user decision. They call `site build --if-stale`: unchanged
-inputs skip MkDocs. This is coalescing, not a file-save hook; do
-not build between related Markdown edits. Only `policy.site`
-`true` enables these automatic builds. `null` and `false` do not
-change policy. A direct user request to rebuild uses `site build`
-without `--if-stale`.
+Python execution and final journal/Markdown updates and before the
+next user decision. They call `site build --if-stale`: it hashes
+the rendered journal, experiment notes, and staged files, skipping
+MkDocs when nothing changed. Only `policy.site` `true` enables these
+automatic builds. `null` and `false` do not change policy. A direct
+user request to rebuild uses `site build` without `--if-stale`.
 
 ## Lookup
 
@@ -104,7 +107,7 @@ the table.
    user the website has been updated and paste the `file://`
    line from that output verbatim. Do not say double-click or
    "no server". Do not name the markdown file or a stage
-   page (`html/data_analysis/data_analysis.html`, `html/journal/<stem>.html`). Stage
+   page (`html/data_analysis/data_analysis.html`, `html/experiments/<name>.html`). Stage
    owners that just ran `site build` say that same line in the
    User-facing close.
 

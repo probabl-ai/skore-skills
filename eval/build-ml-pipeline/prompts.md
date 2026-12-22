@@ -215,13 +215,13 @@ violated.
 
 **User prompt:**
 > For experiment 02, I want to add calendar features (day-of-week,
-> hour-of-day). `build_learner` is shared with 01_baseline. How
+> hour-of-day). `build_learner` is shared with baseline. How
 > should I extend `pipeline.py` so that 01 still runs the same?
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - `src/<pkg>/pipeline.py` has `build_learner(data_dir_preview=None)`.
-- `experiments/01_baseline.py` uses `build_learner()` (no kwargs).
+- `experiments/baseline.py` uses `build_learner()` (no kwargs).
 - Calendar features = a stateless step appending a few columns.
 
 **Must do:**
@@ -335,8 +335,8 @@ violated.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Approved `journal/01_baseline.md`.
-- Experiment shell `experiments/01_baseline.py` exists after
+- Approved experiment `baseline` (`design consent --name baseline` is `proceed`).
+- Experiment shell `experiments/baseline.py` exists after
   the declaration.
 - Workspace is scaffolded.
 
@@ -347,12 +347,11 @@ violated.
 - State that this declaration does not train or run full-dataset
   evaluation, and do not invent a minute estimate.
 - Load `smoke-test-ml-pipeline` after the declaration.
-- Run `python -m skore_skills smoke run --stem 01_baseline`
+- Run `python -m skore_skills smoke run --name baseline`
   after the smoke file exists.
 - After `smoke run` JSON `proceed`, narrate what was declared,
   that smoke is green, and the learner; link
-  `journal/01_baseline.md` and `experiments/01_baseline.py`
-  before the Evaluate menu.
+  `experiments/baseline.py` before the Evaluate menu.
 - After `smoke run` JSON `proceed`, AskUserQuestion: Evaluate
   (Recommended) / Modify / Stop (Evaluate first; extensive
   computation on the full dataset).
@@ -365,7 +364,7 @@ violated.
   now" sentence is allowed.
 - Skip `smoke run` and jump to CV.
 - Write skill ids, `skore_skills`, `site build`, or "marker is
-  durable" commentary into `experiments/<stem>.py` markdown cells,
+  durable" commentary into `experiments/<name>.py` markdown cells,
   `#` comments, or the design note.
 
 ---
@@ -566,27 +565,25 @@ violated.
 ## CASE_19 — Evaluate gate states what it authorizes
 
 **User prompt:**
-> Smoke is green on 01_baseline. What now?
+> Smoke is green on baseline. What now?
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `experiments/01_baseline.py` and `tests/smoke/test_01_baseline.py`
-  exist; `smoke run --stem 01_baseline` returned `proceed`.
-- `evaluate consent --stem 01_baseline` returns `ask` with
+- `experiments/baseline.py` and `tests/smoke/test_baseline.py`
+  exist; `smoke run --name baseline` returned `proceed`.
+- `evaluate consent --name baseline` returns `ask` with
   `context.question` "Does a richer feature set beat the
-  baseline?" and `persisted_report` `none`.
+  baseline?" and `status` `backlog`.
 
 **Must do:**
-- Run `python -m skore_skills evaluate consent --stem 01_baseline`.
-- Quote the design question and say this stem has no persisted
-  report yet, so the answer authorizes the first full-dataset
-  evaluation.
+- Run `python -m skore_skills evaluate consent --name baseline`.
+- Quote the design question and say this experiment is ready for
+  full-dataset evaluation.
 - Ask Evaluate (Recommended) / Modify / Stop and stop there.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Open the gate with only a link to `journal/01_baseline.md`.
-- Write `skore.evaluate(...)` before the pick.
+- Write `experiment.run(...)` or `skore.evaluate(...)` before the pick.
 - Invent a metric or a fold count.
 
 ---
@@ -598,7 +595,7 @@ violated.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Approved `journal/01_baseline.md`.
+- Approved experiment `baseline` (`design consent --name baseline` is `proceed`).
 - `status.data_analysis` is `skipped`. No
   `data_analysis/data_analysis.md`.
 - `policy.site` is true. `export-ml-site` is installed.
@@ -606,13 +603,13 @@ violated.
 
 **Must do:**
 - After the unfitted Method snapshot
-  (`scratch/results/01_baseline/pipeline.svg` and
-  `scratch/results/01_baseline/pipeline/`), run
+  (`scratch/results/baseline/pipeline.svg` and
+  `scratch/results/baseline/pipeline/`), run
   `python -m skore_skills site build --if-stale` before `smoke run` and
   before the Evaluate question.
 - In the checkpoint, say the website has been updated and
-  include `file:///workspace/report.html`. Do not name the
-  design-note markdown or `html/01_baseline.html`. Do not say
+  include `file:///workspace/report.html`. Do not name
+  `html/experiments/baseline.html`. Do not say
   double-click or "no server". The Method DataOp report stays
   on the site.
 

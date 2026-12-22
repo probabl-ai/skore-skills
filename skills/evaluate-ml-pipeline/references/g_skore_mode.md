@@ -1,16 +1,37 @@
 # G-SKORE-MODE in detail
 
-Owned by **`evaluate-ml-pipeline`**. Ask and persist
-`policy.skore_mode` on first `skore.evaluate` / `Project` use, not
-during workspace setup.
+Owned by **`frame-ml-problem`**. Ask and persist `policy.skore_mode`
+and the project locator (`project.name`, `project.workspace`, optional
+`project.host`) at the beginning of framing (or before the first
+journal write from another skill such as `shape-user-idea`), not at
+first evaluation or workspace setup.
 
-Full deep dive on the Skore Project mode gate. This reference is
-for filling the Project init form or debugging a hub-vs-local
-mismatch.
+Only **`local`** and **`hub`** projects store the skore project
+journal (`objective`, `context`, `modelling_decisions`, experiments,
+notes). **`mlflow`** projects do not store a journal
+(`NotImplementedError`); MLflow remains available as a report
+destination via `sync-ml-reports`.
 
-Cross-referenced from `evaluate-ml-pipeline` (gate owner),
-`add-python-package` (skore extra), `audit-ml-pipeline` § Read-only
-contract.
+Full deep dive on the Skore Project mode gate and `.skore` locator.
+Cross-referenced from `frame-ml-problem` (gate owner),
+`evaluate-ml-pipeline`, `add-python-package` (skore extra), and
+`audit-ml-pipeline` § Read-only contract.
+
+## Opening the project
+
+CLI commands, `materialize.py`, `experiments/<name>.py`, and
+`audit/<name>.py` all open the configured project via:
+
+```python
+from skore_skills.project import open_project
+
+project = open_project(PROJECT_ROOT)
+```
+
+`open_project(PROJECT_ROOT)` reads `skore_mode` and `project.*` from
+`.skore` and constructs the `skore.Project` below. Switching between
+`local` and `hub` in `sync-ml-reports` updates `.skore` without
+rewriting experiment or audit files.
 
 ## Project init forms — concrete side-by-side
 
@@ -83,15 +104,15 @@ Source: https://docs.skore.probabl.ai/stable/reference/api/skore.Project.html
 
 ## The gate — AskUserQuestion shape
 
-Fires at first evaluation, before `skore.evaluate`. Never silent,
-and **always presents all three options** (`local` / `hub` /
-`mlflow`) as selectable choices — even if the user has used skore
-in `local` mode in prior projects, **and even if the current folder
+Fires at the beginning of framing (before the first journal write).
+Never silent, and **always presents the journal modes** (`local` /
+`hub`) as selectable choices — even if the user has used skore in
+`local` mode in prior projects, **and even if the current folder
 already contains skore-hub configuration** (`SKORE_HUB_URI`,
 `SKORE_HUB_API_KEY`, or a row from `skore hub api-key list`).
-Detected hub config is *detection, not a decision*: it MAY set
-the highlighted default, but it MUST NOT remove `mlflow` or
-`local` from the list.
+Detected hub config is *detection, not a decision*: it MAY set the
+highlighted default, but it MUST NOT skip asking. (MLflow does not
+support the journal and stays available via `sync-ml-reports`.)
 
 ### Structured pick with default and follow-up
 
@@ -101,10 +122,6 @@ the highlighted default, but it MUST NOT remove `mlflow` or
    - `hub` — artifacts on https://skore.probabl.ai, requires
      account + workspace access, recommended for team
      collaboration.
-   - `mlflow` — artifacts pushed to an MLflow tracking server (the
-     skore `skore[mlflow]` backend integration), recommended when
-     the team already runs MLflow or standardizes on it for
-     experiment storage.
 
    Default proposal: `local`.
 
@@ -139,7 +156,8 @@ the highlighted default, but it MUST NOT remove `mlflow` or
    unless the user asked to replace a key. Do not read
    `~/.skore.hub/credentials.json` or `.skore` for the secret.
 
-3. **MLflow tracking URI** (only when mode is `mlflow`). Free-form
+3. **MLflow tracking URI** (only for `sync-ml-reports`, never a
+   framing choice). Free-form
    string — the `tracking_uri=` passed to `skore.Project(...)`.
    The agent **cannot** infer the server address; the user must
    supply it. Accept the forms MLflow itself accepts:
@@ -159,59 +177,65 @@ the highlighted default, but it MUST NOT remove `mlflow` or
 
 ### Free-text resolution
 
-- Explicit naming of `local` / `hub` / `mlflow` resolves
-  immediately.
+- Explicit naming of `local` / `hub` resolves immediately.
 - "use the cloud one" / "store remotely" → `hub`.
 - "store locally" / "no account" → `local`.
-- "push to mlflow" / "our mlflow server" / "track in mlflow" →
-  `mlflow` (then ask for the tracking URI).
+- "push to mlflow" / "our mlflow server" / "track in mlflow" → not a
+  framing choice: MLflow stores no journal. Offer `local` or `hub`
+  for the project and point to `sync-ml-reports` for pushing reports
+  to MLflow.
 - Urgency phrasing ("quick" / "you pick") does NOT resolve — falls
   through to the structured ask.
 
 ## What the gate determines
 
-The recorded `skore mode:` decision drives three downstream
+The recorded mode and project locator drive three downstream
 artifacts:
 
-| Downstream artifact | local-mode shape | hub-mode shape | mlflow-mode shape |
-|---|---|---|---|
-| `<SKORE_PROJECT_INIT>` in `experiments/NN_*.py` and `audit/NN_*.py` | `skore.Project(name="<project-name>", mode="local", workspace=str(PROJECT_ROOT / "reports"))` | `skore.Project(name="<project-name>", mode="hub", workspace="<hub-workspace>", host="<hub-host>")` | `skore.Project(name="<experiment-name>", mode="mlflow", tracking_uri="<mlflow-tracking-uri>")` |
-| Skore install (via `add-python-package`) | `env add-skore --mode local --execute` | `env add-skore --mode hub --execute` | `env add-skore --mode mlflow --execute` (the `mlflow>=3` pin is encoded) |
-| `policy.skore_mode` (`.skore`) | `local` | `hub` | `mlflow` |
+| Downstream artifact | local | hub |
+|---|---|---|
+| Project opened by `open_project(PROJECT_ROOT)` in CLI commands, `materialize.py`, `experiments/<name>.py`, and `audit/<name>.py` | `skore.Project(name=<project.name>, mode="local", workspace=<project.workspace>)` | `skore.Project(name=<project.name>, mode="hub", workspace=<project.workspace>, host=<project.host>)` |
+| Skore install (via `add-python-package`) | `env add-skore --mode local --execute` | `env add-skore --mode hub --execute` |
+| `policy.skore_mode` (`.skore`) | `local` | `hub` |
 
-`name=` is a bare project name in **all three** modes — local uses it
-directly, hub uses it as the Hub project name, mlflow uses it as the
-MLflow experiment name. What changes is the **companion kwarg**:
-`workspace=` is required by local (an on-disk directory `Path`) and by
-hub (the Hub workspace identifier `str`). Hub also takes `host=`
-unless `SKORE_HUB_URI` is already that host. MLflow takes
-`tracking_uri=` instead and rejects `workspace=`. These are not "swap
-one word" differences; the substitution marker exists precisely
-because the companion kwargs change.
+`name=` is a bare project name in both modes — local uses it
+directly, hub uses it as the Hub project name. `workspace=` is the
+on-disk directory for local and the Hub workspace identifier for hub.
+Hub also takes `host=` unless `SKORE_HUB_URI` is already that host.
+`mlflow` is not a journal mode: `open_project` rejects it, so
+`sync-ml-reports` is the only skill that handles an MLflow endpoint.
 
 ## Persistence
 
-Record the mode with `python -m skore_skills policy set
-skore_mode <local | hub | mlflow>`. If **local**, create
-`reports/` if missing (`mkdir`, exist_ok) and do not write a
-README. If **hub** or **mlflow**, do not create `reports/` —
-that directory is the on-disk Project store only. Hub workspace
-names, Hub hosts, and MLflow tracking URIs live in the experiment's
-`<SKORE_PROJECT_INIT>` block, not in JOURNAL. On later sessions,
-read `status.policy.skore_mode` and skip re-asking.
+Record the mode and project locator in `.skore`:
 
-## Post-put report locator
+```bash
+python -m skore_skills policy set skore_mode <local | hub>
+python -m skore_skills policy set project.name <project-name>
+python -m skore_skills policy set project.workspace <workspace>
+```
 
-`Project.put(key, report)` returns `None` in every mode. After it
-succeeds, preserve stdout and use the newest matching-key row from
-`project.summarize().frame()` as the source of the report id. Store
-one normalized Markdown locator in the design note and JOURNAL:
+If **local**, `<workspace>` defaults to `reports`; create `reports/`
+if missing (`mkdir`, exist_ok) and do not write a README. If **hub**,
+also record `policy set project.host <host>` (unless `SKORE_HUB_URI`
+is already set) and do not create `reports/`. On later sessions, read
+`status.policy.skore_mode` and `status.policy.project` and skip
+re-asking.
+
+## Post-run report locator
+
+`experiment.run(...)` stores the report under `experiment.name` with
+`report.id == experiment.id` and prints the Hub URL in Hub mode.
+After it succeeds, preserve stdout and use the newest matching-key
+row from `project.summarize().frame()` (`index.get_level_values("id")`)
+as the source of the backend report id (`id.txt`). Store one
+normalized Markdown locator in `locator.txt`:
 
 | Mode | Locator |
 |---|---|
 | local | `local workspace: [reports/](../reports/) · id: <id>`; the user-facing message also gives the resolved absolute `reports/` path |
 | hub | Exact `Consult your report at …` URL printed by `put`, plus the id. If older Skore prints no report URL, link the Hub project landing page and label it as a project link |
-| mlflow | Exact emitted `View run …` URL when available; otherwise the standard run URL only for HTTP(S) tracking. Non-HTTP or nonstandard tracking records URI + experiment id + run id as text |
+| mlflow (sync only) | Exact emitted `View run …` URL when available; otherwise the standard run URL only for HTTP(S) tracking. Non-HTTP or nonstandard tracking records URI + experiment id + run id as text |
 
 Do not synthesize Hub report URLs: the frontend URL is backend
 owned. Do not link local serialized report files: their layout is
@@ -222,118 +246,17 @@ URIs into guessed browser URLs. A missing locator is
 ## Switching mid-project
 
 Do not silently change a recorded mode. If the user asks to
-switch destination or migrate existing reports, load
+switch destination or migrate existing reports/journal, load
 **`sync-ml-reports`** when that skill is installed (it runs
-`skore sync`, then — on switch intent — `policy set`, Project
-init rewrite, extras, and a JOURNAL History divider). If that
-skill is missing, one-line skip; do not invent `skore sync` or
-`Project.sync` from this reference.
-
-## Anatomy of the substitution
-
-The `<SKORE_PROJECT_INIT>` marker is a **comment line** inside the
-template that signals the start of the Project init block. The
-substitution replaces the comment AND the block that follows it
-(up to the next blank line) with the mode-appropriate code. The
-marker comment itself **is removed** in the substituted file —
-it's not a permanent anchor, it's a scaffold-time signal.
-
-### Authoritative experiment skeleton before substitution
-
-Use the experiment call shapes in
-`evaluate-ml-pipeline/references/skrub_interop.md`; there is no
-packaged `templates/experiment.py` file. The relevant Project-init
-block starts as:
-
-```python
-# %%
-# <SKORE_PROJECT_INIT>
-project = skore.Project(
-    name="<project-name>",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
-)
-```
-
-### After substitution — local mode
-
-Replacing `<project-name>`, keeping the rest:
-
-```python
-# %%
-project = skore.Project(
-    name="load-forecast",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
-)
-```
-
-### After substitution — hub mode
-
-The whole block (including the `# %%` cell marker) is rewritten to
-the Hub `Project` shape. There is no `login` call:
-
-```python
-# %%
-project = skore.Project(
-    name="load-forecast",
-    mode="hub",
-    workspace="acme-corp",
-    host="<hub-host>",
-)
-```
-
-Note that in the hub form:
-
-- `workspace=` is **kept**, but carries the **Hub workspace name**
-  (`"acme-corp"`), not an on-disk directory.
-- `host=` is the Hub address. Write it in the file so a later run
-  does not depend on `SKORE_HUB_URI` in the shell.
-- `name=` stays the bare project name (no slash join).
-- Do not call `skore.login`. The key comes from
-  `skore hub api-key generate` or `SKORE_HUB_API_KEY`.
-
-### After substitution — mlflow mode
-
-The block is rewritten to drop `workspace=` and add the
-`tracking_uri=` recorded at G-SKORE-MODE. No `login(...)`:
-
-```python
-# %%
-project = skore.Project(
-    name="load-forecast",
-    mode="mlflow",
-    tracking_uri="http://127.0.0.1:5000",
-)
-```
-
-Note that in the mlflow form:
-
-- `workspace=` is **gone** — `tracking_uri=` replaces it.
-- `name=` is the **MLflow experiment name** (bare, no slash join).
-- no `login(...)` — authentication, if any, is the MLflow server's
-  concern, handled out-of-band (env vars / server config), not by
-  skore.
-- `project.put("<stem>", report)` creates a run named `<stem>`
-  under the experiment.
-
-### Audit-file copy rule
-
-For `audit/<stem>.py`: the same substitution rule applies, but with
-one extra constraint — the substituted block must match what
-`experiments/<stem>.py` actually contains, byte-for-byte (modulo
-formatting). Read the experiment file first, copy its Project init
-block, paste into the audit's substitution marker.
-
-**Do not re-derive from the `skore mode:` decision alone** — a typo
-or formatting drift would silently open a different Project. See
-the `audit-ml-pipeline` Forbidden shortcuts row "Substituting
-`<SKORE_PROJECT_INIT>` in audit independently of the experiment".
+`skore sync`, then — on switch intent between `local` and `hub` —
+updates `.skore` `skore_mode` and `project.*` and installs extras).
+If that skill is missing, one-line skip; do not invent `skore sync`
+or `Project.sync` from this reference.
 
 ## Out of scope
 
-- **Running / provisioning the MLflow server.** When the user picks
-  `mlflow`, the gate captures the `tracking_uri=` but does NOT
+- **Running / provisioning the MLflow server.** When `sync-ml-reports`
+  targets MLflow, it captures the `tracking_uri=` but does NOT
   stand up the tracking server, create the backing database, or
   configure object storage. A reachable server (or a local
   `file:`/`sqlite:` backend) at the supplied URI is the user's

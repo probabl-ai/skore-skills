@@ -111,21 +111,21 @@ def test_cli_path_argument(tmp_path: Path) -> None:
     assert json.loads(result.output)["tips"] == ["SKD006", "SKD012"]
 
 
-def test_cli_stem_and_missing_args(
+def test_cli_name_and_missing_args(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    digest = tmp_path / "scratch" / "audit" / "01_x" / "audit.md"
+    digest = tmp_path / "scratch" / "audit" / "baseline" / "audit.md"
     digest.parent.mkdir(parents=True)
     digest.write_text(DIGEST, encoding="utf-8")
-    result = CliRunner().invoke(cli, ["audit", "finding", "--stem", "01_x"])
+    result = CliRunner().invoke(cli, ["audit", "finding", "--name", "baseline"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.output)["issues"] == ["SKD002"]
 
     missing = CliRunner().invoke(cli, ["audit", "finding"])
     assert missing.exit_code == 2
 
-    absent = CliRunner().invoke(cli, ["audit", "finding", "--stem", "nope"])
+    absent = CliRunner().invoke(cli, ["audit", "finding", "--name", "nope"])
     assert absent.exit_code == 1
     assert json.loads(absent.output)["finding"] == UNAVAILABLE
 

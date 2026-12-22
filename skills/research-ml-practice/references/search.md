@@ -27,7 +27,7 @@ EDA cells (spatial autocorrelation of the target, cap/censor
 share, occupancy outliers as flags) — not transformers or
 learners.
 
-JOURNAL and EDA findings are **context** for that rewrite.
+Project journal and EDA findings are **context** for that rewrite.
 They are not search strings and not the extras list unless a
 fetched source supports them.
 
@@ -35,7 +35,7 @@ fetched source supports them.
 
 Canned question from explore (or equivalent):
 
-> Given the kind of problem in JOURNAL (domain, task,
+> Given the kind of problem in the project journal (domain, task,
 > constraints) and the kinds of structure already seen in EDA
 > (not the dataset’s proper name), what extra measurements on
 > a raw table like this are still worth doing?
@@ -44,7 +44,7 @@ Loop (no Wolfram / maps / image gen; no Python plots here):
 
 1. **Scratchpad** in the note: problem class (no dataset
    name); query type straightforward / breadth-first /
-   depth-first; what JOURNAL + EDA already covered.
+   depth-first; what the project journal + EDA already covered.
 2. **Wide-net:** 2–4 parallel distinct-angle searches
    (practice, pitfalls, domain EDA extras). Bake the
    abstracted domain/task, not the table name. Example

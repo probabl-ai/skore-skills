@@ -39,7 +39,7 @@ in the question.
    this turn: selected →
    `python -m skore_skills policy set notebooks true` (or `site`);
    a box the user does not select → `false`. Do not leave them
-   `null`. Do not write notebooks or site into JOURNAL; policy
+   `null`. Do not write notebooks or site into the project journal; policy
    is the record.
 4. Load each selected child only if `status.skills.<id>` is true;
    else one-line skip. Do not invent that skill's steps:

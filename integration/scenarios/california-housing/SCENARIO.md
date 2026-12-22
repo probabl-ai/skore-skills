@@ -55,22 +55,25 @@ checkout at `{{SKILLS_REPO}}` and supplied that checkout's
 
 - Frame from `DATA.md` and the written data analysis. Do not
   explore again.
+- Store the skore project locally (`skore_mode: local`, project name
+  `housing`, workspace `reports`).
 - Prediction goal: `point_predictions`.
 - Deployment: `iid`.
-- Horizon, gap, generalize-to, known at predict, and time role: `n/a`.
+- Known at predict: `n/a`. (Horizon, gap, generalize-to, and time role
+  do not apply and are stored as `null`.)
 - Metric role: `point_error`.
 - Metric: `RMSE`.
 - Baseline: `dummy`.
 - Baseline note: mean house value.
 - Folds: `2`.
-- Those answers lock the table and write the baseline design note.
-  Do not ask to lock them, and do not ask whether to build that
-  baseline.
+- Those answers complete framing and create the baseline experiment
+  with its design notes. Do not ask to confirm them, and do not ask
+  whether to build that baseline.
 
 ## Baseline
 
-- Approve the design note.
-- Evaluate and keep the report local.
+- Approve the design notes.
+- Evaluate the baseline.
 - Review the result.
 - When the audit digest is ready, close the audit. That choice is
   already made: do not ask again, and do not add an additional
@@ -78,9 +81,9 @@ checkout at `{{SKILLS_REPO}}` and supplied that checkout's
 
 ## Backlog and next experiment
 
-- Promote the first open idea into the backlog.
-- Set every other open idea aside.
-- Take backlog item `B1` as the next experiment.
-- Approve its design note. Do not ask to confirm the proposal.
+- Promote the first `aside` idea into the backlog.
+- Leave every other `aside` idea aside.
+- Take that promoted backlog experiment as the next experiment.
+- Approve its design notes. Do not ask to confirm the proposal.
 - Build and smoke-test that second experiment.
 - Stop before evaluating the second experiment.

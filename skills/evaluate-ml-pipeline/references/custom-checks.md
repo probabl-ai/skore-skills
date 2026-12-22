@@ -11,11 +11,11 @@ https://docs.skore.probabl.ai/stable/auto_examples/technical_details/plot_custom
 Custom checks inspect the **report**. They are not DataOp scoring
 and do not go through `build-ml-pipeline`.
 
-## Subclass `Check` before `Project.put`
+## Subclass `Check` for report inspection
 
-Define a named module-level subclass in `experiments/NN_*.py`.
-Project storage pickles the check registry; nested classes and
-lambdas are not the portable contract.
+Define a named module-level subclass in `src/<pkg>/checks.py`, so the
+experiment, evaluation, and audit files can all import it. Nested
+classes and lambdas are not portable.
 
 ```python
 from skore import Check, CheckNotApplicable
@@ -64,23 +64,26 @@ reports.
 Do not reimplement SKD\* (the gallery's high-variance CV check
 overlaps SKD003 — pedagogical only).
 
-The ordering is mandatory:
+## Add it again after every load
+
+The stored report does not keep custom checks: one returned by
+`project.get` only runs the built-in checks. Add the check to the
+report object each time, before `report.checks.summarize()`:
 
 ```python
-report = skore.evaluate(...)
+from <pkg>.checks import HighFeatureCount
+
 report.checks.add([HighFeatureCount()])
-report.checks.summarize()
-project.put(STEM, report)
+checks = report.checks.summarize()
 ```
 
-`report.checks.summarize()` with no arguments is required before
-every `project.put`, including when no custom check is added.
-Do not pass `fast_mode` or `ignore`. Call it after `add` so the
-custom check is in the stored results. `Project.put` stores that
-cache. A later audit reads it and does not recompute those
-checks. Adding a check after `put` changes only the in-memory
-report until another `put`. `add` does not replace built-in SKD
-checks.
+Put these lines in:
 
-Audit reads the bare `report.checks.summarize()` Display; do not call
-`checks.add` from `audit/` (no `put` there).
+- `experiments/<name>.py`, after `experiment.run(...)`;
+- the `<CHECKS>` block of `scratch/results/<name>/materialize.py`, which
+  runs on the first evaluation and on later reloads;
+- the `<CHECKS>` block of `scratch/audit/<name>/materialize.py`, and
+  `audit/<name>.py` after `project.get`.
+
+`add` does not replace built-in SKD checks. Do not pass `fast_mode`
+or `ignore`.

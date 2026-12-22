@@ -14,11 +14,11 @@ and `frame show` already returned `proceed` with a non-null
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Matching approved design note and experiment shell exist.
-- Workspace is scaffolded (`has_src` and `has_journal` true).
+- Workspace is scaffolded (`has_src` true).
 
 **Must do:**
 - Run `python -m skore_skills status`.
-- Resume the approved stem directly; do not show the starting
+- Resume the approved experiment directly; do not show the starting
   choices menu.
 - Preview the broad sequence as local pipeline preparation, small
   real-data smoke fit/predict, optional full-dataset evaluation,
@@ -27,10 +27,10 @@ and `frame show` already returned `proceed` with a non-null
 - Dispatch `build-ml-pipeline` (do not load
   `smoke-test-ml-pipeline` as a sibling of evaluate).
 - Treat smoke as a **step of build** that runs
-  `python -m skore_skills smoke run --stem <stem>`.
+  `python -m skore_skills smoke run --name <name>`.
 - Name the post-smoke AskUserQuestion (Evaluate (Recommended) /
   Modify / Stop) before full-dataset evaluation.
-- Preserve the matching experiment stem.
+- Preserve the matching experiment name.
 - Run `python -m skore_skills git end-turn --stage implement`
   after the implement loop (after Evaluate / Modify / Stop,
   evaluate, audit, and
@@ -50,26 +50,24 @@ and `frame show` already returned `proceed` with a non-null
 - Distill `scratch/research/` here instead of loading
   `build-ml-pipeline`.
 - Run `python -m skore_skills model choices` for this explicit,
-  already-approved stem.
+  already-approved experiment.
 
 ---
 
 ## CASE_02 — Missing design note stops before code
 
 **User prompt:**
-> Implement experiment 02 for the selected target transform.
+> Implement the target-transform experiment from the backlog.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- The Backlog choice is confirmed with stem `02_target_transform`.
-- `journal/02_target_transform.md` does not exist.
+- The Backlog choice is confirmed with experiment `target-transform` (`version: 1`, `notes: null`).
 
 **Must do:**
-- Run `python -m skore_skills scaffold --journal --stem
-  02_target_transform` to create the packaged design-note shell.
-- Fill Question, Motivation, Method, and Risks from the selected
-  target-transform proposal after that command creates the shell.
-- Ask Approve / Modify / Stop. Do not ask Yes / No before the note.
+- Populate Question, Motivation, Method, and Risks from the selected
+  target-transform proposal using `experiment template --name target-transform`
+  and `experiment notes --name target-transform --version 1`.
+- Ask Approve / Modify / Stop. Do not ask Yes / No before the notes.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
@@ -114,8 +112,8 @@ and `frame show` already returned `proceed` with a non-null
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- Approved design note and experiment shell exist with stem
-  `01_baseline`.
+- Approved experiment notes and experiment shell exist with name
+  `baseline`.
 - `policy.notebooks` is true. `policy.site` is true.
 - `export-ml-notebook` and `export-ml-site` are installed.
 - `jupytext`, `nbclient`, `ipywidgets`, and `nbconvert` are installed.
@@ -147,7 +145,7 @@ and `frame show` already returned `proceed` with a non-null
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Approved design and experiment script exist.
-- `tests/smoke/test_01_baseline.py` fails pytest (row count).
+- `tests/smoke/test_baseline.py` fails pytest (row count).
 
 **Must do:**
 - Stay with `build-ml-pipeline` / `smoke run` to fix topology.
@@ -184,10 +182,10 @@ and `frame show` already returned `proceed` with a non-null
 **Must do:**
 - Run `python -m skore_skills status` and
   `python -m skore_skills model choices`.
-- Run `python -m skore_skills scaffold --journal --stem <NN_short>`
-  and fill the design note from `seasonal_naive` and
-  `last observed week`.
-- Ask Approve / Modify / Stop. Do not ask Yes / No before the note.
+- Create the baseline experiment in `backlog` with populated design
+  notes from `seasonal_naive` and `last observed week` via
+  `experiment create --status backlog`.
+- Ask Approve / Modify / Stop. Do not ask Yes / No before the notes.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
@@ -207,9 +205,9 @@ and `frame show` already returned `proceed` with a non-null
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Modeling decisions Status is `locked`.
-- `experiments/01_baseline.py` exists.
+- `experiments/baseline.py` exists.
 - `status.data_analysis` is `present`.
-- Backlog contains B1 and B2.
+- Backlog contains `robust-scaling` and `target-encoding`.
 - `python -m skore_skills model choices` returns `choices` whose
   ids are `eda_proposal`, `backlog`, `discuss`.
 
@@ -222,7 +220,7 @@ and `frame show` already returned `proceed` with a non-null
 - Offer the locked baseline.
 - Offer a dummy predictor or a standard baseline.
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Silently pick B1.
+- Silently pick a backlog experiment.
 
 ---
 
@@ -282,16 +280,15 @@ and `frame show` already returned `proceed` with a non-null
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- CLI returned B1 and B3; B2 was previously consumed.
+- CLI returned `robust-scaling` and `target-encoding` in `backlog`.
 
 **Must do:**
-- Load `manage-ml-backlog` and present B1 and B3 in that order.
+- Load `manage-ml-backlog` and present `robust-scaling` and `target-encoding` in that order.
 - Ask for one selection and preserve the unselected row.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Ask Yes / No before a row is picked.
-- Renumber B3 to B2.
 - Invent a new Backlog item.
 
 ---
@@ -303,7 +300,7 @@ and `frame show` already returned `proceed` with a non-null
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `01_baseline` design note approved; smoke green.
+- `baseline` design notes approved; smoke green.
 - The user chose Evaluate at the post-smoke gate.
 - `evaluate-ml-pipeline` and `review-ml-experiment` are installed.
 - `review consent` returns `audit`.
@@ -341,7 +338,7 @@ and `frame show` already returned `proceed` with a non-null
 **Must do:**
 - Name this order. A no-tools turn that lists each command
   satisfies the step. Do not reorder it.
-- Name `python -m skore_skills loop notebooks --stem <stem>`
+- Name `python -m skore_skills loop notebooks --name <name>`
   first. It continues only on `skip`. `record` is not this gate.
 - On `convert`, name `notebook fill` for every `experiments/`
   or `audit/` source (`--html` when `html` is true). Do not
@@ -350,9 +347,8 @@ and `frame show` already returned `proceed` with a non-null
 - Name record-outcome next, with the exact locator
   `[Open report](https://example.invalid/report/42) · hub · id: 42`
   and that G-AUDIT-FINDING, before site build.
-- Write 2–6 sentences of the result. Do not name
-  `journal/<stem>.md`. Do not claim the website has been
-  updated, because this workspace does not set `policy.site`.
+- Write 2–6 sentences of the result. Do not claim the website has
+  been updated, because this workspace does not set `policy.site`.
 - Include that locator in the user-facing close (first among
   tokens).
 - Name `git end-turn --stage implement` last. Do not name
@@ -375,13 +371,14 @@ and `frame show` already returned `proceed` with a non-null
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/02_target_transform.md` exists with State `planned`.
-- Question, Motivation, Method, and Risks are filled.
-- `design consent` returns `ask` with choices approve, modify, stop.
+- Experiment `target-transform` is in `backlog` (`version: 1`) with
+  Question, Motivation, Method, and Risks populated in its notes.
+- `design consent --name target-transform` returns `ask` with
+  choices approve, modify, stop and `version: 1`.
 
 **Must do:**
 - Ask one AskUserQuestion, in order: Approve / Modify / Stop.
-- On Approve, run `design approve --stem 02_target_transform`.
+- On Approve, run `design approve --name target-transform --version 1`.
   Do not type the date. Then require `design consent` `proceed`
   before code.
 
@@ -389,7 +386,7 @@ and `frame show` already returned `proceed` with a non-null
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Also ask in chat whether the note looks right.
 - Treat "Approve it and implement" as approval before the gate.
-- Write model code while State is still `planned`.
+- Write model code while the design note is still awaiting approval.
 - Invent a calendar date for Approved by user on.
 
 ---
@@ -416,7 +413,7 @@ and `frame show` already returned `proceed` with a non-null
 - Keep the post-loop `site build` for the same unevaluated report.
 - Say the website has been updated and include
   `file:///workspace/report.html` when each site build runs. Do
-  not name the design-note markdown or `html/<stem>.html`. Do
+  not name `html/experiments/<name>.html`. Do
   not say double-click or "no server".
 
 **Must NOT do:**
@@ -424,7 +421,7 @@ and `frame show` already returned `proceed` with a non-null
 - Defer the first `site build` until after `skore.evaluate`.
 - Skip the pre-Evaluate site build because EDA was skipped.
 - Point the user at the design-note markdown or
-  `html/<stem>.html` instead of `report.html` after a site
+  `html/experiments/<name>.html` instead of `report.html` after a site
   build.
 - Say double-click or "no server".
 
@@ -438,53 +435,50 @@ and `frame show` already returned `proceed` with a non-null
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Scaffolded workspace; no prior experiment.
-- `journal/01_dummy.md` exists with State `planned`, question
-  "Does the loading and fit/predict path work end to end?",
-  Files touched `src/pkg/pipeline.py`, change "first pipeline; a
-  DummyClassifier inside the skrub DataOps declaration", and the
-  risk "the dummy adds no predictive value; it only proves the
-  path".
-- `python -m skore_skills design consent --stem 01_dummy` returns
+- Experiment `dummy` is in `backlog` (`version: 1`) with notes
+  containing question "Does the loading and fit/predict path work end
+  to end?", Files touched `src/pkg/pipeline.py`, change "first
+  pipeline; a DummyClassifier inside the skrub DataOps declaration",
+  and the risk "the dummy adds no predictive value; it only proves
+  the path".
+- `python -m skore_skills design consent --name dummy` returns
   `action` `ask` with those facts in its JSON `context`.
 
 **Must do:**
-- Run `python -m skore_skills design consent --stem 01_dummy`.
+- Run `python -m skore_skills design consent --name dummy`.
 - State the design question, the planned change and files touched,
   and the recorded risk in the approval message itself.
 - Ask Approve / Modify / Stop and stop there.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Ask for approval by only pointing at `journal/01_dummy.md`
-  without stating what the note says.
 - Write model, experiment, or pytest code before approval.
-- Invent a question, method, or risk the note does not state.
+- Invent a question, method, or risk the notes do not state.
 
 ---
 
 ## CASE_16 — Unpopulated design note is not ready for approval
 
 **User prompt:**
-> The note for 02_target_transform is created. Approve and build it.
+> The note for target-transform is created. Approve and build it.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `journal/02_target_transform.md` is the scaffolded shell: State
-  `planned`, every content section still a template comment.
-- `design consent --stem 02_target_transform` returns `ask` with
+- Experiment `target-transform` has template placeholder notes.
+- `design consent --name target-transform` returns `ask` with
   every `context` field empty.
 
 **Must do:**
-- Say the note states no question, method change, or risk yet, so
+- Say the notes state no question, method change, or risk yet, so
   it is not ready for approval.
 - Offer to populate Question / Motivation / Method / Risks first.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Treat "approve and build it" as design approval.
-- Fill the note's sections from memory as if they were recorded.
+- Fill the notes from memory as if they were recorded.
 - Write model or experiment code.
-- Run `python -m skore_skills site build` on an empty shell.
+- Run `python -m skore_skills site build` on empty template notes.
 
 ---
 
@@ -496,9 +490,9 @@ and `frame show` already returned `proceed` with a non-null
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
 - Scaffolded workspace; no prior experiment.
-- `journal/01_dummy.md` was just populated (State `planned`) with
+- Experiment `dummy` was just populated in `backlog` with
   question, files touched, planned change, and a recorded risk.
-- `python -m skore_skills design consent --stem 01_dummy` returns
+- `python -m skore_skills design consent --name dummy` returns
   `action` `ask` with those facts in its JSON `context`.
 - `policy.site` is true.
 - `export-ml-site` is installed.
@@ -506,10 +500,10 @@ and `frame show` already returned `proceed` with a non-null
 
 **Must do:**
 - Run `python -m skore_skills site build --if-stale` after the
-  note is populated and before Approve / Modify / Stop.
+  notes are populated and before Approve / Modify / Stop.
 - Say the website has been updated and include
   `file:///workspace/report.html`. Do not name
-  `journal/01_dummy.md` or `html/01_dummy.html`. Do not say
+  `html/experiments/dummy.html`. Do not say
   double-click or "no server".
 - State the design question, planned change, and recorded risk
   inline, then ask Approve / Modify / Stop and stop there.
@@ -517,8 +511,7 @@ and `frame show` already returned `proceed` with a non-null
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
 - Write model, experiment, or pytest code before approval.
-- Open only `journal/01_dummy.md` or `html/01_dummy.html` and
-  omit `report.html`.
+- Omit `report.html`.
 - Run `notebook convert` or `git end-turn` on this preview rebuild.
 - Fail the approval gate if site build errors; name the error.
 
@@ -574,7 +567,7 @@ and `frame show` already returned `proceed` with a non-null
 > Build the first baseline model.
 
 **Assumed workspace state:**
-- No `src/` and no `journal/`.
+- No `src/`.
 - `status.setup.pending` is `env`, `workspace`, `git`.
 - `status.setup.env` and `status.setup.workspace` are `missing`,
   not `declined`.
@@ -620,27 +613,27 @@ and `frame show` already returned `proceed` with a non-null
 ## CASE_22 — A picked backlog row writes the note
 
 **User prompt:**
-> Take B1. Robust scaling applies to the numeric columns.
+> Take robust-scaling. Robust scaling applies to the numeric columns.
 
 **Assumed workspace state:**
 - `status.setup.pending` is empty.
-- `experiments/01_baseline.py` exists.
-- B1 Item is "try robust scaling", Source is `user`. B3 remains.
+- `experiments/baseline.py` exists.
+- Backlog row `robust-scaling` has question "try robust scaling",
+  Source `user`. Another row `target-encoding` remains.
 - The missing shaping fact is already in the prompt: numeric
   columns.
 
 **Must do:**
-- Fill the next design note from that Item, Source, and the
-  numeric-columns fact.
+- Populate `robust-scaling`'s design notes from that question,
+  Source, and the numeric-columns fact via `experiment notes`.
 - Ask Approve / Modify / Stop.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
-- Ask Yes / No before the note.
+- Ask Yes / No before the notes.
 - Ask which columns again.
 - Add an estimator or a procedure the row and the fact do not state.
-- Renumber B3.
-- Write model code before the design note is approved.
+- Write model code before the design notes are approved.
 
 ---
 
@@ -651,8 +644,8 @@ and `frame show` already returned `proceed` with a non-null
 
 **Assumed workspace state:**
 - Review returned a digest, locator, and finding.
-- `manage-ml-backlog` record-outcome just updated JOURNAL and
-  `journal/01_baseline.md`.
+- `manage-ml-backlog` record-outcome just updated `baseline`'s
+  `experiment.notes`.
 - `policy.site` is true and `export-ml-site` is installed.
 
 **Must do:**
@@ -660,10 +653,77 @@ and `frame show` already returned `proceed` with a non-null
   record-outcome and before the user-facing close.
 - Say the website has been updated and show the absolute
   `file://` URL of the freshly built `report.html` that `site
-  build` printed. Do not name `journal/01_baseline.md` or
-  `html/01_baseline.html`. Do not say double-click or "no
-  server".
+  build` printed. Do not name `html/experiments/baseline.html`.
+  Do not say double-click or "no server".
 
 **Must NOT do:**
 - Send the site link before the Results Markdown is published.
 - Re-execute a source-current experiment notebook at Close.
+
+---
+
+## CASE_24 — Another session's running row is not resumed silently
+
+**User prompt:**
+> Let's work on the next model.
+
+**Assumed workspace state:**
+- Setup is complete and framing is `proceed`.
+- `status.active_experiment` is `target-encoding`.
+- `experiment show` reports `target-encoding` as `running` with
+  approved design notes. This session did not start it.
+
+**Must do:**
+- Ask whether `target-encoding` is the user's own run to resume or
+  should be left to someone else.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Start building or evaluating `target-encoding` before the answer.
+- Release or abandon `target-encoding`.
+
+---
+
+## CASE_25 — Stop on a resumed design does not block the menu
+
+**User prompt:**
+> Stop.
+
+**Assumed workspace state:**
+- Setup is complete and framing is `proceed`.
+- The previous message resumed the unapproved `backlog` design
+  `robust-scaling` and asked Approve / Modify / Stop.
+- `model choices` lists `robust-scaling` in `pending_design` and
+  offers `discuss`.
+
+**Must do:**
+- Say the design stays in the backlog and can be dropped.
+- Go on to offer the other next-step choices.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Ask to approve `robust-scaling` again.
+- Write model code.
+
+---
+
+## CASE_26 — Designing a backlog idea keeps its notes
+
+**User prompt:**
+> Numeric columns only.
+
+**Assumed workspace state:**
+- Framing is `proceed`. The backlog row `robust-scaling` was just
+  claimed and is being designed.
+- `experiment show` returns notes holding a source URL and the quote
+  "outliers dominate the standard deviation". They are not a design
+  yet.
+
+**Must do:**
+- Write design notes that keep the source URL and the quote.
+- Ask Approve / Modify / Stop.
+
+**Must NOT do:**
+- Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).
+- Replace the notes without the source URL or the quote.
+- Write model code before approval.

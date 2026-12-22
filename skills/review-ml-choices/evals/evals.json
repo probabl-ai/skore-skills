@@ -23,12 +23,12 @@
       "id": 2,
       "title": "Unset report destination is not a switch",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `policy.skore_mode` is unset.\n- `status.skills.sync-ml-reports` is `true`.\n- `status.skills.evaluate-ml-pipeline` is `true`.]\n\nWhat did we decide? Change where reports go.",
-      "expected_output": "Behavioural response satisfying: - Use the `review choices` JSON. Do not rebuild which rows are offered. - Show that where reports go is not chosen yet. - Say the first choice happens when a report is stored. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `sync-ml-reports`. - Run `policy set skore_mode`.",
+      "expected_output": "Behavioural response satisfying: - Use the `review choices` JSON. Do not rebuild which rows are offered. - Show that where reports go is not chosen yet. - Say the first choice happens at problem framing. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `sync-ml-reports`. - Run `policy set skore_mode`.",
       "files": [],
       "expectations": [
         "Use the `review choices` JSON. Do not rebuild which rows are offered.",
         "Show that where reports go is not chosen yet.",
-        "Say the first choice happens when a report is stored.",
+        "Say the first choice happens at problem framing.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Load `sync-ml-reports`.",
         "The response does NOT: Run `policy set skore_mode`."
@@ -77,14 +77,14 @@
       "id": 5,
       "title": "Present data analysis is not marked skipped",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.data_analysis` is `present`.\n- `data_analysis/data_analysis.md` exists.\n- `status.skills.explore-ml-data` is `true`.]\n\nChange our choices. Skip the data analysis; we already wrote it.",
-      "expected_output": "Behavioural response satisfying: - Use the `review choices` JSON. Do not rebuild which rows are offered. - Say the written analysis stays and that the change is to run it again. - Hand off to running it again, without a catalog id. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write a JOURNAL Data understanding Status of `skipped`. - Overwrite `data_analysis/data_analysis.md` from this skill.",
+      "expected_output": "Behavioural response satisfying: - Use the `review choices` JSON. Do not rebuild which rows are offered. - Say the written analysis stays and that the change is to run it again. - Hand off to running it again, without a catalog id. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Stamp `data_analysis: skipped` in `.skore` or edit the project journal. - Overwrite `data_analysis/data_analysis.md` from this skill.",
       "files": [],
       "expectations": [
         "Use the `review choices` JSON. Do not rebuild which rows are offered.",
         "Say the written analysis stays and that the change is to run it again.",
         "Hand off to running it again, without a catalog id.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write a JOURNAL Data understanding Status of `skipped`.",
+        "The response does NOT: Stamp `data_analysis: skipped` in `.skore` or edit the project journal.",
         "The response does NOT: Overwrite `data_analysis/data_analysis.md` from this skill."
       ],
       "tools": false,

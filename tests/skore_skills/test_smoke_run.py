@@ -24,23 +24,23 @@ def _payload(output: str) -> dict[str, object]:
 
 
 def test_missing_file_is_stop(tmp_path: Path) -> None:
-    payload, code = run_smoke(tmp_path, "01_baseline")
+    payload, code = run_smoke(tmp_path, "baseline")
     assert code == 1
     assert payload["action"] == "stop"
     assert payload["reason"] == "smoke_missing"
 
 
-def test_empty_stem_raises() -> None:
-    with pytest.raises(ValueError, match="stem is required"):
+def test_empty_name_raises() -> None:
+    with pytest.raises(ValueError, match="name is required"):
         run_smoke(Path("."), "  ")
 
 
 def test_green_pytest_is_proceed(tmp_path: Path) -> None:
     _write(
-        tmp_path / "tests" / "smoke" / "test_01_ok.py",
+        tmp_path / "tests" / "smoke" / "test_ok.py",
         "def test_ok():\n    assert True\n",
     )
-    payload, code = run_smoke(tmp_path, "01_ok")
+    payload, code = run_smoke(tmp_path, "ok")
     assert code == 0
     assert payload["action"] == "proceed"
     assert payload["reason"] == "green"
@@ -49,16 +49,16 @@ def test_green_pytest_is_proceed(tmp_path: Path) -> None:
 
 def test_red_pytest_is_stop(tmp_path: Path) -> None:
     _write(
-        tmp_path / "tests" / "smoke" / "test_01_bad.py",
+        tmp_path / "tests" / "smoke" / "test_bad.py",
         "def test_bad():\n    assert False\n",
     )
-    payload, code = run_smoke(tmp_path, "01_bad")
+    payload, code = run_smoke(tmp_path, "bad")
     assert code != 0
     assert payload["action"] == "stop"
     assert payload["reason"] == "red"
 
 
-def test_cli_missing_stem() -> None:
+def test_cli_missing_name() -> None:
     result = CliRunner().invoke(cli, ["smoke", "run"])
     assert result.exit_code == 2
 
@@ -67,7 +67,7 @@ def test_cli_prints_json_when_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["smoke", "run", "--stem", "01_x"])
+    result = CliRunner().invoke(cli, ["smoke", "run", "--name", "missing"])
     assert result.exit_code == 1
     payload = _payload(result.output)
     assert payload["action"] == "stop"
@@ -77,23 +77,23 @@ def test_cli_prints_json_when_missing(
 def test_cli_green(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     _write(
-        tmp_path / "tests" / "smoke" / "test_01_ok.py",
+        tmp_path / "tests" / "smoke" / "test_ok.py",
         "def test_ok():\n    assert True\n",
     )
-    result = CliRunner().invoke(cli, ["smoke", "run", "--stem", "01_ok"])
+    result = CliRunner().invoke(cli, ["smoke", "run", "--name", "ok"])
     assert result.exit_code == 0, result.output
     payload = _payload(result.output)
     assert payload["action"] == "proceed"
 
 
-def test_cli_rejects_blank_stem(
+def test_cli_rejects_blank_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A blank stem is a usage error before pytest starts."""
+    """A blank name is a usage error before pytest starts."""
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["smoke", "run", "--stem", "  "])
+    result = CliRunner().invoke(cli, ["smoke", "run", "--name", "  "])
     assert result.exit_code != 0
-    assert "stem is required" in result.output
+    assert "name is required" in result.output
 
 
 def test_rel_keeps_paths_outside_the_workspace(tmp_path: Path) -> None:

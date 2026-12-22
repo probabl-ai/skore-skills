@@ -1,19 +1,21 @@
 ---
 name: sync-ml-reports
 description: >
-  Copy skore reports between local, Hub, and MLflow, and optionally switch the
-  upload destination. Trigger when the user asks to sync or migrate reports,
-  switch skore mode, upload reports to Hub or MLflow, or pull Hub/MLflow
-  reports onto disk. First G-SKORE-MODE pick stays evaluate-ml-pipeline.
+  Copy skore reports — and between local and Hub, the project journal —
+  between local, Hub, and MLflow, and optionally switch the active
+  destination. Trigger when the user asks to sync or migrate reports or the
+  journal, switch skore mode, upload reports to Hub or MLflow, or pull
+  Hub/MLflow reports onto disk. First mode pick stays in frame-ml-problem.
 metadata:
   modelTier: medium
 ---
 
 # Sync ML Reports
 
-Copy reports with the `skore` CLI. Switch the default destination
-only when the user asked to. Do not evaluate, audit, or invent
-`Project.sync` Python.
+Copy reports (and between local and Hub, the project journal:
+objective, context, modelling decisions, and experiments) with the
+`skore` CLI. Switch the default destination only when the user asked
+to. Do not evaluate, audit, or invent `Project.sync` Python.
 
 ## Human-facing prose
 
@@ -25,44 +27,43 @@ sync table.
 
 ## Procedure
 
-1. Run `python -m skore_skills status`. Read `policy.skore_mode`
-   and `skills`. Open `experiments/` and `audit/` for the
-   `skore.Project(...)` init block: `name=`, Hub `workspace=`,
-   MLflow `tracking_uri=`. Local store is always the workspace
-   `reports/` directory (absolute path). Never omit
-   `--from-workspace` / `--to-workspace` on a **local** endpoint.
+1. Run `python -m skore_skills status`. Read `policy.skore_mode`,
+   `policy.project`, and `skills`. Local store is the configured
+   `project.workspace` (default `reports/`, resolved absolute path).
+   Never omit `--from-workspace` / `--to-workspace` on a **local**
+   endpoint.
 
-2. If `policy.skore_mode` is unset: STOP. First pick is
-   G-SKORE-MODE in `evaluate-ml-pipeline`. Do not ask local / hub
-   / mlflow here. Load that skill only if
-   `status.skills.evaluate-ml-pipeline` is true and the user
-   asked to evaluate; else one-line skip. The close is only this
-   stop: the destination is not chosen yet and is picked when a
-   report is stored. Do not list local, Hub, or MLflow, a
-   workspace name, or a tracking URI. Do not use the
-   source-to-destination close below.
+2. If `policy.skore_mode` is unset: STOP. First pick belongs to
+   `frame-ml-problem`. Do not ask local / hub / mlflow here. Load
+   that skill only if `status.skills.frame-ml-problem` is true and
+   the user asked to frame; else one-line skip. The close is only
+   this stop: the destination is not chosen yet and is picked at
+   problem framing. Do not list local, Hub, or MLflow, a workspace
+   name, or a tracking URI. Do not use the source-to-destination
+   close below.
 
 3. **AskUserQuestion** for any answer not already in the request.
    Ahead of each question, state in 2–4 lines what the answer
-   authorizes — which reports move where, whether `skore_mode` and
-   the Project init lines get rewritten — and the facts it rests
-   on: the current mode, the discovered report count, the
-   endpoint. A file link is an addition, never the context.
+   authorizes — which reports (and journal records, between local and
+   Hub) move where, and whether `.skore` (`skore_mode` and
+   `project.*`) gets updated — and the facts it rests on: the current
+   mode, the discovered report count, the endpoint. A file link is an
+   addition, never the context.
 
-   - **Intent.** Switch default destination (sync, then persist
-     `skore_mode` and rewrite every Project init) vs copy only
-     (sync, leave policy and experiment files).
-   - **Destination** — same three options as G-SKORE-MODE:
-     `local` (disk, no account), `hub` (https://skore.probabl.ai),
-     `mlflow` (tracking server). Hub: ask the workspace name (it
-     MUST NOT contain `/`) and the host URL. Propose
-     `https://skore.probabl.ai`. Confirm a bare host as
-     `https://<host>`. If `SKORE_HUB_URI` is already set, use
-     that host and do not re-ask. MLflow: ask `tracking_uri`;
-     confirm a bare `host:port` as `http://host:port`. Do not
-     default the URI.
-   - **Project name** if `name=` is missing or disagrees across
-     files.
+   - **Intent.** Switch default destination (`local` ↔ `hub`: sync,
+     then update `.skore` `skore_mode` and `project.*`) vs copy only
+     (sync, leave `.skore` unchanged). Switching to `mlflow` is
+     copy-only for reports because MLflow does not store the project
+     journal.
+   - **Destination** — `local` (disk, no account), `hub`
+     (https://skore.probabl.ai), `mlflow` (reports only; tracking
+     server). Hub: ask the workspace name (it MUST NOT contain `/`)
+     and the host URL. Propose `https://skore.probabl.ai`. Confirm a
+     bare host as `https://<host>`. If `SKORE_HUB_URI` is already
+     set, use that host and do not re-ask. MLflow: ask
+     `tracking_uri`; confirm a bare `host:port` as
+     `http://host:port`. Do not default the URI.
+   - **Project name** if `policy.project.name` is missing.
    - **Dry-run first** vs transfer now.
 
    If intent is **switch** and destination equals
@@ -89,9 +90,10 @@ sync table.
    replace a key. Do not call `skore.login`. Do not read
    `~/.skore.hub/credentials.json` or `.skore` for the secret.
 
-6. Build `skore sync`. If `skore` is not on PATH, name the
-   `skore` console script from the skore package and stop. Do
-   not call `skore.Project.sync` in Python.
+6. Build `skore sync` (between `local` and `hub`, `skore sync` copies
+   both reports and the project journal). If `skore` is not on PATH,
+   name the `skore` console script from the skore package and stop.
+   Do not call `skore.Project.sync` in Python.
 
    ```bash
    skore sync <project> --from=<source_mode> --to=<dest_mode>
@@ -119,51 +121,34 @@ sync table.
    synchronize.` is success (nothing to copy; a **switch** may
    still continue).
 
-7. **Switch intent only**, after a successful (or empty) sync:
-   `python -m skore_skills policy set skore_mode <dest>`.
-   Rewrite every Project init in `experiments/` and `audit/` to
-   the destination form below (audit must match the paired
-   experiment, byte-for-byte modulo formatting). Full variants:
-   `evaluate-ml-pipeline/references/g_skore_mode.md`.
+7. **Switch intent only** (`local` ↔ `hub`), after a successful (or
+   empty) sync: update the project locator in `.skore`:
 
-   ```python
-   # local
-   skore.Project(
-       name="<project-name>",
-       mode="local",
-       workspace=str(PROJECT_ROOT / "reports"),
-   )
-   # hub — no skore.login
-   skore.Project(
-       name="<project-name>",
-       mode="hub",
-       workspace="<hub-workspace>",
-       host="<hub-host>",
-   )
-   # mlflow
-   skore.Project(
-       name="<experiment-name>",
-       mode="mlflow",
-       tracking_uri="<mlflow-tracking-uri>",
-   )
+   ```bash
+   python -m skore_skills policy set skore_mode <dest>
+   python -m skore_skills policy set project.name <project-name>
+   python -m skore_skills policy set project.workspace <workspace>
    ```
-   If dest is **local**, `mkdir reports` (`exist_ok`); no README.
-   If **hub** or **mlflow**, do not create `reports/`.
-   If `journal/JOURNAL.md` exists, insert a `---` under History
-   and one line `skore_mode: <old> → <dest> (sync-ml-reports)`.
-   Missing journal → skip in one line; do not paste a JOURNAL
-   body.
 
-   **Copy-only:** do not `policy set`, rewrite init, mkdir, or
-   edit JOURNAL.
+   Set `policy set project.host <host>` when switching to `hub`
+   (or `policy set project.host none` when switching to `local`).
+   Because `experiments/<name>.py`, `audit/<name>.py`, and CLI
+   commands all open the project via `open_project(PROJECT_ROOT)`,
+   updating `.skore` switches every script without rewriting files.
+   If dest is **local**, `mkdir reports` (`exist_ok`); no README.
+   If **hub**, do not create `reports/`.
+
+   **Copy-only:** do not `policy set` or mkdir.
 
 ## Stop conditions
 
-- Do not steal first G-SKORE-MODE when `skore_mode` is unset.
+- Do not steal first mode pick when `skore_mode` is unset.
+- Do not switch the active journal destination to `mlflow` (copy
+  reports only; MLflow does not store the project journal).
 - Do not silently change a recorded mode; switch requires the
   switch intent (or an explicit user request to switch).
 - Do not `git commit`.
-- Do not evaluate, `project.put`, or audit.
+- Do not evaluate, `experiment.run`, `project.put`, or audit.
 - Do not pass `*-workspace` on an MLflow endpoint.
 - Do not omit `*-workspace` on a local or Hub endpoint.
 
@@ -174,9 +159,10 @@ sync table.
 This close applies only after a sync. An unset `policy.skore_mode`
 uses the step-2 stop instead.
 
-Short story: source → destination, whether policy changed, and
-the `skore sync` table or `No reports to synchronize.` Do not
-dump experiment files.
+Short story: source → destination (noting that the project journal
+synced too between local and Hub), whether policy changed, and the
+`skore sync` table or `No reports to synchronize.` Do not dump
+experiment files.
 
 Then `python -m skore_skills git end-turn --stage evaluate`
 (the persist bucket for this work; this is not a CV run). If

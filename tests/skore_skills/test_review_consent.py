@@ -18,23 +18,23 @@ def _write(path: Path, text: str = "x") -> None:
 
 
 def test_missing_report_stops(tmp_path: Path) -> None:
-    payload = review_consent(tmp_path, "01_baseline")
+    payload = review_consent(tmp_path, "baseline")
 
     assert payload == {
-        "stem": "01_baseline",
+        "name": "baseline",
         "action": "stop",
         "reason": "report_html_missing",
     }
 
 
 def test_missing_digest_audits(tmp_path: Path) -> None:
-    stem = "01_baseline"
-    _write(tmp_path / "scratch" / "results" / stem / "report.html")
+    name = "baseline"
+    _write(tmp_path / "scratch" / "results" / name / "report.html")
 
-    payload = review_consent(tmp_path, stem)
+    payload = review_consent(tmp_path, name)
 
     assert payload == {
-        "stem": stem,
+        "name": name,
         "action": "audit",
         "reason": "digest_missing",
     }
@@ -42,47 +42,47 @@ def test_missing_digest_audits(tmp_path: Path) -> None:
 
 
 def test_existing_digest_proceeds(tmp_path: Path) -> None:
-    stem = "01_baseline"
-    _write(tmp_path / "scratch" / "results" / stem / "report.html")
-    _write(tmp_path / "scratch" / "audit" / stem / "audit.md", "## Checks summary\n")
+    name = "baseline"
+    _write(tmp_path / "scratch" / "results" / name / "report.html")
+    _write(tmp_path / "scratch" / "audit" / name / "audit.md", "## Checks summary\n")
 
-    payload = review_consent(tmp_path, stem)
+    payload = review_consent(tmp_path, name)
 
     assert payload == {
-        "stem": stem,
+        "name": name,
         "action": "proceed",
         "reason": "digest_present",
     }
     assert "choices" not in payload
 
 
-def test_empty_stem_raises() -> None:
-    with pytest.raises(ValueError, match="stem is required"):
+def test_empty_name_raises() -> None:
+    with pytest.raises(ValueError, match="name is required"):
         review_consent(Path("."), "  ")
 
 
 def test_cli_prints_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    stem = "01_baseline"
-    _write(tmp_path / "scratch" / "results" / stem / "report.html")
+    name = "baseline"
+    _write(tmp_path / "scratch" / "results" / name / "report.html")
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(cli, ["review", "consent", "--stem", stem])
+    result = CliRunner().invoke(cli, ["review", "consent", "--name", name])
 
     assert result.exit_code == 0, result.output
     assert json.loads(result.output)["action"] == "audit"
 
 
-def test_cli_requires_stem() -> None:
+def test_cli_requires_name() -> None:
     result = CliRunner().invoke(cli, ["review", "consent"])
 
     assert result.exit_code != 0
 
 
-def test_cli_rejects_blank_stem(
+def test_cli_rejects_blank_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A blank stem is a usage error, not an audit."""
+    """A blank name is a usage error, not an audit."""
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["review", "consent", "--stem", "  "])
+    result = CliRunner().invoke(cli, ["review", "consent", "--name", "  "])
     assert result.exit_code != 0
-    assert "stem is required" in result.output
+    assert "name is required" in result.output

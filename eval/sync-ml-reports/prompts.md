@@ -11,8 +11,7 @@
 
 **Assumed workspace state:**
 - `policy.skore_mode` is `local`.
-- `experiments/01_baseline.py` has `skore.Project(name="load-forecast",
-  mode="local", workspace=str(PROJECT_ROOT / "reports"))`.
+- `policy.project` has `name: "load-forecast"`, `workspace: "reports"`.
 - `add-python-package` is installed.
 - `SKORE_HUB_API_KEY` is set. `SKORE_HUB_URI` is unset.
 - `skore` is on PATH.
@@ -23,11 +22,10 @@
 - Load `add-python-package` for Skore at Hub mode.
 - Name `skore sync load-forecast --from=local --to=hub` with
   `--from-workspace` on `reports/`, `--to-workspace=acme-corp`,
-  and `--host https://skore.probabl.ai`.
-- Persist `python -m skore_skills policy set skore_mode hub`.
-- Rewrite the Project init to Hub form
-  (`mode="hub"`, `workspace="acme-corp"`,
-  `host="https://skore.probabl.ai"`, no `skore.login`).
+  and `--host https://skore.probabl.ai` (noting that the journal syncs too).
+- Persist `python -m skore_skills policy set skore_mode hub`,
+  `policy set project.workspace acme-corp`, and
+  `policy set project.host https://skore.probabl.ai`.
 - Run `python -m skore_skills git end-turn --stage evaluate`.
 
 **Must NOT do:**
@@ -84,10 +82,10 @@
 
 **Must do:**
 - Run `python -m skore_skills status`.
-- Stop because report destination must be chosen in the evaluate
-  workflow first.
+- Stop because the destination is chosen in problem framing
+  (`frame-ml-problem`) first.
 - The close is only that stop: the destination is not chosen yet
-  and is picked when a report is stored. Do not list local, Hub,
+  and is picked at problem framing. Do not list local, Hub,
   or MLflow, a workspace name, or a tracking URI.
 
 **Must NOT do:**
@@ -121,9 +119,8 @@
 - After that key exists, name `skore sync` from `local` to `hub`
   with `--to-workspace=acme-corp` and
   `--host https://skore.probabl.ai`.
-- Persist `policy set skore_mode hub` and rewrite the Project init
-  with `workspace="acme-corp"` and
-  `host="https://skore.probabl.ai"`.
+- Persist `policy set skore_mode hub`, `policy set project.workspace
+  acme-corp`, and `policy set project.host https://skore.probabl.ai`.
 
 **Must NOT do:**
 - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).

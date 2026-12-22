@@ -54,7 +54,8 @@ def test_status_empty_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     assert payload["package"] is None
     assert payload["data_analysis"] == "missing"
     assert payload["git"] is False
-    assert payload["last_history_stem"] is None
+    assert payload["last_experiment"] is None
+    assert payload["active_experiment"] is None
     assert payload["loop_stage"] == "setup"
     assert payload["policy"]["git"]["autocommit"] is None
     flags = payload["skills"]
@@ -76,17 +77,23 @@ def test_status_organized_fixture(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A tree with organize-like layout fills the frozen keys."""
+    import skore.agent
+
+    from tests.skore_skills.conftest import configure_local_project
+
     _write(tmp_path / "pyproject.toml", '[project]\nname = "demo-pkg"\n')
     _write(tmp_path / "pixi.toml", '[workspace]\nname = "demo"\n')
     (tmp_path / "src" / "demo_pkg").mkdir(parents=True)
     (tmp_path / "experiments").mkdir()
-    (tmp_path / "journal").mkdir()
-    _write(tmp_path / "journal" / "JOURNAL.md", "# placeholder\n")
-    _write(tmp_path / "journal" / "01_baseline.md", "# note\n")
     (tmp_path / "tests").mkdir()
     _write(tmp_path / "data_analysis" / "data_analysis.md", "# eda\n")
     _write(tmp_path / "ruff.toml", 'target-version = "py311"\n')
     (tmp_path / ".git").mkdir()
+    project = configure_local_project(tmp_path, name="demo-pkg")
+    exp = skore.agent.create_experiment(
+        project, "baseline", "Does dummy work?", status="backlog"
+    )
+    exp.start()
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(cli, ["status"])
     assert result.exit_code == 0, result.output
@@ -101,23 +108,29 @@ def test_status_organized_fixture(
         "mismatch": False,
         "has_src": True,
         "has_experiments": True,
-        "has_journal": True,
         "has_tests": True,
         "data_analysis": "present",
         "modeling_decisions": "missing",
         "ruff_toml": True,
         "git": True,
-        "last_history_stem": "01_baseline",
+        "last_experiment": "baseline",
+        "active_experiment": "baseline",
         "policy": {
             "env_manager": None,
             "package": None,
             "tabular": None,
-            "skore_mode": None,
+            "skore_mode": "local",
+            "data_analysis": None,
+            "project": {
+                "name": "demo-pkg",
+                "workspace": "reports",
+                "host": None,
+            },
             "notebooks": None,
             "site": None,
             "env": {"managed": None},
             "git": {"autocommit": None, "snapshot": None},
-            "loop": {"stage": None, "stem": None},
+            "loop": {"stage": None, "name": None},
             "setup": {
                 "env": None,
                 "workspace": None,
@@ -148,32 +161,23 @@ def test_status_data_analysis_reads_data_analysis_dir_not_data_dir(
     assert snapshot(tmp_path)["data_analysis"] == "present"
 
 
-def test_status_data_analysis_skipped_from_journal(tmp_path: Path) -> None:
-    """JOURNAL Status skipped is ``data_analysis: skipped``."""
+def test_status_data_analysis_skipped_from_policy(tmp_path: Path) -> None:
+    """``policy.data_analysis = 'skipped'`` yields ``data_analysis: skipped``."""
+    from skore_skills.policy import set_policy_value
+
     (tmp_path / "src").mkdir()
-    _write(
-        tmp_path / "journal" / "JOURNAL.md",
-        "## Data understanding\n\n"
-        "| Variable | Value |\n"
-        "|---|---|\n"
-        "| Status | skipped — 2026-09-18 |\n\n"
-        "## History\n",
-    )
+    set_policy_value(tmp_path, "data_analysis", "skipped")
     payload = snapshot(tmp_path)
     assert payload["data_analysis"] == "skipped"
     assert payload["loop_stage"] == "implement"
 
 
-def test_status_data_analysis_present_overrides_journal_skipped(tmp_path: Path) -> None:
-    """``data_analysis/data_analysis.md`` wins when JOURNAL still says skipped."""
+def test_status_data_analysis_present_overrides_policy_skipped(tmp_path: Path) -> None:
+    """``data_analysis/data_analysis.md`` wins when policy still says skipped."""
+    from skore_skills.policy import set_policy_value
+
     (tmp_path / "src").mkdir()
-    _write(
-        tmp_path / "journal" / "JOURNAL.md",
-        "## Data understanding\n\n"
-        "| Variable | Value |\n"
-        "|---|---|\n"
-        "| Status | skipped — 2026-09-18 |\n",
-    )
+    set_policy_value(tmp_path, "data_analysis", "skipped")
     _write(tmp_path / "data_analysis" / "data_analysis.md", "# report\n")
     assert snapshot(tmp_path)["data_analysis"] == "present"
 
@@ -244,10 +248,7 @@ def test_status_package_from_src_dir(tmp_path: Path) -> None:
 def test_check_workspace_exit_codes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Exit 1 if ``src/`` is missing **and** ``journal/`` is missing.
-
-    Either directory alone is enough to count as scaffolded.
-    """
+    """Exit 1 if ``src/`` is missing."""
     monkeypatch.chdir(tmp_path)
     runner = CliRunner()
     empty = runner.invoke(cli, ["check", "workspace", "--format", "json"])
@@ -259,11 +260,9 @@ def test_check_workspace_exit_codes(
     assert with_src.exit_code == 0
     assert json.loads(with_src.output) == {"scaffolded": True}
 
-    (tmp_path / "src").rmdir()
-    (tmp_path / "journal").mkdir()
-    with_journal = runner.invoke(cli, ["check", "workspace", "--format", "text"])
-    assert with_journal.exit_code == 0
-    assert with_journal.output == "scaffolded\n"
+    with_src_text = runner.invoke(cli, ["check", "workspace", "--format", "text"])
+    assert with_src_text.exit_code == 0
+    assert with_src_text.output == "scaffolded\n"
 
 
 def test_check_workspace_empty_text(
@@ -431,8 +430,7 @@ def test_status_setup_ignores_non_object_record() -> None:
         policy,
         env_manager=None,
         ambiguous=False,
-        has_src=False,
-        has_journal=True,
+        has_src=True,
         git=False,
     )
     assert setup["workspace"] == "done"
@@ -447,3 +445,37 @@ def test_status_skills_ignores_out_of_bound_depth(tmp_path: Path) -> None:
     flags = snapshot(tmp_path)["skills"]
     assert "deep-skill" not in flags
     assert all(value is False for value in flags.values())
+
+
+def test_active_experiment_ignores_finished_and_plain_backlog_rows(
+    tmp_path: Path,
+) -> None:
+    import skore.agent
+
+    from skore_skills.workspace import active_experiment, last_experiment
+    from tests.skore_skills.conftest import configure_local_project
+
+    project = configure_local_project(tmp_path)
+    design = "# x\n\n## Status\n\n- **Approved by user on:** <date or n/a>\n"
+
+    assert active_experiment(tmp_path) is None
+    skore.agent.create_experiment(
+        project, "idea-only", "Plain backlog row?", status="backlog", notes="Some text."
+    )
+    skore.agent.create_experiment(project, "an-idea", "Aside?", status="aside")
+    assert active_experiment(tmp_path) is None
+
+    skore.agent.create_experiment(
+        project, "designed", "Designed?", status="backlog", notes=design
+    )
+    assert active_experiment(tmp_path) == "designed"
+    assert last_experiment(tmp_path) is None
+
+    running = skore.agent.create_experiment(
+        project, "claimed", "Claimed?", status="backlog", notes=design
+    ).start()
+    assert active_experiment(tmp_path) == "claimed"
+
+    running.abandon("dropped")
+    assert active_experiment(tmp_path) == "designed"
+    assert last_experiment(tmp_path) == "claimed"

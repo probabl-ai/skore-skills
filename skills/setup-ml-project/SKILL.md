@@ -131,8 +131,8 @@ workspace, editable, git, then step 9.
      environment and `policy.env.managed` is null. Default yes.
      Persist `policy set env.managed true` or `false`.
    - **Python import name** — the user selects workspace, the
-     layout is fresh or manager-only (no `src/` and no
-     `journal/`), `policy.package` is unset, and `src/<pkg>/`
+     layout is fresh or manager-only (no `src/`), `policy.package`
+     is unset, and `src/<pkg>/`
      does not already name it. Folder name is the default
      option. “You pick” / “go fast” does not resolve it.
      Persist `policy set package <pkg>`.

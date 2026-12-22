@@ -12,6 +12,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from skore_skills.project import EXPERIMENT_NAME, try_open_project
 from skore_skills.workspace import is_scaffolded, package_name
 
 CONFIG_NAME = "mkdocs.yml"
@@ -39,9 +40,6 @@ RESULTS_SECTION = re.compile(
 METHOD_SECTION = re.compile(
     r"(?ms)^## Method\s*\n.*?(?=^## |\Z)",
 )
-DATA_UNDERSTANDING_SECTION = re.compile(
-    r"(?ms)^## Data understanding\s*\n.*?(?=^## |\Z)",
-)
 RESULT_ITEMS = (
     ("checks", "Checks"),
     ("metrics", "Metrics"),
@@ -52,7 +50,18 @@ UNSTAGED_RESULT_HTML = CORE_RESULT_KINDS | {"report"}
 RESULT_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".svg", ".gif"}
 EMBED_STYLESHEET = (STAGED_ASSETS / "embed.css").as_posix()
 NOTEBOOK_SUFFIX = ".nb.html"
-HOME_PAGE = "journal/JOURNAL.md"
+HOME_PAGE = "index.md"
+# Fenced blocks and same-cell code spans, which Markdown already escapes,
+# plus the ``<br>``, autolinks, and inert comments that must stay markup.
+# A comment holding ``<`` is escaped, so nothing can hide inside one.
+KEPT_MARKUP = re.compile(
+    r"(?ms)(^(?P<fence>`{3,}|~{3,})[ ]*\.?[\w#.+-]*[ ]*\n.*?^(?P=fence)[ ]*$"
+    r"|(?<![\\`])(?P<ticks>`+)(?!`)[^\n|]+?(?<!`)(?P=ticks)(?!`)"
+    r"|<br>|<https?://[^<>\s]*>"
+    r"|<!--(?!>|->)(?:(?!--!?>)[^<])*-->)"
+)
+# A link target with a scheme other than http(s), such as ``javascript:``.
+UNFRAMEABLE = re.compile(r"(?!https?:)[^/?#]*:", re.IGNORECASE)
 STUB_HOME = "index.md"
 # A ``_repr_html_`` fragment inherits its typography from whatever page
 # holds it. Alone in a viewer it would inherit nothing, so wrap it in a
@@ -75,8 +84,9 @@ class Page:
     """One Markdown report page in the generated site."""
 
     title: str
-    source: Path
     dest_name: str
+    source: Path | None = None
+    content: str | None = None
     notebook: Path | None = None
     section: str | None = None
     audit: Path | None = None
@@ -123,37 +133,95 @@ def result_report_source(root: Path, stem: str, kind: str) -> Path | None:
     return path if path.is_file() else None
 
 
+def escape_raw_html(text: str) -> str:
+    """Return Markdown ``text`` with raw HTML shown as text rather than run."""
+    parts: list[str] = []
+    end = 0
+    for match in KEPT_MARKUP.finditer(text):
+        parts.append(text[end : match.start()].replace("<", "&lt;"))
+        parts.append(match.group(0))
+        end = match.end()
+    parts.append(text[end:].replace("<", "&lt;"))
+    return "".join(parts)
+
+
+def _project_pages(root: Path) -> tuple[Page | None, list[Page]]:
+    """Build the home page and experiment note pages from the skore project."""
+    project = try_open_project(root)
+    if project is None:
+        return None, []
+    home: Page | None = None
+    journal_md = project.summarize().to_markdown().strip()
+    if journal_md:
+        content = escape_raw_html(journal_md) + "\n"
+        home = Page("Home", HOME_PAGE, content=content)
+    experiments: list[Page] = []
+    used_slugs: set[str] = set()
+    frame = project.experiments.frame()
+    if not frame.empty:
+        for _, row in frame.iterrows():
+            notes = row["notes"]
+            if not isinstance(notes, str) or not notes.strip():
+                continue
+            name = str(row["name"])
+            base_slug = (
+                name
+                if EXPERIMENT_NAME.fullmatch(name)
+                else re.sub(r"[^a-z0-9_-]+", "-", name.lower()).strip("-")
+                or "experiment"
+            )
+            slug = base_slug
+            suffix = 2
+            while slug in used_slugs:
+                slug = f"{base_slug}-{suffix}"
+                suffix += 1
+            used_slugs.add(slug)
+            body = escape_raw_html(notes.strip())
+            reason = row["abandon_reason"]
+            if (
+                str(row["status"]) == "abandoned"
+                and isinstance(reason, str)
+                and reason.strip()
+                and reason.strip() not in notes
+            ):
+                quoted = escape_raw_html(reason.strip())
+                body = f"{body}\n\n> **Abandoned:** {quoted}"
+            experiments.append(
+                Page(
+                    title=name,
+                    dest_name=f"experiments/{slug}.md",
+                    content=body + "\n",
+                    notebook=(
+                        _notebook_for(root / "experiments", name)
+                        or _notebook_for(root / "experiments", slug)
+                    ),
+                    section="Experiments",
+                    audit=(
+                        _notebook_for(root / "audit", name)
+                        or _notebook_for(root / "audit", slug)
+                    ),
+                )
+            )
+    return home, experiments
+
+
 def collect_pages(root: Path) -> list[Page]:
     """Return Markdown report pages; notebooks are pages of their own."""
     pages: list[Page] = []
-    journal = root / "journal" / "JOURNAL.md"
-    if journal.is_file():
-        pages.append(Page("Home", journal, HOME_PAGE))
+    home, experiment_pages = _project_pages(root)
+    if home is not None:
+        pages.append(home)
     analysis = root / "data_analysis" / "data_analysis.md"
     if analysis.is_file():
         pages.append(
             Page(
-                "Exploratory data analysis",
-                analysis,
-                "data_analysis/data_analysis.md",
-                _notebook_for(root / "data_analysis", "data_analysis"),
+                title="Exploratory data analysis",
+                dest_name="data_analysis/data_analysis.md",
+                source=analysis,
+                notebook=_notebook_for(root / "data_analysis", "data_analysis"),
             )
         )
-    notes = root / "journal"
-    if notes.is_dir():
-        for path in sorted(notes.glob("*.md")):
-            if path.name in {"JOURNAL.md", "README.md"}:
-                continue
-            pages.append(
-                Page(
-                    path.stem,
-                    path,
-                    f"journal/{path.name}",
-                    _notebook_for(root / "experiments", path.stem),
-                    "Experiments",
-                    _notebook_for(root / "audit", path.stem),
-                )
-            )
+    pages.extend(experiment_pages)
     return pages
 
 
@@ -178,9 +246,8 @@ def launcher_url(root: Path) -> str:
 
 def entry_page(root: Path) -> str:
     """Return the built page the launcher opens, relative to ``html/``."""
-    if (root / HOME_PAGE).is_file():
-        return Path(HOME_PAGE).with_suffix(".html").as_posix()
-    return Path(STUB_HOME).with_suffix(".html").as_posix()
+    del root
+    return Path(HOME_PAGE).with_suffix(".html").as_posix()
 
 
 def render_launcher(title: str, entry: str) -> str:
@@ -201,6 +268,12 @@ def render_launcher(title: str, entry: str) -> str:
         "  </body>\n"
         "</html>\n"
     )
+
+
+def _nav_entry(page: Page) -> str:
+    """Return one ``title: path`` nav item, quoted as YAML strings."""
+    title = json.dumps(page.title, ensure_ascii=False)
+    return f"{title}: {json.dumps(page.dest_name, ensure_ascii=False)}"
 
 
 def render_mkdocs_yml(
@@ -246,12 +319,12 @@ def render_mkdocs_yml(
         sections: dict[str, list[Page]] = {}
         for page in pages:
             if page.section is None:
-                lines.append(f"  - {page.title}: {page.dest_name}")
+                lines.append(f"  - {_nav_entry(page)}")
             else:
                 sections.setdefault(page.section, []).append(page)
         for title, children in sections.items():
             lines.append(f"  - {title}:")
-            lines.extend(f"      - {page.title}: {page.dest_name}" for page in children)
+            lines.extend(f"      - {_nav_entry(page)}" for page in children)
     lines.append("")
     return "\n".join(lines)
 
@@ -327,13 +400,24 @@ def embed_assets(text: str, source_dir: Path | None = None) -> str:
     ``source_dir`` holds the HTML files that the Markdown refers to by name.
     """
     seen = set(RAW_IFRAME.findall(text))
-    text = RAW_IFRAME.sub(lambda match: render_html(match.group(1), source_dir), text)
+    text = RAW_IFRAME.sub(
+        lambda match: (
+            match.group(0)
+            if UNFRAMEABLE.match(match.group(1))
+            else render_html(match.group(1), source_dir)
+        ),
+        text,
+    )
     embedded: list[str] = []
     for line in text.splitlines():
         embedded.append(IMAGE_LINK.sub(r"![\1](\2)", line))
         for match in LINK.finditer(line):
             name = match.group(2)
-            if Path(name).suffix.lower() != ".html" or name in seen:
+            if (
+                Path(name).suffix.lower() != ".html"
+                or name in seen
+                or UNFRAMEABLE.match(name)
+            ):
                 continue
             seen.add(name)
             embedded.extend(["", render_html(name, source_dir)])
@@ -609,20 +693,22 @@ def stage_docs(root: Path) -> tuple[Path, list[Page], bool]:
         shutil.rmtree(docs)
     docs.mkdir(parents=True)
     pages = collect_pages(root)
-    analysis_exists = (root / "data_analysis" / "data_analysis.md").is_file()
     for page in pages:
-        text = page.source.read_text(encoding="utf-8")
-        if page.dest_name == HOME_PAGE and not analysis_exists:
-            text = DATA_UNDERSTANDING_SECTION.sub("", text, count=1)
-        text = embed_assets(text, page.source.parent)
+        if page.content is not None:
+            text = page.content
+            source_dir = None
+        else:
+            assert page.source is not None
+            text = page.source.read_text(encoding="utf-8")
+            source_dir = page.source.parent
+        text = embed_assets(text, source_dir)
         text = inject_results(inject_notebook(text, page, root), page, root)
         dest = docs / page.dest_name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(text, encoding="utf-8")
         _copy_notebooks(root, docs, page)
         _copy_result_html(root, docs, page)
-    for folder in ("journal", "data_analysis"):
-        _copy_folder_assets(root, docs, folder)
+    _copy_folder_assets(root, docs, "data_analysis")
     _copy_site_assets(docs)
     stub_home = _write_stub_index(docs, pages)
     write_nav_data(docs, pages, stub_home=stub_home)
@@ -659,18 +745,16 @@ def _site_input_paths(root: Path) -> list[Path]:
     if pyproject.is_file():
         paths.append(pyproject)
     for pattern in (
-        "journal/*.md",
         "data_analysis/*.md",
         f"experiments/*{NOTEBOOK_SUFFIX}",
         f"audit/*{NOTEBOOK_SUFFIX}",
     ):
         paths.extend(path for path in root.glob(pattern) if path.is_file())
-    for folder in ("journal", "data_analysis"):
-        paths.extend(
-            path
-            for path in (root / folder).rglob("*")
-            if path.is_file() and path.suffix.lower() in ASSET_SUFFIXES
-        )
+    paths.extend(
+        path
+        for path in (root / "data_analysis").rglob("*")
+        if path.is_file() and path.suffix.lower() in ASSET_SUFFIXES
+    )
     results = root / "scratch" / "results"
     if results.is_dir():
         paths.extend(path for path in results.rglob("*") if path.is_file())
@@ -681,6 +765,15 @@ def _site_input_paths(root: Path) -> list[Path]:
 def site_fingerprint(root: Path) -> str:
     """Return a content fingerprint for every input copied into the site."""
     digest = hashlib.sha256(root.name.encode())
+    home, experiment_pages = _project_pages(root)
+    if home is not None and home.content is not None:
+        digest.update(b"journal:home\0")
+        digest.update(home.content.encode("utf-8"))
+        digest.update(b"\0")
+    for page in experiment_pages:
+        digest.update(f"journal:exp:{page.dest_name}\0".encode())
+        digest.update((page.content or "").encode("utf-8"))
+        digest.update(b"\0")
     for path in _site_input_paths(root):
         try:
             name = path.relative_to(root).as_posix()

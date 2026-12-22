@@ -107,13 +107,12 @@ predictions = (
 
 Do not insert another DataOp between chained scoring calls.
 
-After `skore.evaluate`, the attached name is a row in
+After `experiment.run`, the attached name is a row in
 `report.metrics.summarize().frame()`:
 
 ```python
-report = skore.evaluate(learner, data={"data": frame})
+report = experiment.run(learner, data={"data": frame})
 report.metrics.summarize().frame()
-project.put(STEM, report)
 ```
 
 The locked `cv` is on `mark_as_X`. Omit `splitter=` so skore

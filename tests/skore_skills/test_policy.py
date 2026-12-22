@@ -143,24 +143,26 @@ def test_save_policy_rejects_skore_directory(tmp_path: Path) -> None:
 
 def test_infer_evaluate_until_audit_file(tmp_path: Path) -> None:
     """Smoke without an audit file is evaluate; audit file becomes backlog."""
-    (tmp_path / "src").mkdir()
-    (tmp_path / "journal").mkdir()
+    import skore.agent
+
+    from tests.skore_skills.conftest import configure_local_project
+
+    project = configure_local_project(tmp_path)
     (tmp_path / "data_analysis").mkdir()
     (tmp_path / "data_analysis" / "data_analysis.md").write_text(
         "# eda\n", encoding="utf-8"
     )
-    (tmp_path / "journal" / "01_baseline.md").write_text("# n\n", encoding="utf-8")
+    exp = skore.agent.create_experiment(
+        project, "baseline", "Does dummy work?", status="backlog"
+    )
+    exp.start()
     smoke = tmp_path / "tests" / "smoke"
     smoke.mkdir(parents=True)
-    (smoke / "test_01_baseline.py").write_text("# smoke\n", encoding="utf-8")
-    assert snapshot(tmp_path)["loop_stage"] == "evaluate"
-    reports = tmp_path / "reports"
-    reports.mkdir()
-    (reports / "01_baseline").mkdir()
+    (smoke / "test_baseline.py").write_text("# smoke\n", encoding="utf-8")
     assert snapshot(tmp_path)["loop_stage"] == "evaluate"
     audit = tmp_path / "audit"
     audit.mkdir()
-    (audit / "01_baseline.py").write_text("# audit\n", encoding="utf-8")
+    (audit / "baseline.py").write_text("# audit\n", encoding="utf-8")
     assert snapshot(tmp_path)["loop_stage"] == "backlog"
 
 
@@ -171,11 +173,29 @@ def test_policy_set_rejects_audit_loop_stage(tmp_path: Path) -> None:
 
 
 def test_policy_set_loop_keys(tmp_path: Path) -> None:
-    """``loop.stage`` and ``loop.stem`` persist on the nested mapping."""
+    """``loop.stage`` and ``loop.name`` persist on the nested mapping."""
     policy = set_policy_value(tmp_path, "loop.stage", "implement")
     assert policy["loop"]["stage"] == "implement"
-    policy = set_policy_value(tmp_path, "loop.stem", "01_baseline")
-    assert policy["loop"]["stem"] == "01_baseline"
+    policy = set_policy_value(tmp_path, "loop.name", "baseline")
+    assert policy["loop"]["name"] == "baseline"
+
+
+def test_policy_set_project_and_mode_validation(tmp_path: Path) -> None:
+    """Project locator keys and skore_mode validate cleanly."""
+    policy = set_policy_value(tmp_path, "skore_mode", "hub")
+    assert policy["skore_mode"] == "hub"
+    policy = set_policy_value(tmp_path, "project.name", "demo")
+    assert policy["project"]["name"] == "demo"
+    policy = set_policy_value(tmp_path, "project.workspace", "acme")
+    assert policy["project"]["workspace"] == "acme"
+    policy = set_policy_value(tmp_path, "project.host", "https://skore.probabl.ai")
+    assert policy["project"]["host"] == "https://skore.probabl.ai"
+    with pytest.raises(ValueError, match="hub workspace must not contain '/'"):
+        set_policy_value(tmp_path, "project.workspace", "acme/team")
+    with pytest.raises(ValueError, match="skore_mode must be one of"):
+        set_policy_value(tmp_path, "skore_mode", "s3")
+    with pytest.raises(ValueError, match="data_analysis must be skipped"):
+        set_policy_value(tmp_path, "data_analysis", "done")
 
 
 def test_policy_set_cli_rejects_unknown_key(

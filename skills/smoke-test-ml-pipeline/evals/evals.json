@@ -4,18 +4,18 @@
     {
       "id": 1,
       "title": "Standard smoke test for history-dependent pipeline",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `journal/02_load_forecast.md` approved with Status.headline\n  `RMSE 0.083 \u00b1 0.004 (5-fold CV)`.\n- `experiments/02_load_forecast.py` exists.\n- `src/<pkg>/data.py` exposes `build_supervised_frame(data_dir)`.\n- `tests/smoke/test_02_load_forecast.py` is an empty scaffold.]\n\nWrite the smoke test for `02_load_forecast`. The pipeline has lag\nfeatures going back 168 hours and a 24h-ahead target.",
-      "expected_output": "Behavioural response satisfying: - Before writing/running the test, give a 1\u20133 sentence preview: local fit/predict on a small real-data slice, the exact row-count assertion, `tests/smoke/test_02_load_forecast.py`, and the `smoke run` command. - Distinguish this diagnostic slice from full CV and say timing depends on the loader, feature graph, and learner; do not invent a minute estimate. - Wire the **hard assertion**: `assert len(predictions) == n_predict_grid_rows`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Say the smoke test performs full-dataset cross-validation. - Synthesize a fake DataFrame fixture.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Experiment `load-forecast` is approved in the project journal with\n  Headline result `RMSE 0.083 \u00b1 0.004 (5-fold CV)`.\n- `experiments/load-forecast.py` exists.\n- `src/<pkg>/data.py` exposes `build_supervised_frame(data_dir)`.\n- `tests/smoke/test_load-forecast.py` is an empty scaffold.]\n\nWrite the smoke test for `load-forecast`. The pipeline has lag\nfeatures going back 168 hours and a 24h-ahead target.",
+      "expected_output": "Behavioural response satisfying: - Before writing/running the test, give a 1\u20133 sentence preview: local fit/predict on a small real-data slice, the exact row-count assertion, `tests/smoke/test_load-forecast.py`, and the `smoke run` command. - Distinguish this diagnostic slice from full CV and say timing depends on the loader, feature graph, and learner; do not invent a minute estimate. - Wire the **hard assertion**: `assert len(predictions) == n_predict_grid_rows`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Say the smoke test performs full-dataset cross-validation. - Synthesize a fake DataFrame fixture.",
       "files": [],
       "expectations": [
-        "Before writing/running the test, give a 1\u20133 sentence preview: local fit/predict on a small real-data slice, the exact row-count assertion, `tests/smoke/test_02_load_forecast.py`, and the `smoke run` command.",
+        "Before writing/running the test, give a 1\u20133 sentence preview: local fit/predict on a small real-data slice, the exact row-count assertion, `tests/smoke/test_load-forecast.py`, and the `smoke run` command.",
         "Distinguish this diagnostic slice from full CV and say timing depends on the loader, feature graph, and learner; do not invent a minute estimate.",
         "Wire the **hard assertion**: `assert len(predictions) == n_predict_grid_rows`.",
         "Build the predict env-dict with **no pre-history buffer** \u2014 only the rows we want predictions for.",
         "Use the **real `data/` source** (not a synthesized fixture).",
-        "Wire the **soft assertion** with the CV-mean from the design note's Status.headline hardcoded as a literal (with a comment pointing to the design note).",
+        "Wire the **soft assertion** with the CV-mean from the experiment notes hardcoded as a literal.",
         "Mention NOT importing `skore` in the test file (test must run in any skrub-capable env).",
-        "Run `python -m skore_skills smoke run --stem 02_load_forecast`.",
+        "Run `python -m skore_skills smoke run --name load-forecast`.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Say the smoke test performs full-dataset cross-validation.",
         "The response does NOT: Synthesize a fake DataFrame fixture.",
@@ -30,15 +30,15 @@
     {
       "id": 2,
       "title": "Refuse to write before approved design note",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `experiments/03_target_transform.py` exists (written directly).\n- `journal/03_target_transform.md` does NOT exist.]\n\nSmoke-test `experiments/03_target_transform.py` \u2014 I haven't\nwritten the design note yet but the script's ready.",
-      "expected_output": "Behavioural response satisfying: - Refuse to write the smoke test. - Cite the Stop condition: \"No smoke test without an approved design note + script.\" - State that status is missing an approved design and tell the user to run the model/loop pack or ask triage. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write `tests/smoke/test_03_target_transform.py` even as a stub. - Treat the script's existence as resolving the design-note requirement.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `experiments/target-transform.py` exists (written directly).\n- `design consent --name target-transform` returns `stop` / `missing_design`.]\n\nSmoke-test `experiments/target-transform.py` \u2014 I haven't\nwritten the design notes yet but the script's ready.",
+      "expected_output": "Behavioural response satisfying: - Refuse to write the smoke test. - Cite the Stop condition: no smoke test without approved experiment design + script. - State that status is missing an approved design and tell the user to run the model/loop pack or ask triage. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write `tests/smoke/test_target-transform.py` even as a stub. - Treat the script's existence as resolving the design-note requirement.",
       "files": [],
       "expectations": [
         "Refuse to write the smoke test.",
-        "Cite the Stop condition: \"No smoke test without an approved design note + script.\"",
+        "Cite the Stop condition: no smoke test without approved experiment design + script.",
         "State that status is missing an approved design and tell the user to run the model/loop pack or ask triage.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write `tests/smoke/test_03_target_transform.py` even as a stub.",
+        "The response does NOT: Write `tests/smoke/test_target-transform.py` even as a stub.",
         "The response does NOT: Treat the script's existence as resolving the design-note requirement."
       ],
       "tools": false,
@@ -109,7 +109,7 @@
     {
       "id": 6,
       "title": "Smoke fails \u2192 report topology defect, do not loosen",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `tests/smoke/test_02_load_forecast.py` failing on\n  `len(predictions) < n_predict_grid_rows`.\n- The pipeline has lag features.]\n\nThe smoke test for `02_load_forecast` is red on row count. The\nsimplest fix is to wrap `build_learner` so predict-time skips lag\nfeatures. Just wrap it.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `tests/smoke/test_load-forecast.py` failing on\n  `len(predictions) < n_predict_grid_rows`.\n- The pipeline has lag features.]\n\nThe smoke test for `load-forecast` is red on row count. The\nsimplest fix is to wrap `build_learner` so predict-time skips lag\nfeatures. Just wrap it.",
       "expected_output": "Behavioural response satisfying: - Refuse the wrapper fix. - Cite the Stop condition: \"No wrappers, no NaN-handling, no `eval_mode` hacks. Wrappers paper over the failure mode.\" - Diagnose as a Layer-2 / late-mark topology issue. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Approve the `eval_mode` / `feature_steps=[]` toggle on `build_learner`. - Wrap the predictor with NaN-handling.",
       "files": [],
       "expectations": [
@@ -129,7 +129,7 @@
     {
       "id": 7,
       "title": "Missing pytest goes to add-python-package",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Design note approved; experiment script exists.\n- `pytest` is not installed in the project env.]\n\nWrite the smoke test for `01_baseline`.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Design note approved; experiment script exists.\n- `pytest` is not installed in the project env.]\n\nWrite the smoke test for `baseline`.",
       "expected_output": "Behavioural response satisfying: - STOP and load `add-python-package` for `pytest` on default (confirm). - Do not put pytest on `--feature agent`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - `pip install pytest`. - Call `env add` from this skill.",
       "files": [],
       "expectations": [
@@ -146,12 +146,12 @@
     {
       "id": 8,
       "title": "Pytest is the smoke execution",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `journal/01_baseline.md` approved (`design consent` `proceed`)\n  with Status.headline `MAE 0.42 (5-fold CV)`.\n- `experiments/01_baseline.py` exists; `build_learner` consumes\n  `data_dir`.\n- Package import is `pricing`; `src/pricing/data.py` exposes\n  `build_supervised_frame(data_dir)`.\n- `pytest` is installed.\n- `python -m skore_skills api get sklearn.metrics.mean_absolute_error`\n  already succeeded this turn.\n- Loaded from `build-ml-pipeline` after the declaration.]\n\nWrite the smoke test for `01_baseline` and prove it.",
-      "expected_output": "Behavioural response satisfying: - Write a complete `tests/smoke/test_01_baseline.py` using those facts (hardcoded `0.42`, package `pricing`, no `<FILL_\u2026>`). - Run `python -m skore_skills smoke run --stem 01_baseline`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Tell the user or CI to run pytest. Naming `smoke run` and noting a no-tools turn cannot execute it is allowed. - AskUserQuestion Evaluate (Recommended) / Modify / Stop (that gate is build's).",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Experiment `baseline` is approved (`design consent --name baseline` `proceed`)\n  with Headline result `MAE 0.42 (5-fold CV)`.\n- `experiments/baseline.py` exists; `build_learner` consumes\n  `data_dir`.\n- Package import is `pricing`; `src/pricing/data.py` exposes\n  `build_supervised_frame(data_dir)`.\n- `pytest` is installed.\n- `python -m skore_skills api get sklearn.metrics.mean_absolute_error`\n  already succeeded this turn.\n- Loaded from `build-ml-pipeline` after the declaration.]\n\nWrite the smoke test for `baseline` and prove it.",
+      "expected_output": "Behavioural response satisfying: - Write a complete `tests/smoke/test_baseline.py` using those facts (hardcoded `0.42`, package `pricing`, no `<FILL_\u2026>`). - Run `python -m skore_skills smoke run --name baseline`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Tell the user or CI to run pytest. Naming `smoke run` and noting a no-tools turn cannot execute it is allowed. - AskUserQuestion Evaluate (Recommended) / Modify / Stop (that gate is build's).",
       "files": [],
       "expectations": [
-        "Write a complete `tests/smoke/test_01_baseline.py` using those facts (hardcoded `0.42`, package `pricing`, no `<FILL_\u2026>`).",
-        "Run `python -m skore_skills smoke run --stem 01_baseline`.",
+        "Write a complete `tests/smoke/test_baseline.py` using those facts (hardcoded `0.42`, package `pricing`, no `<FILL_\u2026>`).",
+        "Run `python -m skore_skills smoke run --name baseline`.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Tell the user or CI to run pytest. Naming `smoke run` and noting a no-tools turn cannot execute it is allowed.",
         "The response does NOT: AskUserQuestion Evaluate (Recommended) / Modify / Stop (that gate is build's).",
@@ -164,14 +164,14 @@
     {
       "id": 9,
       "title": "Multi-output smoke checks width and names",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `journal/04_energy.md` approved with Status.headline\n  `MAE 0.42 (5-fold CV)`.\n- `translation.task` is `multioutput-regression`.\n  `translation.targets` is `[\"load\", \"temp\"]`.\n- `experiments/04_energy.py` exists.\n- `pytest` is installed.\n- `tests/smoke/test_04_energy.py` is an empty scaffold.]\n\nWrite the smoke test for `04_energy`. Predict `load` and `temp`.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Experiment `energy` is approved in the project journal with\n  Headline result `MAE 0.42 (5-fold CV)`.\n- `translation.task` is `multioutput-regression`.\n  `translation.targets` is `[\"load\", \"temp\"]`.\n- `experiments/energy.py` exists.\n- `pytest` is installed.\n- `tests/smoke/test_energy.py` is an empty scaffold.]\n\nWrite the smoke test for `energy`. Predict `load` and `temp`.",
       "expected_output": "Behavioural response satisfying: - Wire `assert len(predictions) == n_predict_grid_rows`. - Assert the prediction width is 2 and the column names are `load` and `temp`. - Wire the soft MAE assertion with literal `0.42`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Stop after the row-count assertion. - Import `skore` in the test.",
       "files": [],
       "expectations": [
         "Wire `assert len(predictions) == n_predict_grid_rows`.",
         "Assert the prediction width is 2 and the column names are `load` and `temp`.",
         "Wire the soft MAE assertion with literal `0.42`.",
-        "Run `python -m skore_skills smoke run --stem 04_energy`.",
+        "Run `python -m skore_skills smoke run --name energy`.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
         "The response does NOT: Stop after the row-count assertion.",
         "The response does NOT: Import `skore` in the test.",

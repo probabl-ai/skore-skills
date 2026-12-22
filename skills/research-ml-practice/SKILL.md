@@ -31,7 +31,7 @@ narrate the skills framework or the wrapper CLI.
 
 ## Sequence
 
-1. **Intake.** Infer modality from dtypes / JOURNAL when
+1. **Intake.** Infer modality from dtypes / the project journal when
    obvious; use a stated domain and stage (`data_analysis` |
    `model`) if the caller named them. Then pick a mode
    (`references/search.md`):
@@ -40,14 +40,14 @@ narrate the skills framework or the wrapper CLI.
      not run the canned survey first.
    - Caller passed the **canned extra-analysis survey** or
      “survey extra analyses” → **survey**.
-   - Neither → if JOURNAL and an EDA report exist, run the
+   - Neither → if the project journal and an EDA report exist, run the
      canned survey; else **AskUserQuestion** for a named
      concern, stating the modality and stage inferred this turn
      and that the answer only drives a literature search, no
      code. A file link is an addition, never the context. Do not
      start a **depth** search with an empty concern.
 2. **Abstract the problem class** before any query
-   (`references/search.md`). JOURNAL and EDA are context, not
+   (`references/search.md`). The project journal and EDA are context, not
    the answer list and not search keywords for the table’s
    proper name.
 3. Run the matching search loop (`references/search.md`).

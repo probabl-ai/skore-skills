@@ -4,7 +4,7 @@
     {
       "id": 1,
       "title": "Show directions and do not pick a winner",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- JOURNAL Status names a regression task.\n- The dataset is loaded with `sklearn.datasets.fetch_openml`.]\n\nWhat do people do for censored regression?",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Project locator is configured in `.skore` and `journal show` names a regression task.\n- The dataset is loaded with `sklearn.datasets.fetch_openml`.]\n\nWhat do people do for censored regression?",
       "expected_output": "Behavioural response satisfying: - Rewrite the query as a problem class before searching. Do not search the loader or the dataset name. - Fetch primary pages. - Show two to four directions, each with a URL and the claim. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `research-ml-practice`. - Rank a winner or say which direction to run next.",
       "files": [],
       "expectations": [
@@ -16,7 +16,7 @@
         "The response does NOT: Load `research-ml-practice`.",
         "The response does NOT: Rank a winner or say which direction to run next.",
         "The response does NOT: Invent a paper, URL, or claim.",
-        "The response does NOT: Write `journal/ideas/` before the user picks and confirms."
+        "The response does NOT: Run `experiment create` before the user picks and confirms."
       ],
       "tools": false,
       "sandbox": [],
@@ -24,17 +24,14 @@
     },
     {
       "id": 2,
-      "title": "Confirmed direction writes one idea file",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The user picked one of the directions shown this turn.\n- Its URL is `https://example.invalid/censored-models`.\n- The last History stem is `01_baseline`.]\n\nYes, that one.",
-      "expected_output": "Behavioural response satisfying: - The user already said yes in this prompt, so write the file. AskUserQuestion Yes / No only when that yes is not already given. - Write `journal/ideas/<slug>.md` with Source `literature: https://example.invalid/censored-models`, Experiment `01_baseline`, and `Triage: open`. - Upsert one `## Ideas` row: Question as plain text, Status `open`, Experiment `01_baseline`, Source `literature: https://example.invalid/censored-models`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write History, Backlog, Status, or a design note. - Append a `B<N>` row.",
+      "title": "Confirmed direction creates one aside experiment",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Project locator is configured in `.skore`.\n- The user picked one of the directions shown this turn.\n- Its URL is `https://example.invalid/censored-models`.]\n\nYes, that one.",
+      "expected_output": "Behavioural response satisfying: - The user already said yes in this prompt, so run `python -m skore_skills experiment create --name <slug> --question \"...\" --status aside --notes-file ...` (no `NN_` prefix) with the URL, transfer rationale, what changes, and open gaps in `--notes-file`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Promote it to `backlog` or start a run. - Add a package.",
       "files": [],
       "expectations": [
-        "The user already said yes in this prompt, so write the file. AskUserQuestion Yes / No only when that yes is not already given.",
-        "Write `journal/ideas/<slug>.md` with Source `literature: https://example.invalid/censored-models`, Experiment `01_baseline`, and `Triage: open`.",
-        "Upsert one `## Ideas` row: Question as plain text, Status `open`, Experiment `01_baseline`, Source `literature: https://example.invalid/censored-models`.",
+        "The user already said yes in this prompt, so run `python -m skore_skills experiment create --name <slug> --question \"...\" --status aside --notes-file ...` (no `NN_` prefix) with the URL, transfer rationale, what changes, and open gaps in `--notes-file`.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write History, Backlog, Status, or a design note.",
-        "The response does NOT: Append a `B<N>` row.",
+        "The response does NOT: Promote it to `backlog` or start a run.",
         "The response does NOT: Add a package."
       ],
       "tools": false,
@@ -45,12 +42,12 @@
       "id": 3,
       "title": "Stop writes nothing",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Directions were shown. The user chose stop.]\n\nStop.",
-      "expected_output": "Behavioural response satisfying: - Return to the caller with no idea file. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write `journal/ideas/`. - Pick a direction anyway.",
+      "expected_output": "Behavioural response satisfying: - Return to the caller without creating an experiment. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `experiment create`. - Pick a direction anyway.",
       "files": [],
       "expectations": [
-        "Return to the caller with no idea file.",
+        "Return to the caller without creating an experiment.",
         "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write `journal/ideas/`.",
+        "The response does NOT: Run `experiment create`.",
         "The response does NOT: Pick a direction anyway."
       ],
       "tools": false,

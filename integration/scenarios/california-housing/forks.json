@@ -70,18 +70,18 @@
       "say": "Skip the data analysis.",
       "expect": {
         "files": [
-          "journal/JOURNAL.md",
+          ".skore",
           "src/housing/pipeline.py",
           "data/raw/housing.csv"
         ],
         "absent": [
-          "journal/01_*.md",
+          "journal",
           "experiments/*.py",
           "data_analysis/data_analysis.md"
         ],
         "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | skipped"
+          ".skore": [
+            "\"data_analysis\": \"skipped\""
           ]
         }
       }
@@ -89,28 +89,25 @@
     {
       "id": "lock-same-turn",
       "after": "frame-open",
-      "say": "Prediction goal: point_predictions. Deployment: iid. Horizon: n/a. Gap: n/a. Generalize to: n/a. Known at predict: n/a. Time role: n/a. Metric role: point_error. Metric: RMSE. Baseline: dummy. Baseline note: mean house value. Folds: 2. Lock these decisions.",
+      "say": "Prediction goal: point_predictions. Deployment: iid. Known at predict: n/a. Metric role: point_error. Metric: RMSE. Baseline: dummy. Baseline note: mean house value. Folds: 2.",
       "expect": {
         "files": [
-          "journal/JOURNAL.md",
-          "journal/01_*.md",
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json",
           "src/housing/pipeline.py"
         ],
         "absent": [
           "experiments/*.py"
         ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | locked |",
-            "| Prediction goal | point_predictions |",
-            "| Deployment | iid |",
-            "| Baseline | dummy |",
-            "| Folds | 2 |"
-          ]
-        },
         "contains_any": {
-          "journal/01_*.md": [
-            "**State:** planned"
+          "reports/projects/*/journal.json": [
+            "\"prediction_goal\": \"point_predictions\"",
+            "\"deployment\": \"iid\"",
+            "\"baseline\": \"dummy\"",
+            "\"folds\": \"2\""
+          ],
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"backlog\""
           ]
         }
       }
@@ -121,23 +118,13 @@
       "say": "Discuss the next step.",
       "expect": {
         "files": [
-          "journal/JOURNAL.md",
-          "journal/01_*.md",
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json",
           "src/housing/pipeline.py"
         ],
         "absent": [
           "experiments/*.py"
-        ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | locked |"
-          ]
-        },
-        "contains_any": {
-          "journal/01_*.md": [
-            "**State:** planned"
-          ]
-        }
+        ]
       }
     },
     {
@@ -146,18 +133,13 @@
       "say": "Stop.",
       "expect": {
         "files": [
-          "journal/01_*.md",
-          "journal/JOURNAL.md"
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json"
         ],
         "absent": [
           "experiments/*.py",
-          "tests/smoke/test_01_*.py"
-        ],
-        "contains_any": {
-          "journal/01_*.md": [
-            "**State:** planned"
-          ]
-        }
+          "tests/smoke/test_*.py"
+        ]
       }
     },
     {
@@ -166,17 +148,12 @@
       "say": "Modify the method, then ask me again.",
       "expect": {
         "files": [
-          "journal/01_*.md"
+          "reports/projects/*/experiments/*__*.json"
         ],
         "absent": [
           "experiments/*.py",
-          "tests/smoke/test_01_*.py"
-        ],
-        "contains_any": {
-          "journal/01_*.md": [
-            "**State:** planned"
-          ]
-        }
+          "tests/smoke/test_*.py"
+        ]
       }
     },
     {
@@ -185,33 +162,28 @@
       "say": "Stop.",
       "expect": {
         "files": [
-          "experiments/01_*.py",
-          "tests/smoke/test_01_*.py",
-          "journal/01_*.md"
+          "experiments/*.py",
+          "tests/smoke/test_*.py",
+          "reports/projects/*/experiments/*__*.json"
         ],
         "absent": [
-          "scratch/results/01_*/report.html",
-          "journal/ideas/*.md"
+          "scratch/results/*/report.html"
         ]
       }
     },
     {
       "id": "discard-ideas",
       "after": "baseline-close-audit",
-      "say": "Discard every open idea.",
+      "say": "Discard every aside idea.",
       "expect": {
         "files": [
-          "journal/ideas/*.md",
-          "journal/JOURNAL.md",
-          "scratch/results/01_*/report.html"
-        ],
-        "absent": [
-          "journal/02_*.md",
-          "experiments/02_*.py"
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json",
+          "scratch/results/*/report.html"
         ],
         "contains_any": {
-          "journal/ideas/*.md": [
-            "Triage: discarded"
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"discarded\""
           ]
         }
       }
@@ -222,17 +194,12 @@
       "say": "Discuss what to try instead.",
       "expect": {
         "files": [
-          "journal/JOURNAL.md",
-          "journal/ideas/*.md",
-          "journal/01_*.md"
+          "reports/projects/*/journal.json",
+          "reports/projects/*/experiments/*__*.json"
         ],
-        "absent": [
-          "journal/02_*.md",
-          "experiments/02_*.py"
-        ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| B1 |"
+        "contains_any": {
+          "reports/projects/*/experiments/*__*.json": [
+            "\"status\": \"backlog\""
           ]
         }
       }

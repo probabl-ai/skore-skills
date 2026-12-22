@@ -36,7 +36,6 @@ BANNED = (
 def _template_paths() -> list[Path]:
     paths = [
         REPO / "src" / "skore_skills" / "data" / "experiment_design.md",
-        REPO / "src" / "skore_skills" / "data" / "JOURNAL.md",
     ]
     paths.extend(
         sorted((REPO / "src" / "skore_skills" / "templates").glob("readme_*.md"))

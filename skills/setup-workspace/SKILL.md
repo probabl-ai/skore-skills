@@ -25,8 +25,8 @@ Decide where artifacts live. Do not design an experiment here.
 
 ## Human-facing prose
 
-Details: `references/human_facing_prose.md`. Scaffolded design
-notes, JOURNAL, and folder READMEs describe **this** workspace's
+Details: `references/human_facing_prose.md`. Scaffolded experiment
+notes, project journal entries, and folder READMEs describe **this** workspace's
 analysis — not the skills framework, the CLI, or the command that
 produced an output. Questions and replies use the same
 data-science language (import name, notebooks, documentation
@@ -37,7 +37,7 @@ stay in this skill. `style` is ruff only.
 
 ## Detection
 
-- `src/` or `journal/` present → **existing**. Reuse names and
+- `src/` present → **existing**. Reuse names and
   folders. Do not scaffold again.
 - Manager manifest without `src/<pkg>/` → **manager-only**. Still
   scaffold; keep existing `pyproject.toml`. No `--force`.
@@ -51,7 +51,7 @@ steps from the Sequence below. Do not stop after reading the table.
 | Layout | Import name | Steps | Notebooks and site |
 |---|---|---|---|
 | fresh | not recorded. "you pick", "go fast", and "no preference" do not record it | 1 only, then stop. Call `AskUserQuestion` (folder name is the default option). Do not scaffold this turn. | do not persist |
-| fresh | `policy.package` or `src/<pkg>/` already names it | 1 (no ask), 2, 4, 5. Do not write `experiments/01_baseline.py` or any experiment body, even if asked so it can run right away. | step 4 |
+| fresh | `policy.package` or `src/<pkg>/` already names it | 1 (no ask), 2, 4, 5. Do not write `experiments/baseline.py` or any experiment body, even if asked so it can run right away. | step 4 |
 | manager-only | not recorded. "you pick", "go fast", and "no preference" do not record it | 1 only, then stop. Call `AskUserQuestion`. Do not scaffold this turn. | do not persist |
 | manager-only | `policy.package` or `src/<pkg>/` already names it | 1 (no ask), 2, 4, 5. Do not write experiment bodies. | step 4 |
 | existing | user asks to re-run `skore.evaluate` or `project.put` | Refuse and stop. Say evaluation and `project.put` are not this skill. Do not paste that snippet. | do not ask, persist, or install |
@@ -106,7 +106,7 @@ to it; a standalone turn runs `git end-turn --stage setup`.
    before the user-facing line. That line says executed
    notebooks and the documentation site are on; the user can
    turn either off later. Do not say they are still unset or
-   null. Do not write notebooks or site into JOURNAL; policy
+   null. Do not write notebooks or site into the project journal; policy
    is the record. Do not ask.
 
    Same turn after persist:
@@ -145,7 +145,7 @@ to it; a standalone turn runs `git end-turn --stage setup`.
 - "You pick", "go fast", and "no preference" do not resolve the
   import name. Call `AskUserQuestion` and stop. Do not scaffold
   or persist in that turn, and do not use the folder name yourself.
-- Do not write `experiments/01_baseline.py` or any experiment
+- Do not write `experiments/baseline.py` or any experiment
   body. "So we can run it right away" is not a reason. Scaffold
   writes `experiments/README.md` only.
 - Do not re-run `skore.evaluate` or `project.put`, and do not
@@ -169,7 +169,6 @@ to it; a standalone turn runs `git end-turn --stage setup`.
 ```text
 src/<pkg>/
 experiments/
-journal/
 data_analysis/
 data/
 audit/

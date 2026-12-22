@@ -116,35 +116,35 @@ also a [Claude Code plugin marketplace](https://docs.claude.com/en/docs/claude-c
 | --- | --- |
 | [triage-ml-task](skills/triage-ml-task/SKILL.md) | Session owner: list installed entry skills and ask which to run. |
 | [review-ml-choices](skills/review-ml-choices/SKILL.md) | Show stored project choices and re-enter the skill that can change one. |
-| [review-ml-experiment](skills/review-ml-experiment/SKILL.md) | Read the stored report, then write one idea file and one Ideas row per candidate. |
+| [review-ml-experiment](skills/review-ml-experiment/SKILL.md) | Coordinate post-run experiment review: run `audit-ml-pipeline` when the digest is missing, then create `aside` design-gap ideas in the skore project journal for methodological gaps named in the experiment's notes that this run did not test. |
 | [setup-ml-project](skills/setup-ml-project/SKILL.md) | Ask only the pending setup pieces. When Git is selected, commit the current files before setup writes only if that check finds files to preserve. |
 | [setup-workspace](skills/setup-workspace/SKILL.md) | Detect or scaffold the standard ML workspace layout. |
 | [setup-python-env](skills/setup-python-env/SKILL.md) | Detect the env manager and bootstrap the runtime, agent-tools, and composed development environments. |
 | [setup-git](skills/setup-git/SKILL.md) | Initialize safe version control, including an optional commit of the tree before setup changes it. |
 | [persist-ml-git](skills/persist-ml-git/SKILL.md) | Commit the current loop stage when the end-turn hook says invoke. |
-| [model-ml-pipeline](skills/model-ml-pipeline/SKILL.md) | Require locked problem framing, write the first baseline design note for approval, then coordinate later choices, build, smoke testing, evaluation, and audit. |
+| [model-ml-pipeline](skills/model-ml-pipeline/SKILL.md) | Require complete problem framing, create the first baseline experiment and design notes in the skore project journal for approval, then coordinate later choices, build, smoke testing, evaluation, and review. |
 | [export-ml-project](skills/export-ml-project/SKILL.md) | Coordinate executed notebooks and an offline MkDocs documentation site. |
-| [sync-ml-reports](skills/sync-ml-reports/SKILL.md) | Copy skore reports between local, Hub, and MLflow, and optionally switch the upload destination. |
+| [sync-ml-reports](skills/sync-ml-reports/SKILL.md) | Copy skore reports — and between local and Hub, the project journal — between local, Hub, and MLflow, and optionally switch the active destination. |
 
 ### ML pipeline lifecycle
 
 | Skill | Description |
 | --- | --- |
 | [explore-ml-data](skills/explore-ml-data/SKILL.md) | Explore the dataset before designing any model. |
-| [frame-ml-problem](skills/frame-ml-problem/SKILL.md) | Record the problem, deployment setting, metric, baseline, and fold count before any model code. |
+| [frame-ml-problem](skills/frame-ml-problem/SKILL.md) | Record the skore project locator (local or hub), objective, context, and modelling decisions (prediction goal, deployment setting, metric, baseline, and fold count) before any model code. |
 | [research-ml-practice](skills/research-ml-practice/SKILL.md) | Literature research for an ML methodology concern. |
 | [build-ml-pipeline](skills/build-ml-pipeline/SKILL.md) | Declare a skrub DataOps graph from the data source to the predictor after framing is locked. |
-| [evaluate-ml-pipeline](skills/evaluate-ml-pipeline/SKILL.md) | Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports. |
+| [evaluate-ml-pipeline](skills/evaluate-ml-pipeline/SKILL.md) | Evaluate one sklearn-compatible learner with the locked validation scheme through `experiment.run` and persist structured skore reports. |
 | [smoke-test-ml-pipeline](skills/smoke-test-ml-pipeline/SKILL.md) | Structural pytest: prediction count must match the predict-grid row count. |
-| [audit-ml-pipeline](skills/audit-ml-pipeline/SKILL.md) | Audit a persisted skore report read-only and produce a reusable digest. |
+| [audit-ml-pipeline](skills/audit-ml-pipeline/SKILL.md) | Audit a persisted skore report read-only, produce a reusable digest, create one `aside` idea per fired issue or tip check in the project journal, and propose post-audit idea upkeep. |
 
 ### Ideas and backlog
 
 | Skill | Description |
 | --- | --- |
-| [manage-ml-backlog](skills/manage-ml-backlog/SKILL.md) | Record experiment outcomes and triage idea files. A promoted idea moves from the Ideas table into a Backlog row. |
-| [shape-user-idea](skills/shape-user-idea/SKILL.md) | Shape a user idea or a named artifact into one idea file and one Ideas row after they confirm. |
-| [search-ml-literature](skills/search-ml-literature/SKILL.md) | Search scientific and technical sources and write one idea file and one Ideas row for the direction the user confirms. |
+| [manage-ml-backlog](skills/manage-ml-backlog/SKILL.md) | Manage the skore project journal's backlog, ideas, and post-run experiment notes through the skore-skills CLI. |
+| [shape-user-idea](skills/shape-user-idea/SKILL.md) | Shape a user idea or a named artifact into one `aside` experiment in the skore project journal after they confirm. |
+| [search-ml-literature](skills/search-ml-literature/SKILL.md) | Search scientific and technical sources and create one `aside` idea in the skore project journal for the direction the user confirms. |
 
 ### Workspace and tooling
 

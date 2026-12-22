@@ -1,4 +1,4 @@
-"""Run the per-stem smoke pytest and print a JSON gate."""
+"""Run the per-experiment smoke pytest and print a JSON gate."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 
 
-def smoke_test_path(root: Path, stem: str) -> Path:
-    """Return ``tests/smoke/test_<stem>.py``."""
-    return root / "tests" / "smoke" / f"test_{stem}.py"
+def smoke_test_path(root: Path, name: str) -> Path:
+    """Return ``tests/smoke/test_<name>.py``."""
+    return root / "tests" / "smoke" / f"test_{name}.py"
 
 
 def _rel(root: Path, path: Path) -> str:
@@ -21,17 +21,17 @@ def _rel(root: Path, path: Path) -> str:
         return path.as_posix()
 
 
-def run_smoke(root: Path, stem: str) -> tuple[dict[str, Any], int]:
-    """Run pytest on the stem's smoke file. Stream pytest; return JSON + code."""
-    cleaned = stem.strip()
+def run_smoke(root: Path, name: str) -> tuple[dict[str, Any], int]:
+    """Run pytest on the experiment's smoke file. Stream pytest; return JSON + code."""
+    cleaned = name.strip()
     if not cleaned:
-        raise ValueError("stem is required")
+        raise ValueError("name is required")
     path = smoke_test_path(root, cleaned)
     rel = _rel(root, path)
     if not path.is_file():
         return (
             {
-                "stem": cleaned,
+                "name": cleaned,
                 "path": rel,
                 "action": "stop",
                 "reason": "smoke_missing",
@@ -47,7 +47,7 @@ def run_smoke(root: Path, stem: str) -> tuple[dict[str, Any], int]:
     if completed.returncode == 0:
         return (
             {
-                "stem": cleaned,
+                "name": cleaned,
                 "path": rel,
                 "action": "proceed",
                 "reason": "green",
@@ -57,7 +57,7 @@ def run_smoke(root: Path, stem: str) -> tuple[dict[str, Any], int]:
         )
     return (
         {
-            "stem": cleaned,
+            "name": cleaned,
             "path": rel,
             "action": "stop",
             "reason": "red",

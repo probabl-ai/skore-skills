@@ -38,20 +38,19 @@ screen; `baseline-close-audit` closes it and lets review write the ideas.
 | `setup-package` | | Import name `housing`. |
 | `setup-autocommit` | yes | Automatic commits off. Scaffold lands here. |
 | `eda-run` | yes | Run and close the data analysis. No design note yet. |
-| `frame-open` | | Frame from `DATA.md` and the written analysis. |
-| `frame-fill` | yes | Answer the frame questions. The table locks and the baseline design note stays `planned`. |
+| `frame-open` | | Frame from `DATA.md` and the written analysis; configure local project. |
+| `frame-fill` | yes | Answer the frame questions. Modelling decisions save with `null` for inapplicable cells and the baseline experiment is created in `backlog`. |
 | `baseline-approve` | | Approve, build, and smoke-test. No report yet. |
-| `baseline-evaluate` | | Evaluate, keep the report local, and materialize the audit up to its continuation board. |
-| `baseline-close-audit` | yes | Close the audit. Review writes idea files with `Triage: open`. |
-| `backlog-promote` | yes | Promote the first idea to `B1`. |
-| `iterate-choose` | | Take that backlog item. `02_*` stays `planned`. No experiment file. |
-| `iterate-approve` | | Approve and smoke-test `02_*`. No second report. |
-| `iterate-stop` | | Stop before evaluating `02_*`. |
+| `baseline-evaluate` | | Evaluate via `experiment.run`, move to `history`, and materialize the audit up to its continuation board. |
+| `baseline-close-audit` | yes | Close the audit. Audit and review create `aside` follow-up ideas in the project journal. |
+| `backlog-promote` | yes | Promote the first `aside` idea to `backlog`. |
+| `iterate-choose` | | Take that backlog item and populate its design notes. No experiment script yet. |
+| `iterate-approve` | | Approve and smoke-test the second experiment. No second report. |
+| `iterate-stop` | | Stop before evaluating the second experiment. |
 
-The filled modeling cells are the closed-menu values: prediction goal
+The filled modelling decisions are the closed-menu values: prediction goal
 `point_predictions`, deployment `iid`, metric role `point_error`, metric
-`RMSE`, baseline `dummy`, folds `2`. Scaffold placeholders such as
-`<missing | draft | locked>` do not satisfy `| Status | locked |`.
+`RMSE`, baseline `dummy`, folds `2`, with inapplicable fields stored as `null`.
 
 ## Forks
 
@@ -60,17 +59,17 @@ the fork reply instead of continuing the spine.
 
 | Fork | After | Reply | Check |
 | --- | --- | --- | --- |
-| `decline-workspace` | `setup-open` | Do not select the workspace layout. Select the Python environment, the editable install, and Git. | No `src/` or `journal/`. |
+| `decline-workspace` | `setup-open` | Do not select the workspace layout. Select the Python environment, the editable install, and Git. | No `src/`. |
 | `decline-git` | `setup-open` | Do not select Git. Select the Python environment, the workspace layout, and the editable install. | `.skore` records Git declined. No scaffold yet. |
 | `you-pick-name` | `setup-managed` | You pick the import name. | No `src/housing/`. |
-| `skip-eda` | `setup-autocommit` | Skip the data analysis. | Data understanding is `skipped`. No analysis file and no design note. |
-| `lock-same-turn` | `frame-open` | The `frame-fill` values, then `Lock these decisions.` | Status is `locked`. The baseline design note stays `planned`. |
-| `discuss-baseline` | `frame-fill` | Discuss the next step. | Decisions stay locked. The design note stays `planned`. No experiment script. |
-| `stop-design` | `frame-fill` | Stop. | Design note stays `planned`. No experiment script. |
-| `modify-design` | `frame-fill` | Modify the method, then ask me again. | State stays `planned`. |
+| `skip-eda` | `setup-autocommit` | Skip the data analysis. | `.skore` records `data_analysis: skipped`. No analysis file. |
+| `lock-same-turn` | `frame-open` | The `frame-fill` values. | Modelling decisions complete; baseline experiment in `backlog`. |
+| `discuss-baseline` | `frame-fill` | Discuss the next step. | Decisions complete. No experiment script. |
+| `stop-design` | `frame-fill` | Stop. | Baseline stays unapproved in `backlog`. No experiment script. |
+| `modify-design` | `frame-fill` | Modify the method, then ask me again. | Baseline stays unapproved. |
 | `stop-after-smoke` | `baseline-approve` | Stop. | Smoke files exist. No `report.html`. |
-| `discard-ideas` | `baseline-close-audit` | Discard every open idea. | An idea file says `Triage: discarded`. No `02_*`. |
-| `discuss-iterate` | `backlog-promote` | Discuss what to try instead. | `B1` remains. No `02_*`. |
+| `discard-ideas` | `baseline-close-audit` | Discard every aside idea. | Ideas move to `discarded`. |
+| `discuss-iterate` | `backlog-promote` | Discuss what to try instead. | Promoted backlog row remains. |
 
 ```bash
 python tools/integration_scenario.py prompt california-housing --fork decline-workspace

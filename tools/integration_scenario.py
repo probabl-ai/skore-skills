@@ -44,7 +44,6 @@ EXPECT_KEYS = frozenset({"files", "absent", "contains", "contains_any"})
 TURN_KEYS = frozenset({"id", "say", "checkpoint", "expect"})
 FORK_KEYS = frozenset({"id", "after", "say", "expect"})
 SEED_CHECK_TURN = "setup-open"
-FINAL_TURN = "iterate-stop"
 SKILLS_REPO_PLACEHOLDER = "{{SKILLS_REPO}}"
 SKILLS_REPO_URI_PLACEHOLDER = "{{SKILLS_REPO_URI}}"
 
@@ -505,11 +504,11 @@ def run_scenario(
         )
         if status == 0:
             turns, _forks = _entries(directory)
-            expect = _find(turns, FINAL_TURN, "turn").get("expect") or {}
+            expect = turns[-1].get("expect") or {}
             check_errors = check_workspace(workspace, expect)
             if check_errors:
                 status = 1
-                print(f"{name} {FINAL_TURN} failed:", file=sys.stderr)
+                print(f"{name} {turns[-1]['id']} failed:", file=sys.stderr)
                 for err in check_errors:
                     print(f"- {err}", file=sys.stderr)
         elif status != 0:

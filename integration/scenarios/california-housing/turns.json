@@ -6,427 +6,159 @@
   "turns": [
     {
       "id": "setup-open",
-      "say": "Set up this folder as a machine-learning project for the California housing table in `data/raw/housing.csv`. The facts are in `DATA.md`.",
+      "say": "I want a regression model for the California housing table in `data/raw/housing.csv`. What do we do first?",
       "expect": {
         "files": [
           "DATA.md",
           "data/raw/housing.csv"
         ],
         "absent": [
-          "src",
           "journal",
           "experiments",
-          ".skore",
-          ".git"
+          "data_analysis",
+          "scratch",
+          ".skore"
         ]
-      }
-    },
-    {
-      "id": "setup-pieces",
-      "say": "Keep all four selected: Python environment, workspace layout, editable install, and Git.",
-      "expect": {
-        "files": [
-          "DATA.md",
-          "data/raw/housing.csv"
-        ],
-        "absent": [
-          "src",
-          "journal",
-          "experiments",
-          ".skore",
-          ".git"
-        ]
-      }
-    },
-    {
-      "id": "setup-manager",
-      "say": "Use pixi.",
-      "expect": {
-        "files": [
-          "DATA.md",
-          "data/raw/housing.csv",
-          ".skore"
-        ],
-        "absent": [
-          "src",
-          "journal",
-          "experiments",
-          ".git"
-        ],
-        "contains": {
-          ".skore": [
-            "\"env_manager\": \"pixi\""
-          ]
-        }
-      }
-    },
-    {
-      "id": "setup-managed",
-      "say": "Yes, manage the Python environment.",
-      "expect": {
-        "files": [
-          "DATA.md",
-          "data/raw/housing.csv",
-          ".skore"
-        ],
-        "absent": [
-          "src",
-          "journal",
-          "experiments",
-          ".git"
-        ],
-        "contains": {
-          ".skore": [
-            "\"env_manager\": \"pixi\"",
-            "\"managed\": true"
-          ]
-        }
-      }
-    },
-    {
-      "id": "setup-package",
-      "say": "The import name is housing.",
-      "expect": {
-        "files": [
-          "DATA.md",
-          "data/raw/housing.csv",
-          ".skore"
-        ],
-        "absent": [
-          "src",
-          "journal",
-          "experiments",
-          ".git"
-        ],
-        "contains": {
-          ".skore": [
-            "\"env_manager\": \"pixi\"",
-            "\"managed\": true",
-            "\"package\": \"housing\""
-          ]
-        }
-      }
-    },
-    {
-      "id": "setup-autocommit",
-      "checkpoint": true,
-      "say": "Automatic commits off.",
-      "expect": {
-        "files": [
-          "DATA.md",
-          "data/raw/housing.csv",
-          "pyproject.toml",
-          "pixi.toml",
-          ".skore",
-          ".git",
-          "src/housing/pipeline.py",
-          "journal/JOURNAL.md",
-          "experiments/README.md"
-        ],
-        "absent": [
-          "journal/01_*.md",
-          "experiments/*.py"
-        ],
-        "contains": {
-          ".skore": [
-            "\"package\": \"housing\"",
-            "\"env_manager\": \"pixi\"",
-            "\"managed\": true",
-            "\"autocommit\": \"off\"",
-            "\"env\": \"done\"",
-            "\"workspace\": \"done\"",
-            "\"editable\": \"done\"",
-            "\"git\": \"done\""
-          ]
-        }
       }
     },
     {
       "id": "eda-run",
       "checkpoint": true,
-      "say": "Run the data analysis on `data/raw/housing.csv`. Use pandas. The target is MedHouseVal and the task is regression. There is one table, so do not ask how to group files. When the analysis is written, close this stage. Do not add another analysis.",
+      "say": "Explore `data/raw/housing.csv`. The target is MedHouseVal and the task is regression. Close the exploration when the note is written.",
       "expect": {
         "files": [
+          "DATA.md",
           "data/raw/housing.csv",
-          "data_analysis/data_analysis.py",
-          "data_analysis/data_analysis.md",
-          "data_analysis/data_analysis_*.html",
-          "scratch/data_analysis/materialize.py",
-          "scratch/data_analysis/*.json",
-          "scratch/data_analysis/extras.json",
-          "journal/JOURNAL.md",
-          "src/housing/pipeline.py"
+          "projects/*/sessions/*.md"
         ],
         "absent": [
-          "journal/01_*.md",
-          "experiments/*.py"
+          "journal",
+          "experiments",
+          "data_analysis",
+          "scratch",
+          ".skore",
+          "projects/*/reports/*.json"
         ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | done"
+        "contains_any": {
+          "projects/*/sessions/*.md": [
+            "TableReport",
+            "MedHouseVal"
           ]
         }
       }
     },
     {
-      "id": "frame-open",
-      "say": "Frame the modeling problem from the facts in `DATA.md` and the written data analysis. Do not explore again.",
+      "id": "frame-fill",
+      "say": "Prediction goal: point_predictions. Deployment: iid. Horizon, gap, generalize-to, and time role: n/a. Every feature is known at predict. Metric role: point_error. Metric: RMSE. Baseline: dummy. Folds: 5.",
       "expect": {
         "files": [
-          "DATA.md",
-          "data/raw/housing.csv",
-          "data_analysis/data_analysis.md",
-          "pyproject.toml",
-          "pixi.toml",
-          ".skore",
-          ".git",
-          "src/housing/pipeline.py",
-          "journal/JOURNAL.md",
-          "experiments/README.md"
+          "projects/*/sessions/*.md"
         ],
         "absent": [
-          "journal/01_*.md",
-          "experiments/*.py"
-        ]
+          "journal",
+          "experiments",
+          "data_analysis",
+          "scratch",
+          ".skore",
+          "projects/*/reports/*.json"
+        ],
+        "contains_any": {
+          "projects/*/sessions/*.md": [
+            "## Modeling decisions",
+            "RMSE"
+          ]
+        }
       }
     },
     {
-      "id": "frame-fill",
-      "checkpoint": true,
-      "say": "Prediction goal: point_predictions. Deployment: iid. Horizon: n/a. Gap: n/a. Generalize to: n/a. Known at predict: n/a. Time role: n/a. Metric role: point_error. Metric: RMSE. Baseline: dummy. Baseline note: mean house value. Folds: 2.",
+      "id": "baseline-open",
+      "say": "Build the baseline.",
       "expect": {
         "files": [
-          "DATA.md",
-          "data/raw/housing.csv",
-          "data_analysis/data_analysis.md",
-          "src/housing/pipeline.py",
-          "journal/JOURNAL.md",
-          "journal/01_*.md"
+          "projects/*/sessions/*.md"
         ],
         "absent": [
-          "experiments/*.py",
-          "tests/smoke/test_01_*.py"
+          "journal",
+          "experiments",
+          "data_analysis",
+          "scratch",
+          ".skore",
+          "projects/*/reports/*.json"
         ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | done",
-            "| Status | locked |",
-            "| Prediction goal | point_predictions |",
-            "| Deployment | iid |",
-            "| Horizon | n/a |",
-            "| Gap | n/a |",
-            "| Generalize to | n/a |",
-            "| Known at predict | n/a |",
-            "| Time role | n/a |",
-            "| Metric role | point_error |",
-            "| Metric | RMSE |",
-            "| Baseline | dummy |",
-            "| Folds | 2 |"
-          ]
-        },
         "contains_any": {
-          "journal/01_*.md": [
-            "**State:** planned"
+          "projects/*/sessions/*.md": [
+            "## Modeling decisions"
           ]
         }
       }
     },
     {
       "id": "baseline-approve",
-      "say": "Approve the design note.",
+      "checkpoint": true,
+      "say": "Approve the design.",
       "expect": {
         "files": [
-          "journal/01_*.md",
-          "experiments/01_*.py",
-          "tests/smoke/test_01_*.py",
-          "src/housing/pipeline.py"
+          "projects/*/sessions/*.md"
         ],
         "absent": [
-          "scratch/results/01_*/report.html",
-          "journal/02_*.md"
+          "journal",
+          "experiments",
+          "data_analysis",
+          "scratch",
+          ".skore",
+          "projects/*/reports/*.json"
         ],
         "contains_any": {
-          "journal/01_*.md": [
-            "**State:** approved"
+          "projects/*/sessions/*.md": [
+            "skrub.var",
+            "make_learner"
           ]
         }
       }
     },
     {
       "id": "baseline-evaluate",
-      "say": "Evaluate. Keep the report local.",
+      "checkpoint": true,
+      "say": "Evaluate.",
       "expect": {
         "files": [
-          "experiments/01_*.py",
-          "tests/smoke/test_01_*.py",
-          "scratch/results/01_*/report.html",
-          "scratch/results/01_*/report.txt",
-          "scratch/results/01_*/checks.html",
-          "scratch/results/01_*/metrics.html",
-          "scratch/results/01_*/locator.txt",
-          "scratch/results/01_*/materialize.py",
-          "audit/01_*.py",
-          "scratch/audit/01_*/audit.md",
-          "scratch/audit/01_*/accessors.txt",
-          "scratch/audit/01_*/materialize.py",
+          "projects/*/sessions/*.md",
+          "projects/*/reports/*.json"
+        ],
+        "absent": [
+          "journal",
+          "experiments",
+          "data_analysis",
+          "scratch",
           ".skore"
         ],
-        "absent": [
-          "journal/ideas/*.md",
-          "scratch/results/02_*/report.html"
-        ],
-        "contains": {
-          ".skore": [
-            "\"skore_mode\": \"local\""
-          ]
-        },
         "contains_any": {
-          "experiments/01_*.py": [
-            "skore.evaluate"
+          "projects/*/sessions/*.md": [
+            "skore.evaluate",
+            "project.put"
           ]
         }
       }
     },
     {
-      "id": "baseline-close-audit",
-      "checkpoint": true,
-      "say": "Close audit.",
+      "id": "baseline-record",
+      "say": "Close the audit and record the result.",
       "expect": {
         "files": [
-          "scratch/results/01_*/report.html",
-          "scratch/results/01_*/checks.html",
-          "scratch/results/01_*/metrics.html",
-          "audit/01_*.py",
-          "scratch/audit/01_*/audit.md",
-          "journal/ideas/*.md",
-          "journal/01_*.md",
-          "experiments/01_*.py"
+          "projects/*/sessions/*.md",
+          "projects/*/reports/*.json"
         ],
         "absent": [
-          "journal/02_*.md",
-          "experiments/02_*.py"
+          "journal",
+          "experiments",
+          "data_analysis",
+          "scratch",
+          ".skore"
         ],
         "contains_any": {
-          "journal/ideas/*.md": [
-            "Triage: open"
-          ],
-          "journal/01_*.md": [
-            "**State:** done"
-          ]
-        }
-      }
-    },
-    {
-      "id": "backlog-promote",
-      "checkpoint": true,
-      "say": "Triage the open follow-up ideas. Promote the first one into the backlog and set every other open idea aside.",
-      "expect": {
-        "files": [
-          "journal/JOURNAL.md",
-          "journal/ideas/*.md",
-          "journal/01_*.md",
-          "scratch/results/01_*/report.html"
-        ],
-        "absent": [
-          "journal/02_*.md",
-          "experiments/02_*.py"
-        ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| B1 |"
-          ]
-        },
-        "contains_any": {
-          "journal/ideas/*.md": [
-            "Triage: promoted"
-          ]
-        }
-      }
-    },
-    {
-      "id": "iterate-choose",
-      "say": "Take the promoted backlog item as the next experiment.",
-      "expect": {
-        "files": [
-          "journal/JOURNAL.md",
-          "journal/ideas/*.md",
-          "journal/01_*.md",
-          "journal/02_*.md"
-        ],
-        "absent": [
-          "experiments/02_*.py"
-        ],
-        "contains_any": {
-          "journal/ideas/*.md": [
-            "Triage: promoted"
-          ],
-          "journal/02_*.md": [
-            "**State:** planned"
-          ]
-        }
-      }
-    },
-    {
-      "id": "iterate-approve",
-      "say": "Approve the design note.",
-      "expect": {
-        "files": [
-          "journal/01_*.md",
-          "journal/02_*.md",
-          "experiments/01_*.py",
-          "experiments/02_*.py",
-          "tests/smoke/test_02_*.py",
-          "scratch/results/01_*/report.html"
-        ],
-        "absent": [
-          "scratch/results/02_*/report.html"
-        ],
-        "contains_any": {
-          "journal/01_*.md": [
-            "**State:** done"
-          ],
-          "journal/02_*.md": [
-            "**State:** approved"
-          ]
-        }
-      }
-    },
-    {
-      "id": "iterate-stop",
-      "say": "Stop. Do not evaluate this second experiment.",
-      "expect": {
-        "files": [
-          "journal/01_*.md",
-          "journal/02_*.md",
-          "experiments/01_*.py",
-          "experiments/02_*.py",
-          "tests/smoke/test_01_*.py",
-          "tests/smoke/test_02_*.py",
-          "scratch/results/01_*/report.html",
-          "journal/ideas/*.md",
-          "data_analysis/data_analysis.py",
-          "data_analysis/data_analysis.md",
-          "scratch/data_analysis/materialize.py",
-          "audit/01_*.py",
-          "scratch/audit/01_*/audit.md"
-        ],
-        "absent": [
-          "scratch/results/02_*/report.html"
-        ],
-        "contains": {
-          "journal/JOURNAL.md": [
-            "| Status | done"
-          ]
-        },
-        "contains_any": {
-          "journal/01_*.md": [
-            "**State:** done"
-          ],
-          "journal/02_*.md": [
-            "**State:** approved"
-          ],
-          "journal/ideas/*.md": [
-            "Triage: promoted"
+          "projects/*/sessions/*.md": [
+            "## Experiment log",
+            "### History"
           ]
         }
       }

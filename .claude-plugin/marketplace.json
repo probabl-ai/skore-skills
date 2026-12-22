@@ -12,7 +12,7 @@
     {
       "name": "probabl-skills",
       "source": "./",
-      "description": "Workflow skills for ML experimentation with skrub, scikit-learn, and skore: pipeline build / evaluate / test / audit, iteration loop, workspace + tooling.",
+      "description": "Workflow skills for ML experimentation in sk with skrub, scikit-learn, and skore: explore, frame, build, smoke-test, evaluate, audit, and the experiment backlog.",
       "author": {
         "name": "Probabl",
         "url": "https://probabl.ai"

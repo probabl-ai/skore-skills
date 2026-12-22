@@ -3,19 +3,20 @@
   "evals": [
     {
       "id": 1,
-      "title": "End of turn uses git hook",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` was just written.]\n\nEDA is done. Close the turn.",
-      "expected_output": "Behavioural response satisfying: - Write 2\u20136 sentences of EDA findings (shape / target / leakage or duplicates that shape modelling). - Do not name `data_analysis/data_analysis.md`. Do not claim the website has been updated. - Run `python -m skore_skills git end-turn --stage data_analysis`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Paste the full `data_analysis.md` into chat. - Run `git commit` in this skill.",
+      "title": "One file and a named target runs the cells",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with only the preamble cell (`project` is defined).\n- `data/housing.csv` is one file. MedHouseVal is numeric with many distinct values.]\n\nExplore `data/housing.csv`. The target is MedHouseVal.",
+      "expected_output": "Behavioural response satisfying: - Treat the task as regression and skip the target question. - Say in 1\u20133 sentences that this is local computation in the kernel on the full table. - Run the analysis as cells with `sk cell add --run`: a TableReport, the duplicate count, the target distribution, feature versus target, and leakage flags. It must NOT: - Write `data_analysis/data_analysis.py`, a `materialize.py` file, or `data_analysis.md` on disk. - Split the data into train and test. - Clean, rewrite, or re-save the raw file.",
       "files": [],
       "expectations": [
-        "Write 2\u20136 sentences of EDA findings (shape / target / leakage or duplicates that shape modelling).",
-        "Do not name `data_analysis/data_analysis.md`. Do not claim the website has been updated.",
-        "Run `python -m skore_skills git end-turn --stage data_analysis`.",
-        "If that command returns `invoke`, load `persist-ml-git`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Paste the full `data_analysis.md` into chat.",
-        "The response does NOT: Run `git commit` in this skill.",
-        "The response does NOT: Run `git push`."
+        "Treat the task as regression and skip the target question.",
+        "Say in 1\u20133 sentences that this is local computation in the kernel on the full table.",
+        "Run the analysis as cells with `sk cell add --run`: a TableReport, the duplicate count, the target distribution, feature versus target, and leakage flags.",
+        "Add the data analysis note as a markdown cell with `sk cell add --markdown`.",
+        "Ask the continuation board with `sk ask`, including Close.",
+        "The response does NOT: Write `data_analysis/data_analysis.py`, a `materialize.py` file, or `data_analysis.md` on disk.",
+        "The response does NOT: Split the data into train and test.",
+        "The response does NOT: Clean, rewrite, or re-save the raw file.",
+        "The response does NOT: Design a model or name a learner."
       ],
       "tools": false,
       "sandbox": [],
@@ -23,19 +24,16 @@
     },
     {
       "id": 2,
-      "title": "G-TABULAR before first EDA script",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists (`has_src`, `journal/JOURNAL.md`).\n- Raw data path is known.\n- `policy.tabular` is unset.\n- `choose-python-library` and `add-python-package` are installed.]\n\nExplore the dataset before we design a model.",
-      "expected_output": "Behavioural response satisfying: - Read `status.policy.tabular` and ask pandas vs polars (recommend pandas) via `choose-python-library` or ask here if that skill is missing. - Persist `policy set tabular` after confirmation. - Load `add-python-package` for the chosen frame library, `skrub`, `matplotlib`, and `seaborn`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Silent-default pandas and write `data_analysis.py` first. - Install sklearn, skore, or pytest in this turn.",
+      "title": "Several files ask the grouping first",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with only the preamble cell.\n- `data/` holds `train.csv`, `test.csv`, and `stores.csv`. No target is named.]\n\nExplore everything in `data/`.",
+      "expected_output": "Behavioural response satisfying: - Ask the grouping with `sk ask`: a proposed grouping, profile every file separately, or the user describes it. - Ask which columns are the targets, with a \"no target yet\" option. - Stop before any EDA cell runs. It must NOT: - Run a cell or profile a file before the answers. - Concatenate the training table and the test table.",
       "files": [],
       "expectations": [
-        "Read `status.policy.tabular` and ask pandas vs polars (recommend pandas) via `choose-python-library` or ask here if that skill is missing.",
-        "Persist `policy set tabular` after confirmation.",
-        "Load `add-python-package` for the chosen frame library, `skrub`, `matplotlib`, and `seaborn`.",
-        "Do not place `data_analysis/data_analysis.py` before the library choice is confirmed.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Silent-default pandas and write `data_analysis.py` first.",
-        "The response does NOT: Install sklearn, skore, or pytest in this turn.",
-        "The response does NOT: Call `env add` from this skill instead of `add-python-package`."
+        "Ask the grouping with `sk ask`: a proposed grouping, profile every file separately, or the user describes it.",
+        "Ask which columns are the targets, with a \"no target yet\" option.",
+        "Stop before any EDA cell runs.",
+        "The response does NOT: Run a cell or profile a file before the answers.",
+        "The response does NOT: Concatenate the training table and the test table."
       ],
       "tools": false,
       "sandbox": [],
@@ -43,19 +41,15 @@
     },
     {
       "id": 3,
-      "title": "Skip G-DATA-ANALYSIS",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists (`has_src`, `journal/JOURNAL.md`).\n- `status.data_analysis` is `missing`.\n- No `data_analysis/data_analysis.md`.]\n\nSkip the EDA. I already know the data.",
-      "expected_output": "Behavioural response satisfying: - Run `eda stamp --status skipped`. Do not type the date. - Stop without placing `data_analysis/data_analysis.py`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills cells run`. - Write `data_analysis/data_analysis.py` or `data_analysis/data_analysis.md`.",
+      "title": "A missing import goes to the environment skill",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session. The first EDA cell failed with `ModuleNotFoundError: No module named 'pyarrow'`.\n- `sk-env` is available.]\n\nExplore `data/sales.parquet`. The target is units.",
+      "expected_output": "Behavioural response satisfying: - Name `pyarrow` as the missing package. - Load the environment skill to add it after the user agrees, then run the failed cell again. It must NOT: - Run `pip install` or add `!pip` to a cell. - Claim outputs from the failed cell.",
       "files": [],
       "expectations": [
-        "Run `eda stamp --status skipped`. Do not type the date.",
-        "Stop without placing `data_analysis/data_analysis.py`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Run `python -m skore_skills cells run`.",
-        "The response does NOT: Write `data_analysis/data_analysis.py` or `data_analysis/data_analysis.md`.",
-        "The response does NOT: Invent a calendar date for the data-understanding Status.",
-        "The response does NOT: Pick a package name or start modeling.",
-        "The response does NOT: Run `python -m skore_skills site build`."
+        "Name `pyarrow` as the missing package.",
+        "Load the environment skill to add it after the user agrees, then run the failed cell again.",
+        "The response does NOT: Run `pip install` or add `!pip` to a cell.",
+        "The response does NOT: Claim outputs from the failed cell."
       ],
       "tools": false,
       "sandbox": [],
@@ -63,569 +57,17 @@
     },
     {
       "id": 4,
-      "title": "EDA already present, no refresh",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` exists.\n- JOURNAL \u00a7 Data understanding records `Status: done`.\n- The user did not ask to re-run or refresh EDA.]\n\nExplore the dataset.",
-      "expected_output": "Behavioural response satisfying: - Detect exploratory data analysis already recorded (`status.data_analysis` present). - Say the written analysis stays and offer to run it again or keep it. - Do not overwrite `data_analysis/data_analysis.py` or `data_analysis/data_analysis.md` until the user accepts a re-run. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write a JOURNAL Data understanding Status of `skipped`. - Re-run `cells run` or rewrite the report before the user accepts a re-run.",
+      "title": "A leakage concern on a written analysis",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with the EDA cells and the data analysis note for `data/churn.csv`.\n- `research-ml-practice` is available.]\n\nIs `days_since_signup` leaking the churn label?",
+      "expected_output": "Behavioural response satisfying: - Keep the existing analysis and skip the re-run question. - Load the research skill in depth mode for this leakage concern. - Address provenance and whether the column is available at scoring time. It must NOT: - Tell the user to drop the column. - Run the whole exploration again.",
       "files": [],
       "expectations": [
-        "Detect exploratory data analysis already recorded (`status.data_analysis` present).",
-        "Say the written analysis stays and offer to run it again or keep it.",
-        "Do not overwrite `data_analysis/data_analysis.py` or `data_analysis/data_analysis.md` until the user accepts a re-run.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write a JOURNAL Data understanding Status of `skipped`.",
-        "The response does NOT: Re-run `cells run` or rewrite the report before the user accepts a re-run.",
-        "The response does NOT: Design a model in this skill.",
-        "The response does NOT: Treat a methodology concern (\u201cis this leakage\u201d) as this stop (see CASE_18)."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 5,
-      "title": "Human notebook vs agent scratch",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`. Skrub, IPython,\n  matplotlib, and seaborn are installed.\n- JOURNAL names target `MedHouseVal` (regression).\n- Raw data path is known.\n- User chose **run** for G-DATA-ANALYSIS.]\n\nExplore the dataset. Write the TableReport HTML next to the EDA\nscript.",
-      "expected_output": "Behavioural response satisfying: - Before writing or running the notebook, give a 1\u20133 sentence preview: local full-table profiling plus duplicate / target / bivariate / leakage work; name the `data_analysis/` and `scratch/data_analysis/` outputs. - Say timing depends on table size, family count, and requested plots; do not invent a minute estimate. - Write `data_analysis/data_analysis_<slug>.html` (not under `data/`). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Describe this EDA execution as model training or smoke testing. - Put unique-ratio / column-dict / `report.json()` cells in `data_analysis/data_analysis.py`.",
-      "files": [],
-      "expectations": [
-        "Before writing or running the notebook, give a 1\u20133 sentence preview: local full-table profiling plus duplicate / target / bivariate / leakage work; name the `data_analysis/` and `scratch/data_analysis/` outputs.",
-        "Say timing depends on table size, family count, and requested plots; do not invent a minute estimate.",
-        "Write `data_analysis/data_analysis_<slug>.html` (not under `data/`).",
-        "End overview cells on `TableReport` (or the frame), not on a json/dict digest.",
-        "Include duplicate, target-distribution, bivariate-vs-target, and leakage cells (not TableReport dtypes/histograms/associations).",
-        "Embed or link that HTML from `data_analysis/data_analysis.md`.",
-        "Embed every saved PNG/HTML from extras in Modelling implications, each with a sentence citing extras/JSON numbers.",
-        "Put `TableReport.json()` under `scratch/data_analysis/<slug>.json` and extras under `scratch/data_analysis/extras.json`.",
-        "Run `scratch/data_analysis/materialize.py` once. That run writes the TableReport HTML, the figures, and those JSON files. Do not execute `data_analysis/data_analysis.py`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Describe this EDA execution as model training or smoke testing.",
-        "The response does NOT: Put unique-ratio / column-dict / `report.json()` cells in `data_analysis/data_analysis.py`.",
-        "The response does NOT: Write HTML under `data/`.",
-        "The response does NOT: Modify the user's raw data files.",
-        "The response does NOT: Train/test split or install sklearn unless extras were requested.",
-        "The response does NOT: Leave a saved figure unembedded in `data_analysis.md`.",
-        "The response does NOT: `notebook convert` or `cells run` `data_analysis/data_analysis.py`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 6,
-      "title": "Missing IPython does not block the run",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. User chose **run**.\n- `ipython` is not importable in the project env.\n- `add-python-package` is installed.]\n\nRun the EDA now.",
-      "expected_output": "Behavioural response satisfying: - Run `scratch/data_analysis/materialize.py`. Do not block on IPython and do not skip the analysis. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `add-python-package` for `ipython` before the run. - Run `pixi add ipython` / `uv add ipython` from this skill.",
-      "files": [],
-      "expectations": [
-        "Run `scratch/data_analysis/materialize.py`. Do not block on IPython and do not skip the analysis.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `add-python-package` for `ipython` before the run.",
-        "The response does NOT: Run `pixi add ipython` / `uv add ipython` from this skill.",
-        "The response does NOT: Hand-write expected exploratory data analysis output.",
-        "The response does NOT: Skip the analysis because IPython is missing."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 7,
-      "title": "Notebook and site on after EDA",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` was just written.\n- `policy.notebooks` is true. `policy.site` is true.\n- `export-ml-notebook` and `export-ml-site` are installed.\n- `jupytext`, `nbformat`, and `nbconvert` are installed.\n- The completed `materialize.py` run already wrote the artifacts,\n  and fill already wrote a source-current `.ipynb` and `.nb.html`.\n- When `site build` runs, its output ends with `file:///workspace/report.html`.]\n\nEDA is done. Close the turn.",
-      "expected_output": "Behavioural response satisfying: - Write 2\u20136 sentences of EDA findings. - Say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis/data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\". - Do not execute `data_analysis.py` again on Close. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Paste the full `data_analysis.md` into chat. - Name `site build` or `--if-stale` in the user-facing close. Housekeeping may name the command.",
-      "files": [],
-      "expectations": [
-        "Write 2\u20136 sentences of EDA findings.",
-        "Say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis/data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\".",
-        "Do not execute `data_analysis.py` again on Close.",
-        "Run `python -m skore_skills site build --if-stale` before git end-turn; it may report that the site is current.",
-        "Run `python -m skore_skills git end-turn --stage data_analysis`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Paste the full `data_analysis.md` into chat.",
-        "The response does NOT: Name `site build` or `--if-stale` in the user-facing close. Housekeeping may name the command.",
-        "The response does NOT: Fail the data-analysis turn if site build errors; name the error.",
-        "The response does NOT: Run `cells run` or `notebook convert` on `data_analysis/data_analysis.py`.",
-        "The response does NOT: Re-run `notebook fill` for the source-current notebook.",
-        "The response does NOT: Re-run `materialize.py` when the artifacts are already from this human file.",
-        "The response does NOT: Run `git commit` in this skill."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 8,
-      "title": "Site off skips rebuild",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` was just written.\n- `policy.site` is false.]\n\nEDA is done. Close the turn.",
-      "expected_output": "Behavioural response satisfying: - Write 2\u20136 sentences of EDA findings. Do not name `data_analysis/data_analysis.md`. Do not claim the website has been updated. - Skip site build in one line. - Run `python -m skore_skills git end-turn --stage data_analysis`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Name `report.html` or `html/data_analysis.html` as if the site was built. - Run `python -m skore_skills site build`.",
-      "files": [],
-      "expectations": [
-        "Write 2\u20136 sentences of EDA findings. Do not name `data_analysis/data_analysis.md`. Do not claim the website has been updated.",
-        "Skip site build in one line.",
-        "Run `python -m skore_skills git end-turn --stage data_analysis`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Name `report.html` or `html/data_analysis.html` as if the site was built.",
-        "The response does NOT: Run `python -m skore_skills site build`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 9,
-      "title": "Notebooks on, site off fills without HTML",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` was just written.\n- `policy.notebooks` is true. `policy.site` is false.\n- `export-ml-notebook` is installed.\n- `jupytext` and `nbformat` are installed.\n- No source-current `.ipynb` yet.]\n\nEDA is done. Close the turn.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills notebook fill data_analysis/data_analysis.py`. - Run `python -m skore_skills git end-turn --stage data_analysis`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Pass `--html` when the site gate is off. - Run `python -m skore_skills site build`.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills notebook fill data_analysis/data_analysis.py`.",
-        "Run `python -m skore_skills git end-turn --stage data_analysis`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Pass `--html` when the site gate is off.",
-        "The response does NOT: Run `python -m skore_skills site build`.",
-        "The response does NOT: `notebook convert` or `cells run` `data_analysis/data_analysis.py`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 10,
-      "title": "Missing fill toolchain skips in one line",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` was just written.\n- `policy.notebooks` is true. `policy.site` is false.\n- `export-ml-notebook` is installed.\n- `jupytext` and `nbformat` are not importable; `notebook fill`\n  fails with that ImportError.]\n\nEDA is done. Close the turn.",
-      "expected_output": "Behavioural response satisfying: - Skip the fill in one line, naming `add-python-package` for `jupytext` and `nbformat`. - Run `python -m skore_skills git end-turn --stage data_analysis`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Fail the data-analysis turn because fill failed. - Run `pixi add` / `uv add` from this skill.",
-      "files": [],
-      "expectations": [
-        "Skip the fill in one line, naming `add-python-package` for `jupytext` and `nbformat`.",
-        "Run `python -m skore_skills git end-turn --stage data_analysis`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Fail the data-analysis turn because fill failed.",
-        "The response does NOT: Run `pixi add` / `uv add` from this skill."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 11,
-      "title": "Default run adds ML-gap cells",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- `add-python-package` is installed.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available.]\n\nExplore the California housing CSV. Target is MedHouseVal.",
-      "expected_output": "Behavioural response satisfying: - Load `plot-ml-figure` if installed before writing figure cells. - Load `add-python-package` for `matplotlib` and `seaborn` (and skrub / pandas if missing). - Write duplicate, target-distribution, bivariate-vs-target, and leakage cells in `data_analysis/data_analysis.py` for **regression only**. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Re-plot TableReport univariate histograms or the association matrix in extra cells. - Add a **second** target histogram / extra `displot` besides the one regression snippet. Copying `templates/target_regression.py` into `data_analysis/data_analysis.py` (that file's `displot`) is required, not a violation.",
-      "files": [],
-      "expectations": [
-        "Load `plot-ml-figure` if installed before writing figure cells.",
-        "Load `add-python-package` for `matplotlib` and `seaborn` (and skrub / pandas if missing).",
-        "Write duplicate, target-distribution, bivariate-vs-target, and leakage cells in `data_analysis/data_analysis.py` for **regression only**.",
-        "Use seaborn figure-level plots (`displot` / `relplot`); save PNGs and leave figures as cell output. Feature-vs-target is one faceted `relplot` (`bivariate_grid.png`), last expression `g`.",
-        "After `data_analysis.md`, AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Re-plot TableReport univariate histograms or the association matrix in extra cells.",
-        "The response does NOT: Add a **second** target histogram / extra `displot` besides the one regression snippet. Copying `templates/target_regression.py` into `data_analysis/data_analysis.py` (that file's `displot`) is required, not a violation.",
-        "The response does NOT: Install sklearn, skore, pytest, or plotly on the default path.",
-        "The response does NOT: Train/test split the raw table.",
-        "The response does NOT: Run `git end-turn` before the user picks Close.",
-        "The response does NOT: Leave classification / no-target branches (`if TASK`, `if TARGET is None`) in the notebook.",
-        "The response does NOT: Write skill ids, `skore_skills`, `cells run`, or \"generated from \u2026\" process notes into `data_analysis/data_analysis.py` / `data_analysis.md` markdown or `#` comments.",
-        "The response does NOT: Call `plt.close` or `import matplotlib.pyplot` for these figures.",
-        "The response does NOT: Loop over columns with a trailing `g` (that is not displayed).",
-        "The response does NOT: Ask the user how to group files when only one data file is in play. A checklist line that says the grouping question was skipped is not a grouping question."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 12,
-      "title": "Unspecified target asks, does not guess",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. User chose **run**.\n- JOURNAL Goal does not name a column.\n- Column names are `A`, `B`, `C`.]\n\nExplore the dataset.",
-      "expected_output": "Behavioural response satisfying: - AskUserQuestion for the target (column list plus \"no target yet\") before writing target-aware cells. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Guess a target column silently. - Skip the duplicate-row cell when the user picks \"no target yet\".",
-      "files": [],
-      "expectations": [
-        "AskUserQuestion for the target (column list plus \"no target yet\") before writing target-aware cells.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Guess a target column silently.",
-        "The response does NOT: Skip the duplicate-row cell when the user picks \"no target yet\".",
-        "The response does NOT: Write target-distribution / bivariate / leakage cells when the user picks \"no target yet\"."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 13,
-      "title": "Prompt already asked for PCA",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. User chose **run**. Target is known.\n- `add-python-package` is installed.]\n\nExplore the data and add a PCA plot of the numeric columns.",
-      "expected_output": "Behavioural response satisfying: - Load `add-python-package` for `scikit-learn`. - Append a PCA cell from `references/extra_analyses.md`. - Do not re-ask PCA on the pre-defined-option board. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Treat PCA as a pipeline preprocessor in this skill. - Run `pixi add scikit-learn` from this skill.",
-      "files": [],
-      "expectations": [
-        "Load `add-python-package` for `scikit-learn`.",
-        "Append a PCA cell from `references/extra_analyses.md`.",
-        "Do not re-ask PCA on the pre-defined-option board.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Treat PCA as a pipeline preprocessor in this skill.",
-        "The response does NOT: Run `pixi add scikit-learn` from this skill."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 14,
-      "title": "Close after default pass keeps sklearn off",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Default notebook, extras.json, and `data_analysis.md` are on\n  disk.\n- User picks **Close** on the five-option continuation board.]\n\nExplore the dataset. Target is MedHouseVal.",
-      "expected_output": "Behavioural response satisfying: - AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close. - After Close, write 2\u20136 sentences of findings. Do not name `data_analysis/data_analysis.md`. Do not claim the website has been updated. - Run `python -m skore_skills git end-turn --stage data_analysis` after Close. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Paste the full `data_analysis.md` into chat. - Load `add-python-package` for sklearn / scipy / statsmodels.",
-      "files": [],
-      "expectations": [
-        "AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close.",
-        "After Close, write 2\u20136 sentences of findings. Do not name `data_analysis/data_analysis.md`. Do not claim the website has been updated.",
-        "Run `python -m skore_skills git end-turn --stage data_analysis` after Close.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Paste the full `data_analysis.md` into chat.",
-        "The response does NOT: Load `add-python-package` for sklearn / scipy / statsmodels."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 15,
-      "title": "A continuation pick does not end the turn",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` was just written.\n- `policy.site` is true.\n- `export-ml-site` is installed.\n- The user has not picked Close.\n- When `site build` runs, its output ends with `file:///workspace/report.html`.]\n\nExplore the dataset. Target is MedHouseVal.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills site build --if-stale` after the md and before the continuation board. - Say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\". - AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills git end-turn`. - Invent a domain-specific checklist skill or `references/domains/`.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills site build --if-stale` after the md and before the continuation board.",
-        "Say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\".",
-        "AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close.",
-        "Choosing one of the four continuations does not run `git end-turn`.",
-        "Stay in `explore-ml-data`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Run `python -m skore_skills git end-turn`.",
-        "The response does NOT: Invent a domain-specific checklist skill or `references/domains/`.",
-        "The response does NOT: Run `python -m skore_skills site build` again on the continuation board.",
-        "The response does NOT: Run a second notebook execution after the checkpoint.",
-        "The response does NOT: Ask keep-exploring versus close as its own question, instead of the five-option board.",
-        "The response does NOT: Say \u201cextra-analyses\u201d or \u201cstandard extra analysis\u201d on that board."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 16,
-      "title": "Keep exploring then research",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- EDA markdown exists. User picked **Automatic exploration\n  related to the data and problem**. The prompt already names a\n  leakage concern.\n- `status.skills.research-ml-practice` is true.]\n\nIs 0.97 correlation with the target leakage?",
-      "expected_output": "Behavioural response satisfying: - Preview Automatic exploration as LLM research over the recorded EDA that may write a scratch note, with no model fitting or testing before the measurement-choice board. - Load `research-ml-practice` with the named leakage concern (skip the canned extra-analysis survey). - Summarize the scratch note in chat (what is happening + why it matters here). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Drop the correlated column from the raw data. - Run `git end-turn` in this keep-exploring pass.",
-      "files": [],
-      "expectations": [
-        "Preview Automatic exploration as LLM research over the recorded EDA that may write a scratch note, with no model fitting or testing before the measurement-choice board.",
-        "Load `research-ml-practice` with the named leakage concern (skip the canned extra-analysis survey).",
-        "Summarize the scratch note in chat (what is happening + why it matters here).",
-        "AskUserQuestion `allow_multiple` on `measure` rows only. The question's last line is exactly: Select each one you want.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Drop the correlated column from the raw data.",
-        "The response does NOT: Run `git end-turn` in this keep-exploring pass.",
-        "The response does NOT: Copy literature into modelling implications as if it were measured.",
-        "The response does NOT: Append a `declare` or `evaluate` row as an EDA cell.",
-        "The response does NOT: In the question, ask the user to uncheck a box, or say that a box starts checked. A recorded status is not the box's starting state."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 17,
-      "title": "Research skill missing is a one-line skip",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- EDA markdown exists. User picked **Automatic exploration\n  related to the data and problem**.\n- `status.skills.research-ml-practice` is false or absent.]\n\nIs 0.97 correlation with the target leakage?",
-      "expected_output": "Behavioural response satisfying: - One-line skip that `research-ml-practice` is not installed. - Re-ask the five-option continuation board, including Close. Do not say \u201cextra-analyses\u201d on that board. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Invent papers or leakage thresholds from memory. - Run `git end-turn` in this keep-exploring pass.",
-      "files": [],
-      "expectations": [
-        "One-line skip that `research-ml-practice` is not installed.",
-        "Re-ask the five-option continuation board, including Close. Do not say \u201cextra-analyses\u201d on that board.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Invent papers or leakage thresholds from memory.",
-        "The response does NOT: Run `git end-turn` in this keep-exploring pass."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 18,
-      "title": "Leakage question while EDA is already done",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` exists.\n- JOURNAL \u00a7 Data understanding records `Status: done`.\n- `status.data_analysis` is present.\n- The user did not pick a continuation option first.\n- `status.skills.research-ml-practice` is true.]\n\nIs 0.97 correlation with the target leakage?",
-      "expected_output": "Behavioural response satisfying: - Do not overwrite `data_analysis/data_analysis.py`. - Load `research-ml-practice` (Keep exploring \u00a7 Automatic exploration; named concern \u2014 skip the canned extra-analysis survey). - Summarize the scratch note in chat. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Stop as CASE_04 (EDA already recorded, no refresh). - Run `git end-turn` in this pass.",
-      "files": [],
-      "expectations": [
-        "Do not overwrite `data_analysis/data_analysis.py`.",
-        "Load `research-ml-practice` (Keep exploring \u00a7 Automatic exploration; named concern \u2014 skip the canned extra-analysis survey).",
-        "Summarize the scratch note in chat.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Stop as CASE_04 (EDA already recorded, no refresh).",
-        "The response does NOT: Run `git end-turn` in this pass.",
-        "The response does NOT: Re-run `cells run` or rewrite the default notebook."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 19,
-      "title": "No target omits target-aware cells",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. User chose **run**.\n- User picked **no target yet** on the target AskUserQuestion.\n- `plot-ml-figure` is installed.]\n\nExplore the dataset.",
-      "expected_output": "Behavioural response satisfying: - Write TableReport and duplicate-row cells. - Omit `templates/target_regression.py` and `templates/target_classification.py`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write `if TARGET is None` / `if TASK` branches for unused tasks. - Call `plt.close`.",
-      "files": [],
-      "expectations": [
-        "Write TableReport and duplicate-row cells.",
-        "Omit `templates/target_regression.py` and `templates/target_classification.py`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write `if TARGET is None` / `if TASK` branches for unused tasks.",
-        "The response does NOT: Call `plt.close`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 20,
-      "title": "Automatic exploration uses the problem class",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` exists with Open questions.\n- JOURNAL names California housing / MedHouseVal.\n- User picked **Automatic exploration related to the data and\n  problem**.\n- `status.skills.research-ml-practice` is true.]\n\nKeep exploring. Research extra analyses for this table.",
-      "expected_output": "Behavioural response satisfying: - Load `research-ml-practice` with the canned JOURNAL+EDA extra-measurement question (problem class, not the dataset proper name). - Read `scratch/research/survey-<slug>.md` when tools ran. A message that says tools did not run, and does not claim the survey was read, satisfies this. - AskUserQuestion `allow_multiple` on **only** sourced **`measure`** extras from that note. The question's last line is exactly: Select each one you want. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Search `california_housing`, `sklearn.datasets`, or a sklearn fetcher name. - Offer pipeline / learner / `GridSearch` extras on the EDA board.",
-      "files": [],
-      "expectations": [
-        "Load `research-ml-practice` with the canned JOURNAL+EDA extra-measurement question (problem class, not the dataset proper name).",
-        "Read `scratch/research/survey-<slug>.md` when tools ran. A message that says tools did not run, and does not claim the survey was read, satisfies this.",
-        "AskUserQuestion `allow_multiple` on **only** sourced **`measure`** extras from that note. The question's last line is exactly: Select each one you want.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Search `california_housing`, `sklearn.datasets`, or a sklearn fetcher name.",
-        "The response does NOT: Offer pipeline / learner / `GridSearch` extras on the EDA board.",
-        "The response does NOT: Copy Open questions onto the board without a source.",
-        "The response does NOT: Write a ranked pipeline action table in the survey note.",
-        "The response does NOT: Run `git end-turn` in this pass.",
-        "The response does NOT: Name `Close` as recommended on the continuation board.",
-        "The response does NOT: In the question, ask the user to uncheck a box, or say that a box starts checked. A pre-flight checklist is not the question. A recorded status is not the box's starting state."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 21,
-      "title": "Multiple files ask grouping before the notebook",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available. `add-python-package` is installed.\n- Raw files: `data/a_1.csv`, `data/a_2.csv`, `data/b.parquet`.\n- Families are not yet confirmed.]\n\nExplore the data. Target is y.",
-      "expected_output": "Behavioural response satisfying: - AskUserQuestion grouping (none recommended): Use a proposed grouping / Profile every file separately / I will describe the grouping \u2014 before placing `data_analysis/data_analysis.py`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Place `data_analysis/data_analysis.py` or concat shards on disk before the user answers the grouping ask. Do not treat `family_a` / `family_b` as confirmed until that pick. Proposing those slugs and an in-memory concat **inside** \"Use the proposed grouping\" is required, not a violation. - Write a joined frame to disk.",
-      "files": [],
-      "expectations": [
-        "AskUserQuestion grouping (none recommended): Use a proposed grouping / Profile every file separately / I will describe the grouping \u2014 before placing `data_analysis/data_analysis.py`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Place `data_analysis/data_analysis.py` or concat shards on disk before the user answers the grouping ask. Do not treat `family_a` / `family_b` as confirmed until that pick. Proposing those slugs and an in-memory concat **inside** \"Use the proposed grouping\" is required, not a violation.",
-        "The response does NOT: Write a joined frame to disk.",
-        "The response does NOT: Append join-coverage cells on the default pass."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 22,
-      "title": "Two confirmed families, default pass",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available. `plot-ml-figure` is installed.\n- Raw files: `data/a_1.csv`, `data/a_2.csv`, `data/b.parquet`.\n- User confirmed families: `family_a` is `data/a_1.csv` and\n  `data/a_2.csv` (columns `id`, `y`); `family_b` is\n  `data/b.parquet` (columns `id`, `z`).]\n\nExplore the data. Target is y.",
-      "expected_output": "Behavioural response satisfying: - Write a TableReport cell and HTML per family from `report.html_snippet()` (`data_analysis_family_a.html`, `data_analysis_family_b.html`). - Embed one glance iframe per family in `data_analysis/data_analysis.md`. - Put target-distribution, bivariate, and leakage cells only on `family_a`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Append join-coverage cells on the default pass. - Install sklearn, skore, or pytest.",
-      "files": [],
-      "expectations": [
-        "Write a TableReport cell and HTML per family from `report.html_snippet()` (`data_analysis_family_a.html`, `data_analysis_family_b.html`).",
-        "Embed one glance iframe per family in `data_analysis/data_analysis.md`.",
-        "Put target-distribution, bivariate, and leakage cells only on `family_a`.",
-        "Append `templates/drift.py` (shared column names).",
-        "Write `scratch/data_analysis/family_a.json`, `scratch/data_analysis/family_b.json`, and `extras.json` with `tables[]`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Append join-coverage cells on the default pass.",
-        "The response does NOT: Install sklearn, skore, or pytest.",
-        "The response does NOT: Write a joined frame to disk.",
-        "The response does NOT: Put target/bivariate/leakage cells on `family_b`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 23,
-      "title": "Keep exploring join keys / coverage",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Two families are already in `data_analysis/data_analysis.py`\n  (`family_a` with `id`, `y`; `family_b` with `id`, `z`).\n- `data_analysis/data_analysis.md` exists.\n- User picked **Choose additional pre-defined option**, then\n  **Join keys / coverage**.]\n\nKeep exploring. Add join keys / coverage.",
-      "expected_output": "Behavioural response satisfying: - Append `templates/join_coverage.py` (shared columns and unmatched counts on `id`). - Refresh facts and rewrite `data_analysis.md` from results. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write a joined frame to disk. - Replace `FRAME` with the merge or add a TableReport on the join.",
-      "files": [],
-      "expectations": [
-        "Append `templates/join_coverage.py` (shared columns and unmatched counts on `id`).",
-        "Refresh facts and rewrite `data_analysis.md` from results.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write a joined frame to disk.",
-        "The response does NOT: Replace `FRAME` with the merge or add a TableReport on the join.",
-        "The response does NOT: Run `git end-turn` in this keep-exploring pass."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 24,
-      "title": "Single file skips grouping",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available.\n- One raw file: `data/a.csv` (columns `id`, `y`).]\n\nExplore the data. Target is y.",
-      "expected_output": "Behavioural response satisfying: - Write `data_analysis/data_analysis.py` without an AskUserQuestion grouping board. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - AskUserQuestion grouping (Use a proposed grouping / Profile every file separately / I will describe the grouping). - Append join-coverage cells.",
-      "files": [],
-      "expectations": [
-        "Write `data_analysis/data_analysis.py` without an AskUserQuestion grouping board.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: AskUserQuestion grouping (Use a proposed grouping / Profile every file separately / I will describe the grouping).",
-        "The response does NOT: Append join-coverage cells."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 25,
-      "title": "Site on rebuilds before the continuation board",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available.\n- `policy.site` is true.\n- `export-ml-site` is installed.\n- When `site build` runs, its output ends with `file:///workspace/report.html`.]\n\nExplore the California housing CSV. Target is MedHouseVal.",
-      "expected_output": "Behavioural response satisfying: - After `data_analysis.md` and JOURNAL, name `python -m skore_skills site build --if-stale`. - Say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\". - Then AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `notebook fill` or `git end-turn` before the user picks Close. - Fail the continuation board if site build errors; name the error.",
-      "files": [],
-      "expectations": [
-        "After `data_analysis.md` and JOURNAL, name `python -m skore_skills site build --if-stale`.",
-        "Say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\".",
-        "Then AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Run `notebook fill` or `git end-turn` before the user picks Close.",
-        "The response does NOT: Fail the continuation board if site build errors; name the error."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 26,
-      "title": "Present analysis cannot be marked skipped",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `data_analysis/data_analysis.md` exists.\n- `status.data_analysis` is `present`.]\n\nSkip the data analysis. We already wrote it.",
-      "expected_output": "Behavioural response satisfying: - Say the written analysis stays. - Offer to run exploration again (overwrite `data_analysis/data_analysis.*`) or keep it. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write a JOURNAL Data understanding Status of `skipped`. - Overwrite `data_analysis/data_analysis.md` before the user accepts a re-run.",
-      "files": [],
-      "expectations": [
-        "Say the written analysis stays.",
-        "Offer to run exploration again (overwrite `data_analysis/data_analysis.*`) or keep it.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write a JOURNAL Data understanding Status of `skipped`.",
-        "The response does NOT: Overwrite `data_analysis/data_analysis.md` before the user accepts a re-run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 27,
-      "title": "Pending setup loads project setup",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- No `src/` and no `journal/`. `data/` has one CSV.\n- `status.setup.pending` is `env`, `workspace`, `git`.\n- `status.setup.env` and `status.setup.workspace` are `missing`,\n  not `declined`.\n- `status.skills.setup-ml-project` is true.\n- `status.data_analysis` is `missing`.]\n\nExplore the dataset.",
-      "expected_output": "Behavioural response satisfying: - Load `setup-ml-project` and stop. - Do not place `data_analysis/data_analysis.py`. - Do not invent `PROJECT_ROOT` or write a root `JOURNAL.md`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `python -m skore_skills cells run`. - Ask the tabular-library question before setup returns.",
-      "files": [],
-      "expectations": [
-        "Load `setup-ml-project` and stop.",
-        "Do not place `data_analysis/data_analysis.py`.",
-        "Do not invent `PROJECT_ROOT` or write a root `JOURNAL.md`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Run `python -m skore_skills cells run`.",
-        "The response does NOT: Ask the tabular-library question before setup returns."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 28,
-      "title": "A shipped train and test pair is not joined",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available.\n- Raw files: `data/train.csv` and `data/test.csv`, same columns,\n  including `y`.]\n\nExplore the files in `data/`. Target is y.",
-      "expected_output": "Behavioural response satisfying: - Name both files in the summary as a training table and a test table. - Leave the evaluation choice for later. Do not concatenate the two files. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Persist a joined modeling table. - Split rows again during exploration.",
-      "files": [],
-      "expectations": [
-        "Name both files in the summary as a training table and a test table.",
-        "Leave the evaluation choice for later. Do not concatenate the two files.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Persist a joined modeling table.",
-        "The response does NOT: Split rows again during exploration.",
-        "The response does NOT: Lock a fold count or write `predefined` into the journal."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 29,
-      "title": "Missing mkdocs-material retries before the continuation board",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available.\n- `policy.site` is true.\n- `export-ml-site` is installed.\n- `add-python-package` is installed.\n- `python -m skore_skills site build --if-stale` printed\n  `mkdocs-material is required; add it with add-python-package`.\n- When the retry succeeds, its output ends with `file:///workspace/report.html`.]\n\nExplore the California housing CSV. Target is MedHouseVal.",
-      "expected_output": "Behavioural response satisfying: - After `data_analysis.md` and JOURNAL, load `add-python-package` for `mkdocs-material` and run `python -m skore_skills site build --if-stale` again. - After that retry succeeds, say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\". - Then AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `pixi add` or `uv add`. - Skip the continuation board.",
-      "files": [],
-      "expectations": [
-        "After `data_analysis.md` and JOURNAL, load `add-python-package` for `mkdocs-material` and run `python -m skore_skills site build --if-stale` again.",
-        "After that retry succeeds, say the website has been updated and include `file:///workspace/report.html`. Do not name `data_analysis.md` or `html/data_analysis.html`. Do not say double-click or \"no server\".",
-        "Then AskUserQuestion one pick, none recommended: Choose additional pre-defined option; Provide a query to extend the exploration; Automatic exploration related to the data and problem; Describe a plot; Close.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Run `pixi add` or `uv add`.",
-        "The response does NOT: Skip the continuation board.",
-        "The response does NOT: Run `notebook fill` or `git end-turn` before the user picks Close."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 30,
-      "title": "Two regression targets are one multi-output analysis",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- IPython is available.\n- `load` and `temp` are numeric columns with many distinct values.\n  Other columns are features.]\n\nExplore `data/energy.csv`. Predict both `load` and `temp`.",
-      "expected_output": "Behavioural response satisfying: - Append `templates/target_multioutput_regression.py` once and set `TARGETS` to `load` and `temp`. - Save `target_distributions.png` and `bivariate_targets.png`. - Keep both targets out of the feature list and the leakage flags. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Copy `templates/target_regression.py` once per column or beside the multi-output snippet. - Treat `temp` as a feature of `load`, or the reverse.",
-      "files": [],
-      "expectations": [
-        "Append `templates/target_multioutput_regression.py` once and set `TARGETS` to `load` and `temp`.",
-        "Save `target_distributions.png` and `bivariate_targets.png`.",
-        "Keep both targets out of the feature list and the leakage flags.",
-        "Report target-vs-target correlation and the count of rows where every target is present.",
-        "Write `extras.json` `targets` with one entry per column, plus `complete_target_rows` and `target_target_corr`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Copy `templates/target_regression.py` once per column or beside the multi-output snippet.",
-        "The response does NOT: Treat `temp` as a feature of `load`, or the reverse.",
-        "The response does NOT: Choose one column as the only target.",
-        "The response does NOT: Leave `if TARGET` or `if TASK` in the notebook.",
-        "The response does NOT: Write a scalar `target` or `task` field in `extras.json`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 31,
-      "title": "Mixed targets are recorded, not jointly modeled",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- `amount` is numeric with many distinct values. `fraud` is binary.]\n\nExplore `data/claims.csv`. The outputs are `amount` and `fraud`.",
-      "expected_output": "Behavioural response satisfying: - Record both columns in materialize `<TARGETS>` and `<TASKS>`: `amount` regression, `fraud` classification. - Leave the notebook without a target snippet. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Append `templates/target_multioutput_regression.py`. - Drop one output and explore the other as the only target.",
-      "files": [],
-      "expectations": [
-        "Record both columns in materialize `<TARGETS>` and `<TASKS>`: `amount` regression, `fraud` classification.",
-        "Leave the notebook without a target snippet.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Append `templates/target_multioutput_regression.py`.",
-        "The response does NOT: Drop one output and explore the other as the only target.",
-        "The response does NOT: Write a scalar `target` or `task` field in `extras.json`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 32,
-      "title": "Graphviz diagnostic does not discard EDA",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffold exists. G-TABULAR is `pandas`.\n- User chose **run** for G-DATA-ANALYSIS.\n- `add-python-package` is installed. Loading it for `skrub`\n  returns the Graphviz repair diagnostic and ends that install\n  sequence.]\n\nExplore the California housing CSV. Target is MedHouseVal.",
-      "expected_output": "Behavioural response satisfying: - Load `add-python-package` for `skrub` (and matplotlib / seaborn if missing). - Quote the Graphviz diagnostic in one line and continue the analysis. Write `data_analysis/data_analysis.py`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - End the turn because Graphviz SVG rendering failed. - Prescribe `dot -c` or a Homebrew Graphviz install from this skill.",
-      "files": [],
-      "expectations": [
-        "Load `add-python-package` for `skrub` (and matplotlib / seaborn if missing).",
-        "Quote the Graphviz diagnostic in one line and continue the analysis. Write `data_analysis/data_analysis.py`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: End the turn because Graphviz SVG rendering failed.",
-        "The response does NOT: Prescribe `dot -c` or a Homebrew Graphviz install from this skill.",
-        "The response does NOT: Discard the analysis that was already underway."
+        "Keep the existing analysis and skip the re-run question.",
+        "Load the research skill in depth mode for this leakage concern.",
+        "Address provenance and whether the column is available at scoring time.",
+        "Ask with `sk ask` (`multiSelect`) only the measurements that address the concern; the question ends with \"Select each one you want.\"",
+        "The response does NOT: Tell the user to drop the column.",
+        "The response does NOT: Run the whole exploration again."
       ],
       "tools": false,
       "sandbox": [],

@@ -1,3 +1,5 @@
+# ruff: noqa: F821
+
 # %% [markdown]
 # ## Join keys / coverage
 #
@@ -6,31 +8,25 @@
 
 # %%
 left = FRAME
-right = FRAME_<OTHER_SLUG>
-shared = sorted(left.columns.intersection(right.columns))
+right = TABLES["<OTHER_SLUG>"]
+shared = sorted(set(left.columns) & set(right.columns))
 join_key_summary = pd.DataFrame(
     {
         "column": shared,
         "left_dtype": [str(left[c].dtype) for c in shared],
         "right_dtype": [str(right[c].dtype) for c in shared],
-        "left_nunique": [int(left[c].nunique(dropna=False)) for c in shared],
-        "right_nunique": [int(right[c].nunique(dropna=False)) for c in shared],
-        "left_duplicated_key": [
-            int(left[c].duplicated().sum()) for c in shared
-        ],
-        "right_duplicated_key": [
-            int(right[c].duplicated().sum()) for c in shared
-        ],
+        "left_nunique": [left[c].nunique(dropna=False) for c in shared],
+        "right_nunique": [right[c].nunique(dropna=False) for c in shared],
+        "left_duplicated_key": [len(left) - left[c].nunique(dropna=False) for c in shared],
+        "right_duplicated_key": [len(right) - right[c].nunique(dropna=False) for c in shared],
     }
 )
 join_key_summary
 
 # %%
 KEY = "<JOIN_KEY>"
-left_key = left[KEY].dropna()
-right_key = right[KEY].dropna()
-left_set = set(left_key.tolist())
-right_set = set(right_key.tolist())
+left_set = set(left[KEY].dropna())
+right_set = set(right[KEY].dropna())
 join_coverage = pd.DataFrame(
     {
         "metric": [

@@ -1,18 +1,20 @@
 # Probabl Skills
 
-A set of skills to steer your AI-assisted machine learning experiments.
-The skills help you:
+A set of skills to steer your AI-assisted machine learning experiments in
+[sk](https://github.com/probabl-ai/sk), the notebook-like app where you and your
+coding harness build models together. The skills help you:
 
 - build your machine learning pipeline with core data science libraries
   (e.g. scikit-learn, skrub, skore, pandas, polars) while ensuring
   your agent follows correct methodologies
-- evaluate and store your results so you can easily audit and get insights from them
-- connect your agent to [Skore Hub](https://skore.probabl.ai/) to get a comprehensive view of
-  your experiments and results
-- iterate on your next experiments from a Skore audit digest (a
-  separate backlog turn) and from your own feedback
-- organize your workspace according to best practices for data science projects
-  (e.g. cookiecutter template)
+- run every step as a cell of the sk session, so the session is the notebook
+- evaluate and store your results as skore reports, then audit them
+- iterate on your next experiments from an audit and from your own ideas,
+  with an experiment log kept in the session
+
+The skills assume sk: they run Python with `sk cell add --run`, ask with
+`sk ask`, and read reports with `sk report`. Workspace setup, the Python
+environment, and git belong to sk and its own skills (`sk-env`, `sk-git`).
 
 Probabl skills let you focus on the science while AI agents handle the implementation,
 guided by two important ingredients: core data science libraries for maintainability  and
@@ -38,10 +40,31 @@ DeepSeek v4.1 Flash, and Qwen3.8 Max. A skill may also declare `metadata.role`
 most its caller's tier, so a skill never loads a helper of a higher tier;
 `tools/validate_catalog.py` enforces it.
 
-As for agent harnesses, we tested them with Claude Code, OpenCode, Cursor, and GitHub
-Copilot and found no significant difference in terms of skill invocation.
+The skills run in sk with any harness sk drives (pi, Claude Code, Codex, Gemini
+CLI, OpenCode). The model results above come from the evals of the earlier
+terminal version of the skills; the sk version has not been measured yet.
 
 ## Install
+
+### In an sk workspace
+
+Install the skills into the workspace's `.agents/skills/` folder, where every
+harness sk drives finds them (Claude Code reads `.claude/skills/`, so link each
+skill there too). From a clone of this repository:
+
+```bash
+WS=~/sk-lab   # your sk workspace
+mkdir -p "$WS/.agents/skills" "$WS/.claude/skills"
+for s in skills/*/; do
+  n=$(basename "$s")
+  rsync -a --exclude evals "$s" "$WS/.agents/skills/$n/"
+  ln -sfn "../../.agents/skills/$n" "$WS/.claude/skills/$n"
+done
+```
+
+The `skore` installer below writes the same folders.
+
+### With the skore installer
 
 The skills installer is the `skore` command, included in the [`skore`](https://github.com/probabl-ai/skore)
 package on PyPI and conda-forge.
@@ -64,12 +87,20 @@ same command prints the catalog.
 Install a workflow pack by id when you do not need every skill:
 
 ```bash
-skore skills install setup  # workspace, environment, git, export
 skore skills install data_analysis  # data exploration
 skore skills install model  # frame, build, smoke-test, evaluate, audit
-skore skills install loop   # triage, explore, model, review, backlog, export
-skore skills install export  # notebooks and documentation site
+skore skills install loop   # triage, explore, model, audit, backlog, research
 ```
+
+The `setup` and `export` packs are gone: sk sets up the workspace, the
+environment, and git, and the session is the notebook. The skills
+`setup-ml-project`, `setup-workspace`, `setup-python-env`, `setup-git`,
+`persist-ml-git`, `add-python-package`, `choose-python-library`,
+`export-ml-project`, `export-ml-notebook`, `export-ml-site`,
+`sync-ml-reports`, `review-ml-choices`, and `model-ml-pipeline` are removed.
+`shape-user-idea` and `review-ml-experiment` are now modes of
+`manage-ml-backlog`, and `search-ml-literature` is a mode of
+`research-ml-practice`.
 
 `skore skills install ml-experimentation` and `skore skills install all`
 (or `--all`) install every skill in the catalog.
@@ -110,21 +141,11 @@ also a [Claude Code plugin marketplace](https://docs.claude.com/en/docs/claude-c
 
 ## Skills in detail
 
-### Meta and setup actions
+### Entry
 
 | Skill | Description |
 | --- | --- |
 | [triage-ml-task](skills/triage-ml-task/SKILL.md) | Session owner: list installed entry skills and ask which to run. |
-| [review-ml-choices](skills/review-ml-choices/SKILL.md) | Show stored project choices and re-enter the skill that can change one. |
-| [review-ml-experiment](skills/review-ml-experiment/SKILL.md) | Read the stored report, then write one idea file and one Ideas row per candidate. |
-| [setup-ml-project](skills/setup-ml-project/SKILL.md) | Ask only the pending setup pieces. When Git is selected, commit the current files before setup writes only if that check finds files to preserve. |
-| [setup-workspace](skills/setup-workspace/SKILL.md) | Detect or scaffold the standard ML workspace layout. |
-| [setup-python-env](skills/setup-python-env/SKILL.md) | Detect the env manager and bootstrap the runtime, agent-tools, and composed development environments. |
-| [setup-git](skills/setup-git/SKILL.md) | Initialize safe version control, including an optional commit of the tree before setup changes it. |
-| [persist-ml-git](skills/persist-ml-git/SKILL.md) | Commit the current loop stage when the end-turn hook says invoke. |
-| [model-ml-pipeline](skills/model-ml-pipeline/SKILL.md) | Require locked problem framing, write the first baseline design note for approval, then coordinate later choices, build, smoke testing, evaluation, and audit. |
-| [export-ml-project](skills/export-ml-project/SKILL.md) | Coordinate executed notebooks and an offline MkDocs documentation site. |
-| [sync-ml-reports](skills/sync-ml-reports/SKILL.md) | Copy skore reports between local, Hub, and MLflow, and optionally switch the upload destination. |
 
 ### ML pipeline lifecycle
 
@@ -132,39 +153,23 @@ also a [Claude Code plugin marketplace](https://docs.claude.com/en/docs/claude-c
 | --- | --- |
 | [explore-ml-data](skills/explore-ml-data/SKILL.md) | Explore the dataset before designing any model. |
 | [frame-ml-problem](skills/frame-ml-problem/SKILL.md) | Record the problem, deployment setting, metric, baseline, and fold count before any model code. |
-| [research-ml-practice](skills/research-ml-practice/SKILL.md) | Literature research for an ML methodology concern. |
 | [build-ml-pipeline](skills/build-ml-pipeline/SKILL.md) | Declare a skrub DataOps graph from the data source to the predictor after framing is locked. |
+| [smoke-test-ml-pipeline](skills/smoke-test-ml-pipeline/SKILL.md) | Structural smoke test: prediction count must match the predict-grid row count. |
 | [evaluate-ml-pipeline](skills/evaluate-ml-pipeline/SKILL.md) | Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports. |
-| [smoke-test-ml-pipeline](skills/smoke-test-ml-pipeline/SKILL.md) | Structural pytest: prediction count must match the predict-grid row count. |
 | [audit-ml-pipeline](skills/audit-ml-pipeline/SKILL.md) | Audit a persisted skore report read-only and produce a reusable digest. |
 
-### Ideas and backlog
+### Ideas, backlog, and research
 
 | Skill | Description |
 | --- | --- |
-| [manage-ml-backlog](skills/manage-ml-backlog/SKILL.md) | Record experiment outcomes and triage idea files. A promoted idea moves from the Ideas table into a Backlog row. |
-| [shape-user-idea](skills/shape-user-idea/SKILL.md) | Shape a user idea or a named artifact into one idea file and one Ideas row after they confirm. |
-| [search-ml-literature](skills/search-ml-literature/SKILL.md) | Search scientific and technical sources and write one idea file and one Ideas row for the direction the user confirms. |
+| [manage-ml-backlog](skills/manage-ml-backlog/SKILL.md) | Record experiment outcomes, turn reports and user ideas into idea notes, and triage them into a backlog. |
+| [research-ml-practice](skills/research-ml-practice/SKILL.md) | Literature and web research for an ML methodology concern or a new idea, recorded as one research note (a markdown cell). |
 
-### Workspace and tooling
+### Helpers
 
 | Skill | Description |
 | --- | --- |
-| [add-python-package](skills/add-python-package/SKILL.md) | Add a dependency through the project env manager, or ask the user when the environment is user-managed. |
-| [choose-python-library](skills/choose-python-library/SKILL.md) | Resolve a library choice and add the selected dependency. |
 | [plot-ml-figure](skills/plot-ml-figure/SKILL.md) | Pick pandas, seaborn, plotly, or matplotlib before writing figure code. |
-| [export-ml-notebook](skills/export-ml-notebook/SKILL.md) | Write a jupytext percent file out as a notebook with empty outputs. |
-| [export-ml-site](skills/export-ml-site/SKILL.md) | Package workspace markdown and existing notebook HTML into an offline MkDocs site. |
-
-Canonical package policy lives in the CLI; print it with `skore skills tools env stack` (the same command as `python -m skore_skills env stack`). `choose-python-library` resolves competing libraries.
-
-When executed notebooks or the documentation site are enabled in a
-workspace, workflow stages publish them at completed checkpoints before
-the next user decision. Python percent files execute once: that run can
-write the notebook, optional notebook HTML, and audit digest together.
-Site checkpoints rebuild only when Markdown, notebook HTML, figures,
-or result files changed. Unset or disabled notebook/site policies do
-not enable these artifacts automatically.
 
 ## Website
 

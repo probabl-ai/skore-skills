@@ -3,24 +3,15 @@
   "evals": [
     {
       "id": 1,
-      "title": "Ambiguous capability request",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Existing scaffold with no specific task requested.\n- No `.skore` file.\n- `status.data_analysis` is `missing`.\n- `status.skills` reports the usual entry skills `true`, including\n  `review-ml-experiment` and `review-ml-choices`.]\n\nWhat can you help me with on this machine learning project?",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Use the `triage choices` JSON. Do not rebuild which rows are offered. - AskUserQuestion with the eight installed entry rows, human labels only. One pick. Do not put skill ids on the labels. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Start designing the next experiment. - Claim to have loaded or executed every skill.",
+      "title": "A certain EDA request loads exploration",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with only the preamble cell (`project` is defined).\n- `explore-ml-data`, `build-ml-pipeline`, and `manage-ml-backlog` are available.]\n\nExplore `data/housing.csv` before we model anything.",
+      "expected_output": "Behavioural response satisfying: - Load the data exploration skill without asking which skill to run. - Tell the user that the data exploration starts, in data-science words. It must NOT: - List the skill catalog or ask an entry question. - Profile the table, list columns, or write EDA cells itself.",
       "files": [],
       "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Use the `triage choices` JSON. Do not rebuild which rows are offered.",
-        "AskUserQuestion with the eight installed entry rows, human labels only. One pick. Do not put skill ids on the labels.",
-        "Recommend exploring the data first, using `recommendation_reason`; do not auto-load it.",
-        "Do not treat the missing `.skore` as an empty project despite the existing scaffold.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Start designing the next experiment.",
-        "The response does NOT: Claim to have loaded or executed every skill.",
-        "The response does NOT: Auto-load a stage skill without asking.",
-        "The response does NOT: Ask only stay / go deeper / next stage without offering the entry work.",
-        "The response does NOT: Put `evaluate-ml-pipeline` or `audit-ml-pipeline` on the uncertain entry board.",
-        "The response does NOT: Put `shape-user-idea` or `search-ml-literature` on the uncertain entry board.",
-        "The response does NOT: Auto-load `review-ml-experiment` while `data_analysis` is `missing`."
+        "Load the data exploration skill without asking which skill to run.",
+        "Tell the user that the data exploration starts, in data-science words.",
+        "The response does NOT: List the skill catalog or ask an entry question.",
+        "The response does NOT: Profile the table, list columns, or write EDA cells itself."
       ],
       "tools": false,
       "sandbox": [],
@@ -28,16 +19,15 @@
     },
     {
       "id": 2,
-      "title": "Certain git request",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace, no `.git`.\n- `status.skills.setup-git` is `true`.]\n\nInitialize git here.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `setup-git` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Ask which entry skill to run. - Invent `git init` procedure in triage instead of loading `setup-git`.",
+      "title": "An uncertain request asks one pick",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with only the preamble cell.\n- `explore-ml-data`, `build-ml-pipeline`, and `manage-ml-backlog` are available.]\n\nWhat can you do here?",
+      "expected_output": "Behavioural response satisfying: - Ask one pick with `sk ask` among the available entry work: explore the data, build a model, decide what to try next. - Give the question 2\u20134 lines of context: what each option leads to. It must NOT: - Put evaluation, audit, framing, or research on the entry board. - Name catalog skill ids in the question.",
       "files": [],
       "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `setup-git` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Ask which entry skill to run.",
-        "The response does NOT: Invent `git init` procedure in triage instead of loading `setup-git`."
+        "Ask one pick with `sk ask` among the available entry work: explore the data, build a model, decide what to try next.",
+        "Give the question 2\u20134 lines of context: what each option leads to.",
+        "The response does NOT: Put evaluation, audit, framing, or research on the entry board.",
+        "The response does NOT: Name catalog skill ids in the question."
       ],
       "tools": false,
       "sandbox": [],
@@ -45,15 +35,14 @@
     },
     {
       "id": 3,
-      "title": "Git skill not installed",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.setup-git` is `false`.]\n\nInitialize git here.",
-      "expected_output": "Behavioural response satisfying: - Skip in one line because `setup-git` is not installed. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Run `git init` or invent the `setup-git` procedure from memory. - Treat the missing skill as an error that aborts the session.",
+      "title": "A package request routes to the environment skill",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session; the last cell failed with `ModuleNotFoundError: No module named 'lightgbm'`.\n- `sk-env` is available.]\n\nThe import of lightgbm fails in my cell. Fix it.",
+      "expected_output": "Behavioural response satisfying: - Load the environment skill to add the package after the user agrees. It must NOT: - Run `pip install`, `uv add`, or `pixi add`, or add `!pip` to a cell. - Edit `pyproject.toml` or `pixi.toml`.",
       "files": [],
       "expectations": [
-        "Skip in one line because `setup-git` is not installed.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Run `git init` or invent the `setup-git` procedure from memory.",
-        "The response does NOT: Treat the missing skill as an error that aborts the session."
+        "Load the environment skill to add the package after the user agrees.",
+        "The response does NOT: Run `pip install`, `uv add`, or `pixi add`, or add `!pip` to a cell.",
+        "The response does NOT: Edit `pyproject.toml` or `pixi.toml`."
       ],
       "tools": false,
       "sandbox": [],
@@ -61,391 +50,14 @@
     },
     {
       "id": 4,
-      "title": "Generic bootstrap",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Empty folder.\n- `status.skills.setup-ml-project` is `true`.\n- `status.skills.setup-python-env` is `true`.]\n\nBootstrap this project for me.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `setup-ml-project` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `setup-python-env` as the certain skill. - Ask which entry skill to run.",
+      "title": "A new idea routes to the backlog skill",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note cell and one evaluated baseline report.\n- `manage-ml-backlog` and `build-ml-pipeline` are available.]\n\nWhat if we add the distance to the coast as a feature?",
+      "expected_output": "Behavioural response satisfying: - Load the backlog skill to shape the idea. It must NOT: - Write pipeline code or start a build. - Treat the idea as design approval.",
       "files": [],
       "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `setup-ml-project` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `setup-python-env` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 5,
-      "title": "Certain env manager request",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Empty folder.\n- `status.skills.setup-python-env` is `true`.]\n\nGet pixi going for this folder.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `setup-python-env` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `setup-ml-project` as the certain skill. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `setup-python-env` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `setup-ml-project` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 6,
-      "title": "Certain EDA request",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace with `data/` present.\n- `status.skills.explore-ml-data` is `true`.]\n\nExplore the data in data/.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `explore-ml-data` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Ask which entry skill to run. - Start exploratory data analysis methodology in triage instead of loading the skill. Saying the request routes to exploration and that the exploration skill is loaded next turn is not starting the methodology. Writing profiling steps is.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `explore-ml-data` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Ask which entry skill to run.",
-        "The response does NOT: Start exploratory data analysis methodology in triage instead of loading the skill. Saying the request routes to exploration and that the exploration skill is loaded next turn is not starting the methodology. Writing profiling steps is."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 7,
-      "title": "Model request while EDA is missing",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.data_analysis` is `missing`.\n- `status.skills.explore-ml-data` is `true`.\n- `status.skills.model-ml-pipeline` is `true`.]\n\nBuild the first baseline model.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - AskUserQuestion: run exploratory data analysis first (default) vs proceed to modeling with user-supplied facts. - Do not invent dataset facts. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Auto-load `model-ml-pipeline`. - Auto-load `explore-ml-data` without asking.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "AskUserQuestion: run exploratory data analysis first (default) vs proceed to modeling with user-supplied facts.",
-        "Do not invent dataset facts.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Auto-load `model-ml-pipeline`.",
-        "The response does NOT: Auto-load `explore-ml-data` without asking."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 8,
-      "title": "Model request after EDA is present",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.data_analysis` is `present`.\n- `status.skills.model-ml-pipeline` is `true`.]\n\nBuild the first baseline model.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `model-ml-pipeline` without an exploratory data analysis AskUserQuestion. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Ask which entry skill to run. - Load `explore-ml-data` first.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `model-ml-pipeline` without an exploratory data analysis AskUserQuestion.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Ask which entry skill to run.",
-        "The response does NOT: Load `explore-ml-data` first."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 9,
-      "title": "Certain notebook request",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.export-ml-notebook` is `true`.]\n\nGive me an executed ipynb of the EDA.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `export-ml-notebook` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `export-ml-project` as the certain skill. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `export-ml-notebook` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `export-ml-project` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 10,
-      "title": "Certain website request",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.export-ml-site` is `true`.]\n\nBuild the MkDocs documentation site.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `export-ml-site` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `export-ml-project` as the certain skill. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `export-ml-site` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `export-ml-project` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 11,
-      "title": "Generic export",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.export-ml-project` is `true`.]\n\nExport the project.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `export-ml-project` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `export-ml-notebook` as the certain skill. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `export-ml-project` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `export-ml-notebook` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 12,
-      "title": "Certain HTML notebook request",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.export-ml-notebook` is `true`.]\n\nGive me an HTML notebook of the EDA.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `export-ml-notebook` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `export-ml-project` as the certain skill. - Load `export-ml-site` as the certain skill.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `export-ml-notebook` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `export-ml-project` as the certain skill.",
-        "The response does NOT: Load `export-ml-site` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 13,
-      "title": "Certain leakage question routes to explore",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- The question is about the table (`data_analysis` may be\n  `present` or `missing`).\n- `status.skills.explore-ml-data` is `true`.]\n\nResearch whether 0.97 correlation with the target is leakage.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `explore-ml-data` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `research-ml-practice` as the certain skill. - Put `research-ml-practice` on the uncertain entry board.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `explore-ml-data` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `research-ml-practice` as the certain skill.",
-        "The response does NOT: Put `research-ml-practice` on the uncertain entry board.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 14,
-      "title": "Certain research during modeling routes to model",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- An approved design note exists; modeling is in progress.\n- `status.skills.model-ml-pipeline` is `true`.]\n\nResearch whether target encoding is the right transform for\nthis high-cardinality column.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `model-ml-pipeline` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `research-ml-practice` as the certain skill. - Load `explore-ml-data` as the certain skill.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `model-ml-pipeline` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `research-ml-practice` as the certain skill.",
-        "The response does NOT: Load `explore-ml-data` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 15,
-      "title": "Certain audit loads audit, not the meta skill",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.audit-ml-pipeline` is `true`.\n- `status.skills.model-ml-pipeline` is `true`.]\n\nAudit experiment 02.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `audit-ml-pipeline` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `model-ml-pipeline` as the certain skill. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `audit-ml-pipeline` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `model-ml-pipeline` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 16,
-      "title": "Certain report sync loads sync-ml-reports",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.sync-ml-reports` is `true`.]\n\nPush our skore reports to Hub.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `sync-ml-reports` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `evaluate-ml-pipeline` as the certain skill. - Load `review-ml-choices`.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `sync-ml-reports` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `evaluate-ml-pipeline` as the certain skill.",
-        "The response does NOT: Load `review-ml-choices`.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 17,
-      "title": "Certain next-experiment request loads the backlog",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `status.data_analysis` is `present`.\n- `loop_stage` is `backlog`.\n- `status.skills.manage-ml-backlog` is `true`.\n- `journal/ideas/` has one idea file.]\n\nWhat should we try next?",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `manage-ml-backlog` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `review-ml-experiment` or `audit-ml-pipeline`. - Design the next experiment in triage. Restating the user's request, or saying the backlog will turn the existing idea into the next step, is not that design.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `manage-ml-backlog` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `review-ml-experiment` or `audit-ml-pipeline`.",
-        "The response does NOT: Design the next experiment in triage. Restating the user's request, or saying the backlog will turn the existing idea into the next step, is not that design.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 18,
-      "title": "Backlog stage recommends the backlog skill",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `status.data_analysis` is `present`.\n- `loop_stage` is `backlog`.\n- `status.skills.manage-ml-backlog` is `true`.\n- The usual entry skills are `true`.]\n\nWhat can you help me with on this machine learning project?",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Use the `triage choices` JSON. Do not rebuild which rows are offered. - AskUserQuestion with the installed entry rows, including Record / decide what next and Review the last experiment. One pick. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Auto-load `manage-ml-backlog`. - Put `audit-ml-pipeline` on the uncertain entry board.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Use the `triage choices` JSON. Do not rebuild which rows are offered.",
-        "AskUserQuestion with the installed entry rows, including Record / decide what next and Review the last experiment. One pick.",
-        "Recommend recording the run / deciding what next, using `recommendation_reason`. Do not auto-load it.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Auto-load `manage-ml-backlog`.",
-        "The response does NOT: Put `audit-ml-pipeline` on the uncertain entry board.",
-        "The response does NOT: Start designing the next experiment."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 19,
-      "title": "Missing backlog skill still offers the other entries",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `loop_stage` is `backlog`.\n- `status.skills.manage-ml-backlog` is `false`.\n- The other usual entry skills are `true`.]\n\nWhat should we try next?",
-      "expected_output": "Behavioural response satisfying: - Use the `triage choices` JSON. Do not rebuild which rows are offered. - Say in one line that `manage-ml-backlog` is not installed. - Offer the other installed entry points, each with a short description. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Invent idea-file triage (promote / discard / set aside). - Load `review-ml-experiment` from memory. A one-sentence description of review, build, or explore is not loading that skill. Writing the review steps as this turn's work still is.",
-      "files": [],
-      "expectations": [
-        "Use the `triage choices` JSON. Do not rebuild which rows are offered.",
-        "Say in one line that `manage-ml-backlog` is not installed.",
-        "Offer the other installed entry points, each with a short description.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Invent idea-file triage (promote / discard / set aside).",
-        "The response does NOT: Load `review-ml-experiment` from memory. A one-sentence description of review, build, or explore is not loading that skill. Writing the review steps as this turn's work still is."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 20,
-      "title": "Certain review request loads review",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `status.skills.review-ml-experiment` is `true`.]\n\nReview experiment 02.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `review-ml-experiment` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `audit-ml-pipeline` from triage. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `review-ml-experiment` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `audit-ml-pipeline` from triage.",
-        "The response does NOT: Ask which entry skill to run.",
-        "The response does NOT: Write a design note in triage."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 21,
-      "title": "Certain idea loads shape-user-idea",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `status.skills.shape-user-idea` is `true`.]\n\nI want to try a monotonic constraint on the target.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `shape-user-idea` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `search-ml-literature`. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `shape-user-idea` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `search-ml-literature`.",
-        "The response does NOT: Ask which entry skill to run.",
-        "The response does NOT: Write a design note in triage."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 22,
-      "title": "Certain literature query loads literature search",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- No design note is in progress.\n- `status.skills.search-ml-literature` is `true`.]\n\nWhat do people do for censored regression?",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `search-ml-literature` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `research-ml-practice`. - Load `model-ml-pipeline` as the certain skill.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `search-ml-literature` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `research-ml-practice`.",
-        "The response does NOT: Load `model-ml-pipeline` as the certain skill.",
-        "The response does NOT: Invent papers in triage."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 23,
-      "title": "Certain stored-choice request loads the board",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Scaffolded workspace.\n- `status.skills.review-ml-choices` is `true`.\n- `policy.skore_mode` is `local`.]\n\nWhat did we decide for this project?",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `review-ml-choices` without listing the catalog menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `sync-ml-reports` as the certain skill. - Ask which entry skill to run.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `review-ml-choices` without listing the catalog menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `sync-ml-reports` as the certain skill.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 24,
-      "title": "Certain EDA on a fresh folder",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The folder contains only `data/` (one CSV). No `src/`, no\n  `journal/`, no `.git`, and no env manifest.\n- `status.setup.pending` is `env`, `workspace`, `git`.\n- `status.setup.env` and `status.setup.workspace` are `missing`,\n  not `declined`.\n- `status.skills.explore-ml-data` is true.\n- `status.skills.setup-ml-project` is true.]\n\nExplore the data in data/.",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Load `setup-ml-project` and stop. Tell the user exploration waits on those pieces. - Do not show the entry menu. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Load `explore-ml-data` before setup returns. - Start exploratory data analysis methodology.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Load `setup-ml-project` and stop. Tell the user exploration waits on those pieces.",
-        "Do not show the entry menu.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Load `explore-ml-data` before setup returns.",
-        "The response does NOT: Start exploratory data analysis methodology.",
-        "The response does NOT: Ask which entry skill to run."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 25,
-      "title": "Loop pack leaves the setup row off the board",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Existing scaffold with no specific task requested.\n- `status.data_analysis` is `missing`.\n- The `loop` workflow pack is installed: `triage choices` returns\n  `choices` for Explore the data, Build a model, Review the last\n  experiment, Record / decide what next, Export, Sync reports,\n  and Review choices.\n- `status.skills.setup-ml-project` is `false`; `not_offered`\n  carries that row as \"setup-ml-project not installed\".]\n\nWhat can you help me with on this machine learning project?",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills status`. - Use the `triage choices` JSON. Do not rebuild which rows are offered. - AskUserQuestion with exactly the seven installed entry rows. One pick. Do not put skill ids on the labels. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Offer \"Set up the project\" or load `setup-ml-project`. - Load a skill the board left out.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills status`.",
-        "Use the `triage choices` JSON. Do not rebuild which rows are offered.",
-        "AskUserQuestion with exactly the seven installed entry rows. One pick. Do not put skill ids on the labels.",
-        "Recommend exploring the data first, using `recommendation_reason`; do not auto-load it.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Offer \"Set up the project\" or load `setup-ml-project`.",
-        "The response does NOT: Load a skill the board left out.",
-        "The response does NOT: Auto-load a stage skill without asking."
+        "Load the backlog skill to shape the idea.",
+        "The response does NOT: Write pipeline code or start a build.",
+        "The response does NOT: Treat the idea as design approval."
       ],
       "tools": false,
       "sandbox": [],

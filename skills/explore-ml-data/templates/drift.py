@@ -1,3 +1,5 @@
+# ruff: noqa: F821
+
 # %% [markdown]
 # ## Second-frame drift
 #
@@ -5,18 +7,17 @@
 # Not a holdout split.
 
 # %%
-OTHER = <OTHER_FRAME>
-other = OTHER.to_pandas() if hasattr(OTHER, "to_pandas") else OTHER
+other = TABLES["<OTHER_SLUG>"]
 rows = []
-for col in FRAME.columns.intersection(other.columns):
-    left_null = float(FRAME[col].isna().mean())
-    right_null = float(other[col].isna().mean())
-    row = {"column": col, "null_rate": left_null, "other_null_rate": right_null}
-    if pd.api.types.is_numeric_dtype(FRAME[col]) and pd.api.types.is_numeric_dtype(
-        other[col]
-    ):
-        row["median"] = float(FRAME[col].median())
-        row["other_median"] = float(other[col].median())
+for col in [c for c in FRAME.columns if c in other.columns]:
+    row = {
+        "column": col,
+        "null_rate": float(FRAME[col].isna().mean()) if len(FRAME) else None,
+        "other_null_rate": float(other[col].isna().mean()) if len(other) else None,
+    }
+    if pd.api.types.is_numeric_dtype(FRAME[col]) and pd.api.types.is_numeric_dtype(other[col]):
+        row["median"] = _number(FRAME[col].median())
+        row["other_median"] = _number(other[col].median())
     rows.append(row)
 drift_summary = pd.DataFrame(rows)
 drift_summary

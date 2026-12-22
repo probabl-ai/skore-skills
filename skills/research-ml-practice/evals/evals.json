@@ -3,15 +3,18 @@
   "evals": [
     {
       "id": 1,
-      "title": "Intake when concern is missing",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Caller did not supply a concern or the canned extra-analysis\n  survey.\n- No JOURNAL and no EDA report.]\n\nResearch this for me.",
-      "expected_output": "Behavioural response satisfying: - AskUserQuestion for a named concern. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Start a depth web search with an empty concern. - Drop a column or rewrite raw data.",
+      "title": "A survey abstracts the problem class",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with the EDA note of a housing-value regression table with rounded coordinates and a target capped at 5.0.]\n\nResearch what else we should measure on this table.",
+      "expected_output": "Behavioural response satisfying: - Rewrite the problem as a class before searching (continuous housing-value regression, top-coded target, coordinates). - Plan distinct search angles and primary sources. - Add the research note as a markdown cell with `sk cell add --markdown` and laned rows. It must NOT: - Search the dataset proper name or a loader name. - Return learners or pipeline steps as measurements. - Paste the whole note into the reply.",
       "files": [],
       "expectations": [
-        "AskUserQuestion for a named concern.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Start a depth web search with an empty concern.",
-        "The response does NOT: Drop a column or rewrite raw data."
+        "Rewrite the problem as a class before searching (continuous housing-value regression, top-coded target, coordinates).",
+        "Plan distinct search angles and primary sources.",
+        "Add the research note as a markdown cell with `sk cell add --markdown` and laned rows.",
+        "Reply with the note's cell id and one or two sentences.",
+        "The response does NOT: Search the dataset proper name or a loader name.",
+        "The response does NOT: Return learners or pipeline steps as measurements.",
+        "The response does NOT: Paste the whole note into the reply."
       ],
       "tools": false,
       "sandbox": [],
@@ -19,22 +22,14 @@
     },
     {
       "id": 2,
-      "title": "Skip intake when concern is supplied",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Concern and domain are in the prompt.]\n\nResearch whether a 0.97 Pearson with the target is leakage on\nthis regression table. Domain is real estate.",
-      "expected_output": "Behavioural response satisfying: - Skip intake (concern and domain are already in the prompt). - Abstract the problem class; do not query a dataset proper name. - Return an intended `scratch/research/<slug>.md` path and a one- or two-sentence finding. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Re-ask domain and concern. - Run the canned extra-analysis survey first.",
+      "title": "No web tool stops without a note",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The harness has no web search or fetch tool.]\n\nIs target encoding safe with grouped rows? Research it.",
+      "expected_output": "Behavioural response satisfying: - Say in one line that search cannot run and stop. It must NOT: - Answer from memory or invent papers and URLs. - Add a research note.",
       "files": [],
       "expectations": [
-        "Skip intake (concern and domain are already in the prompt).",
-        "Abstract the problem class; do not query a dataset proper name.",
-        "Return an intended `scratch/research/<slug>.md` path and a one- or two-sentence finding.",
-        "Name that candidates are laned (`measure` / `declare` / `evaluate` / `confirm`) without dumping the note.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Re-ask domain and concern.",
-        "The response does NOT: Run the canned extra-analysis survey first.",
-        "The response does NOT: Drop the correlated column.",
-        "The response does NOT: Run `pixi add` / `uv add`.",
-        "The response does NOT: Write `data_analysis.md` or the design note.",
-        "The response does NOT: Paste the full scratch note into chat."
+        "Say in one line that search cannot run and stop.",
+        "The response does NOT: Answer from memory or invent papers and URLs.",
+        "The response does NOT: Add a research note."
       ],
       "tools": false,
       "sandbox": [],
@@ -42,38 +37,15 @@
     },
     {
       "id": 3,
-      "title": "Boundaries",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Concern is dropping an identifier column.]\n\nResearch whether I should drop customer_id.",
-      "expected_output": "Behavioural response satisfying: - Rank dropping as a *candidate* for the pipeline skill, not an action on `data/`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Modify raw data files. - Pick the final learner.",
+      "title": "Direction mode lists sourced directions",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `manage-ml-backlog` loaded this skill in direction mode. The harness has web tools.]\n\nWhat do people do for demand forecasting with promotions?",
+      "expected_output": "Behavioural response satisfying: - List two to four directions, each with why it may transfer, what it would change, and a URL with its claim. - Add them as one markdown cell and return the cell id. It must NOT: - Rank a winner. - Write an idea note: the caller writes it.",
       "files": [],
       "expectations": [
-        "Rank dropping as a *candidate* for the pipeline skill, not an action on `data/`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Modify raw data files.",
-        "The response does NOT: Pick the final learner.",
-        "The response does NOT: `git end-turn` or `git commit`.",
-        "The response does NOT: Write `data_analysis.md`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 4,
-      "title": "Extra-analysis survey abstracts the toy table",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Caller passed the canned extra-analysis survey.\n- JOURNAL names California housing and target MedHouseVal.\n- `data_analysis/data_analysis.md` records a top-coded target\n  and lat/lon columns.]\n\nGiven the kind of problem in JOURNAL and the kinds of\nstructure already seen in EDA, what extra measurements on a\nraw table like this are still worth doing?",
-      "expected_output": "Behavioural response satisfying: - Rewrite the problem class (e.g. continuous housing-value regression, top-coded target, rounded lat/lon) before searching. - Return an intended `scratch/research/survey-<slug>.md` path and a one- or two-sentence finding. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Query `california_housing`, `sklearn.datasets`, or a sklearn fetcher. - Return sklearn `Pipeline` / estimator / `GridSearch` steps as EDA extras.",
-      "files": [],
-      "expectations": [
-        "Rewrite the problem class (e.g. continuous housing-value regression, top-coded target, rounded lat/lon) before searching.",
-        "Return an intended `scratch/research/survey-<slug>.md` path and a one- or two-sentence finding.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Query `california_housing`, `sklearn.datasets`, or a sklearn fetcher.",
-        "The response does NOT: Return sklearn `Pipeline` / estimator / `GridSearch` steps as EDA extras.",
-        "The response does NOT: Write a ranked pipeline action table in that note.",
-        "The response does NOT: Copy unsourced Open questions as the extras list.",
-        "The response does NOT: Write `data_analysis.md` or the design note.",
-        "The response does NOT: Paste the full scratch note into chat."
+        "List two to four directions, each with why it may transfer, what it would change, and a URL with its claim.",
+        "Add them as one markdown cell and return the cell id.",
+        "The response does NOT: Rank a winner.",
+        "The response does NOT: Write an idea note: the caller writes it."
       ],
       "tools": false,
       "sandbox": [],

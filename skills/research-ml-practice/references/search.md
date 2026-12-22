@@ -8,7 +8,7 @@ like this. Depth ranks actions for one named concern.
 Toy sets (`fetch_california_housing`, Adult, Titanic, …)
 pollute search with sklearn/Kaggle *pipeline* tutorials.
 Before any query, rewrite the problem as a **class** in the
-scratchpad:
+research note's Plan:
 
 - Drop dataset / loader / file name from queries.
 - “California housing, MedHouseVal” → “continuous
@@ -27,7 +27,7 @@ EDA cells (spatial autocorrelation of the target, cap/censor
 share, occupancy outliers as flags) — not transformers or
 learners.
 
-JOURNAL and EDA findings are **context** for that rewrite.
+The session's notes and EDA findings are **context** for that rewrite.
 They are not search strings and not the extras list unless a
 fetched source supports them.
 
@@ -35,7 +35,7 @@ fetched source supports them.
 
 Canned question from explore (or equivalent):
 
-> Given the kind of problem in JOURNAL (domain, task,
+> Given the kind of problem in the session notes (domain, task,
 > constraints) and the kinds of structure already seen in EDA
 > (not the dataset’s proper name), what extra measurements on
 > a raw table like this are still worth doing?
@@ -44,7 +44,7 @@ Loop (no Wolfram / maps / image gen; no Python plots here):
 
 1. **Scratchpad** in the note: problem class (no dataset
    name); query type straightforward / breadth-first /
-   depth-first; what JOURNAL + EDA already covered.
+   depth-first; what the session notes + EDA already covered.
 2. **Wide-net:** 2–4 parallel distinct-angle searches
    (practice, pitfalls, domain EDA extras). Bake the
    abstracted domain/task, not the table name. Example
@@ -65,7 +65,7 @@ Loop (no Wolfram / maps / image gen; no Python plots here):
    is mostly `declare` / `evaluate`, search again for EDA
    measurements.
 
-Write `scratch/research/survey-<slug>.md`. **No** ranked
+Add the note as one markdown cell (`sk cell add --markdown`). **No** ranked
 pipeline action table.
 
 ```markdown
@@ -97,7 +97,7 @@ HIGH | MEDIUM | LOW — one sentence why.
 Inline citations for every factual claim.
 ```
 
-Prefer **`measure`** rows for an EDA caller. Return the path.
+Prefer **`measure`** rows for an EDA caller. Return the cell id.
 The caller asks which extras to add.
 
 ## Depth
@@ -143,8 +143,8 @@ do not guess.
 
 ## Depth output template
 
-Write this file under `scratch/research/<slug>.md`. The caller
-summarizes it; do not paste it wholesale into chat (path + 1–2
+Add this note as one markdown cell (`sk cell add --markdown`). The caller
+summarizes it; do not paste it wholesale into chat (cell id + 1–2
 sentences only, even if tools did not run). If tools cannot
 search or write, stop after that — no template body in chat.
 
@@ -183,5 +183,25 @@ Inline citations for every factual claim.
 
 Optional code snippet: minimal, placeholders, does not write raw
 files. Do not paste a matplotlib wall; callers write real cells
-(and load `plot-ml-figure` if installed). Callers run `api get`
+(and load `plot-ml-figure` if installed). Callers run `sk kernel inspect`
 before real symbols.
+
+## Direction (literature for a new idea)
+
+The source is a query, not a document the user named. Same
+anti-overfit rewrite. Run the wide-net and fetch steps of the
+survey loop, then add this note as one markdown cell:
+
+```markdown
+## Directions: <query as a problem class>
+
+| Direction | Why it may transfer here | What it would change | Source |
+|---|---|---|---|
+| ... | ... | ... | <url> — <claim> |
+
+### Confidence
+HIGH | MEDIUM | LOW — one sentence why.
+```
+
+Two to four directions. Do not rank a winner. Sources that
+disagree are both listed.

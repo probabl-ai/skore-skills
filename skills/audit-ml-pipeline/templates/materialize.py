@@ -1,77 +1,47 @@
-"""Agent-only materialize. Copy to scratch/audit/<stem>/materialize.py.
+"""Read a stored report in one cell; never fit, evaluate, or put.
 
-Do not commit. This is the only audit run. Do not execute
-``audit/<stem>.py``, do not ``cells run`` it, and do not
-``notebook convert`` it. Re-open the stored report. Do not call
-``skore.evaluate`` or ``project.put``. Writes ``checks.html``,
-``metrics.html``, ``report.html``, ``locator.txt``,
-``accessors.txt``, and ``audit.md`` (``repr`` of the checks and
-metrics). Append extra Displays to ``EXTRA``; put a custom query
-or plot in the ``<CALL>`` block. The audit notebook stays a bare
-display and is filled with empty outputs.
+Supply report_id, not a report key. `project` is already defined in the kernel.
+Skore 0.29 has no cached-only public
+checks summary: summarize() can run missing checks. Read the stored cache
+when available instead; missing entries are not evidence of passed checks.
 """
 
-import io
-from contextlib import redirect_stdout
+# ruff: noqa: F821
 
-import skore
+import json
 
-from <pkg> import PROJECT_ROOT
 
-STEM = "<NN>_<short_name>"
-REPORT_ID = "<id>"
-LOCATOR = "<REPORT_LOCATOR>"
+def _pipe_table(frame):
+    """A Markdown pipe table; `DataFrame.to_markdown` needs tabulate, which is not installed."""
+    rows = [[str(c) for c in frame.columns]] + [
+        [str(v).replace("|", "\\|") for v in row] for row in frame.itertuples(index=False)
+    ]
+    lines = ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join([lines[0], "|" + "|".join(" --- " for _ in rows[0]) + "|", *lines[1:]])
 
-# <SKORE_PROJECT_INIT>
-project = skore.Project(
-    name="<project-name>",
-    mode="local",
-    workspace=str(PROJECT_ROOT / "reports"),
+
+report = project.get(report_id)
+cached_checks = getattr(report, "_check_results_cache", None)
+checks_section = (
+    f"```json\n{json.dumps(cached_checks, default=str, indent=2)}\n```"
+    if cached_checks
+    else "Stored checks unavailable; no checks were run."
 )
-
-report = project.get(REPORT_ID)
-results = PROJECT_ROOT / "scratch" / "results" / STEM
-results.mkdir(parents=True, exist_ok=True)
-audit_out = PROJECT_ROOT / "scratch" / "audit" / STEM
-audit_out.mkdir(parents=True, exist_ok=True)
-
-(results / "report.html").write_text(report._repr_html_(), encoding="utf-8")
-(results / "locator.txt").write_text(LOCATOR + "\n", encoding="utf-8")
-
-checks = report.checks.summarize()
-(results / "checks.html").write_text(checks._repr_html_(), encoding="utf-8")
-
 metrics = report.metrics.summarize().frame(verbose_name=True, flat_index=False)
-(results / "metrics.html").write_text(metrics._repr_html_(), encoding="utf-8")
-
-buffer = io.StringIO()
-with redirect_stdout(buffer):
-    for name in ("metrics", "checks", "inspection", "data"):
-        namespace = getattr(report, name, None)
-        if callable(getattr(namespace, "help", None)):
-            namespace.help()
-(audit_out / "accessors.txt").write_text(buffer.getvalue(), encoding="utf-8")
-
-# <CALL>
-# ("<namespace>", "<slug>") from this turn's Displays group in accessors.txt.
-# Custom query or plot code copied from audit/<stem>.py goes here.
-EXTRA: list[tuple[str, str]] = []
-# </CALL>
-
-for namespace_name, slug in EXTRA:
-    disp = getattr(getattr(report, namespace_name), slug)()
-    render = getattr(disp, "_repr_html_", None)
-    if callable(render):
-        (results / f"{slug}.html").write_text(render(), encoding="utf-8")
-        continue
-    figure = getattr(disp, "figure_", None)
-    if figure is not None:
-        figure.savefig(results / f"{slug}.png")
-
-(audit_out / "audit.md").write_text(
-    "## Checks summary\n\n"
-    f"{checks!r}\n\n"
+table = metrics.reset_index()
+# MultiIndex labels print as tuples; join their levels into readable headers.
+table.columns = [
+    " ".join(str(level) for level in column if level not in ("", None))
+    if isinstance(column, tuple)
+    else column
+    for column in table.columns
+]
+digest = (
+    f"# Report audit: {report_id}\n\n"
+    f"Report type: {type(report).__name__}\n\n"
+    "## Stored checks\n\n"
+    f"{checks_section}\n\n"
     "## Metrics summary\n\n"
-    f"{metrics!r}\n",
-    encoding="utf-8",
+    f"{_pipe_table(table)}\n"
 )
+print(digest)

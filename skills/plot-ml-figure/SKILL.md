@@ -7,11 +7,11 @@ description: >
   session owner. Not for skore/sklearn Display plots that already exist on a
   report.
 
-  HOW TO USE: first match on the tree (owned plot, interactive iframe HTML,
-  seaborn statistical, pandas chart, else matplotlib). In a notebook: save PNG
-  (or HTML) then leave the figure as the cell output; never `plt.close`.
-  Convert polars at the plot boundary. Missing lib → add-python-package.
-  Confirm symbols with `api get`. The caller names the figure directory.
+  HOW TO USE: first match on the tree (owned plot, interactive HTML,
+  seaborn statistical, pandas chart, else matplotlib). In a cell: display the
+  figure so the output carries it, then close it.
+  Convert polars to pandas at a plot boundary requiring it. Missing lib → `sk-env`, else stop.
+  Confirm symbols with Python inspection.
 metadata:
   role: helper
   modelTier: small
@@ -19,46 +19,46 @@ metadata:
 
 # Plot ML Figure
 
-Worker. Callers own the file and the turn. Do not `git end-turn`.
+Worker. Callers own the turn. Run every plot with `sk cell add --run`.
 
-Details: `references/when.md`.
+Read `references/when.md`.
 
 ## Sequence
 
 1. If a **skore report** or **sklearn Display** already plots this,
    use it. Stop.
 2. If **interactivity** (hover, zoom, pan) is the requirement:
-   Plotly Express. Write `<caller-figure-dir>/<slug>.html` with
-   `include_plotlyjs=True` (inline, offline). `explore-ml-data`
-   uses `data_analysis/`. Do not overwrite that caller’s owned
-   HTML (e.g. `data_analysis_<slug>.html`). The caller embeds
-   `<iframe src="<slug>.html" width="100%" height="640"></iframe>`
-   in **its** markdown beside the implication. Do not add kaleido
-   unless the user asked to export a static image. No Dash. Do
-   not use a CDN.
+   Plotly Express. End the cell with `fig` so the
+   cell output holds the interactive figure. The caller
+   references that cell in **its** markdown beside the implication.
+   Do not add kaleido unless the user asked to export a static
+   image. No Dash.
 3. If the plot is **statistical** on a tidy DataFrame (distribution,
    categorical compare, relationship, heatmap, pairplot, facet):
-   seaborn figure-level when a notebook will display it
-   (   `displot`, `relplot`, `catplot`, `pairplot`, `heatmap` via
+   seaborn figure-level
+   ( `displot`, `relplot`, `catplot`, `pairplot`, `heatmap` via
    `FacetGrid` / axes only if already on a grid). Not a
    `plt.subplots` loop and not a `for` over columns with a
-   trailing `g`. One figure-level call as the last expression;
-   facet with `col=` / `col_wrap`. Save PNG, leave the
-   figure/grid as the last expression. Never `plt.close`.
+   trailing `g`. One figure-level call;
+   facet with `col=` / `col_wrap`. Display the grid's `.figure`, then `plt.close(g.figure)`.
 4. If it is a **simple** Series/DataFrame `bar` / `line` / `hist` /
    `area` from the index or a few columns, no statistical overlay:
-   `df.plot(...)`. Save the figure (`ax.figure.savefig(...)`),
-   leave `ax.figure` (or the axes) visible. Never `plt.close`.
-5. Else **matplotlib**. Last resort. In a notebook still save and
-   display; do not `plt.close`.
+   `df.plot(...)` when the input is already pandas.
+   Display `ax.figure`, then `plt.close(ax.figure)`.
+5. Else **matplotlib**. Last resort. Display the figure, then close it.
 
-Notebook cells: save for the caller markdown **and** show the
-figure in the notebook. `plt.close` is for non-notebook scripts
-only (evaluate/audit scratch probes if they are not notebooks).
+Run in a cell (`sk cell add --run`; if the result is `running`, poll
+`sk cell output <id> --wait 60` and never add the cell again). The kernel records the
+displayed figure in the cell output. Display it with
+`display(figure)` (a Matplotlib figure, not a seaborn
+grid), then close it. The caller names the cell that holds the
+figure.
 
-Polars → pandas at the plot boundary. Missing import →
-`add-python-package` if installed; else name the package and
-return. `api get` before new symbols.
+Pass Polars directly to Plotly Express. seaborn 0.13 reads Polars only through an interchange
+protocol that recent Polars no longer has: convert the selected columns with `.to_pandas()` (needs
+`pyarrow`) at that plot boundary, and only there. Otherwise pass selected arrays.
+Missing import → load `sk-env` if available to add it after the user agrees; otherwise name the package and stop.
+Use `sk kernel probe` or `sk kernel inspect` (not a cell) before new symbols.
 
 Missing this skill from a caller → that caller one-line skips and
 still follows this tree.
@@ -70,5 +70,4 @@ still follows this tree.
 - Do not load `choose-python-library` for matplotlib vs seaborn
   vs plotly.
 - Do not `pixi add` / `uv add` / `env add`.
-- Do not install plotly on the default EDA path.
-- Do not `plt.close` a figure that should appear in a notebook.
+- Do not `plt.close` a figure before displaying it.

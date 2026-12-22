@@ -71,7 +71,8 @@ Details: `references/cell_anatomy.md`. Extra recipes: `references/extra_analyses
 - **Read-only raw data.** Never clean, rewrite, or re-save the user's files. Never tell the user to
   drop a column or file (“drop it”). Leakage stays Open questions. Cleaning belongs in
   `build-ml-pipeline`.
-- **Existing analysis.** If the session has a data analysis note for the same data files,
+- **Existing analysis.** If the session has a data analysis note for the same data files, or the
+  project context of the journal (`project.journal()["context"]`) records one from another session,
   say the analysis exists and use `sk ask`: keep it or run exploration again. Do not run again
   until the user accepts. A refresh request already accepts. A named methodology concern skips this
   question. EDA is optional: never ask whether to run or skip it, and never require it before
@@ -126,6 +127,7 @@ Details: `references/cell_anatomy.md`. Extra recipes: `references/extra_analyses
 - [ ] EDA cells (`sk cell add --run`): table reports, figures, printed facts
 - [ ] Read the printed facts (`sk cell output <id>`)
 - [ ] Add the data analysis note (`sk cell add --markdown`), with the data files
+- [ ] Write the project context of the journal (`project.set_context`)
 - [ ] `sk ask` five options, including Close (skip if the user already closed the turn)
 ```
 
@@ -182,6 +184,13 @@ possible work but do not run it.
    turns need — shape, duplicates, each target's balance or skew, leakage flags — with their
    numbers; the note is the durable record of them. Ground claims in the printed facts and
    tables. Do not invent columns.
+   Then write the project context of the skore journal, so later sessions see the data without this
+   one. In one cell, read `j = project.journal()` and call
+   `project.set_context(text, version=j["context"]["version"])` with 3–6 plain lines: the data
+   files, the shape, each target and its task, and the findings that shape modelling (skew or
+   imbalance, leakage flags, a split concern), with their numbers. Keep the lines of the stored
+   context that are about other data files. On `JournalConflictError`, read the journal again and
+   merge, never guess a version. End the cell with `print(project.summarize().to_markdown())`.
 4. **Continuation board** — unless the user already closed the turn (“EDA is done”, “close the
    turn”): `sk ask` one pick. None is recommended or preselected. After the first md, always ask
    (including when triage sent you here). Do not say “extra-analyses” or “standard extra analysis”

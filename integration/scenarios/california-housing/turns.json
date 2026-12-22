@@ -29,7 +29,8 @@
         "files": [
           "DATA.md",
           "data/raw/housing.csv",
-          "projects/*/sessions/*.md"
+          "projects/*/sessions/*.md",
+          "projects/*/journal.json"
         ],
         "absent": [
           "journal",
@@ -43,6 +44,9 @@
           "projects/*/sessions/*.md": [
             "TableReport",
             "MedHouseVal"
+          ],
+          "projects/*/journal.json": [
+            "\"context\""
           ]
         }
       }
@@ -52,7 +56,8 @@
       "say": "Prediction goal: point_predictions. Deployment: iid. Horizon, gap, generalize-to, and time role: n/a. Every feature is known at predict. Metric role: point_error. Metric: RMSE. Baseline: dummy. Folds: 5.",
       "expect": {
         "files": [
-          "projects/*/sessions/*.md"
+          "projects/*/sessions/*.md",
+          "projects/*/journal.json"
         ],
         "absent": [
           "journal",
@@ -64,8 +69,12 @@
         ],
         "contains_any": {
           "projects/*/sessions/*.md": [
-            "## Modeling decisions",
-            "RMSE"
+            "set_modelling_decisions"
+          ],
+          "projects/*/journal.json": [
+            "\"prediction_goal\": \"point_predictions\"",
+            "\"deployment\": \"iid\"",
+            "\"baseline\": \"dummy\""
           ]
         }
       }
@@ -75,7 +84,8 @@
       "say": "Build the baseline.",
       "expect": {
         "files": [
-          "projects/*/sessions/*.md"
+          "projects/*/sessions/*.md",
+          "projects/*/journal.json"
         ],
         "absent": [
           "journal",
@@ -83,11 +93,12 @@
           "data_analysis",
           "scratch",
           ".skore",
-          "projects/*/reports/*.json"
+          "projects/*/reports/*.json",
+          "projects/*/experiments/*.json"
         ],
         "contains_any": {
-          "projects/*/sessions/*.md": [
-            "## Modeling decisions"
+          "projects/*/journal.json": [
+            "\"metric\""
           ]
         }
       }
@@ -98,7 +109,9 @@
       "say": "Approve the design.",
       "expect": {
         "files": [
-          "projects/*/sessions/*.md"
+          "projects/*/sessions/*.md",
+          "projects/*/journal.json",
+          "projects/*/experiments/*.json"
         ],
         "absent": [
           "journal",
@@ -111,7 +124,11 @@
         "contains_any": {
           "projects/*/sessions/*.md": [
             "skrub.var",
-            "make_learner"
+            "make_learner",
+            "create_experiment"
+          ],
+          "projects/*/experiments/*.json": [
+            "\"status\": \"running\""
           ]
         }
       }
@@ -123,7 +140,8 @@
       "expect": {
         "files": [
           "projects/*/sessions/*.md",
-          "projects/*/reports/*.json"
+          "projects/*/reports/*.json",
+          "projects/*/experiments/*.json"
         ],
         "absent": [
           "journal",
@@ -134,8 +152,10 @@
         ],
         "contains_any": {
           "projects/*/sessions/*.md": [
-            "skore.evaluate",
-            "project.put"
+            "exp.run"
+          ],
+          "projects/*/experiments/*.json": [
+            "\"status\": \"history\""
           ]
         }
       }
@@ -157,8 +177,10 @@
         ],
         "contains_any": {
           "projects/*/sessions/*.md": [
-            "## Experiment log",
-            "### History"
+            "to_markdown"
+          ],
+          "projects/*/experiments/*.json": [
+            "\"status\": \"history\""
           ]
         }
       }

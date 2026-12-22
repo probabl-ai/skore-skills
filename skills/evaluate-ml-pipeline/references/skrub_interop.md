@@ -1,5 +1,8 @@
 # SkrubLearner + skore.evaluate — the interop pattern
 
+_In an experiment of the journal, call `exp.run(...)` with these same arguments: it forwards them
+to `skore.evaluate` and saves the report. The examples show the `skore.evaluate` call shape._
+
 _Pattern (durable across library versions). For per-version signatures of `skore.evaluate`,
 `Project`, the report classes, or the `SkrubLearner` fit shape, use `inspect.signature` and `help`
 in a cell against the installed library._

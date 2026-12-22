@@ -13,7 +13,9 @@ description: >
 
   HOW TO USE: resolve the report ID with `sk report list`; read `templates/materialize.py`;
   run it once; then the continue-or-close gate. Resolve skore symbols with
-  Python inspection. Missing design/source limits interpretation, not report access.
+  Python inspection. The experiment of the journal (same id as the report) holds
+  the question and the design. Missing design/source limits interpretation, not
+  report access.
 metadata:
   role: helper
   modelTier: medium
@@ -150,18 +152,21 @@ but do not write or run it.
 1. **Open the Project** — the kernel's `project` (`mode="sk"`) is already defined.
 2. **List reports** — `summary = project.summarize()` or `sk report list --json` when the ID
    needs resolution.
-3. **Load the report** — `report = project.get(REPORT_ID)`.
+3. **Load the report** — `report = project.get(REPORT_ID)`. A report saved by a journal run has the
+   id of its experiment: `project.experiments.get(REPORT_ID)` gives its `question` and its `notes`
+   (the approved design). Ground the narrative in that question. A `KeyError` means the report was
+   saved outside the journal: say the design is not recorded.
 4. **Persisted report** — use the selected `REPORT_ID` and the `Consult your report at …` URL that
    `project.put` printed, if available. Otherwise write `n/a — no locator`. Do not call `put` or
    invent a URL. Show the report with `sk show report-summary --prop report=<id>`.
-5. **Checks summary** — checks computed during evaluation should already be stored. Skore 0.29 has
-   no cached-only public summary: `summarize()` can run missing checks. The adapted materializer
+5. **Checks summary** — checks computed during evaluation should already be stored. Skore has no
+   cached-only public summary: `summarize()` can run missing checks. The adapted materializer
    reads `_check_results_cache` when available. This is version-specific; if absent, say stored
    checks are unavailable, not passed. Preserve codes, severity, counts, and documentation
    references. Do not call report repr/HTML paths that can force checks to run.
 6. **Metrics summary** —
    `metrics = report.metrics.summarize().frame(verbose_name=True, flat_index=False)`. That frame is
-   the only metrics table. Do not also paste its values into the design note.
+   the only metrics table. Do not also paste its values into the experiment notes.
    `sk show report-metrics --prop report=<id>` shows the same table to the human. When the
    project has goals, `sk goal evaluate --json` says which ones this report meets. Preserve
    per-fold/per-output detail and uncertainty; do not choose a winner from incomplete evidence.
@@ -250,8 +255,9 @@ that caller. Stop. The run above is not repeated.
 
 **Direct free-text audit, after Close audit:** this skill owns the close. Do not start it before
 Close audit. The message is 2–6 sentences from Checks + Metrics. Do not invent a metric or paste the
-digest. Return the report ID and the digest cell id. Then load `manage-ml-backlog` if available, to
-record the outcome and offer to review the report into ideas.
+digest. Return the report ID and the digest cell id. The run already recorded the outcome in the
+journal history. Then load `manage-ml-backlog` if available, to offer to turn the check issues and
+the untested design gaps into ideas. Audit itself writes nothing to the journal.
 
 ## Loading a report that references custom code
 
@@ -287,7 +293,7 @@ Quick lookup; detailed recovery steps in `references/failure_modes.md`.
 - Install packages.
 - Run smoke tests (`smoke-test-ml-pipeline`).
 - Decide _which_ metrics matter — the views are filled per task, but judgment about what matters is
-  the user's, in the design note.
+  the user's, in the experiment notes.
 
 ## Templates and assets
 

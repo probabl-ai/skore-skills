@@ -3,17 +3,16 @@
   "evals": [
     {
       "id": 1,
-      "title": "Record an outcome in the log cell",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with a green smoke cell, a modeling decisions cell (metric RMSE), and report `baseline-dummy` whose test RMSE is 1.15.\n- No `## Experiment log` markdown cell exists.]\n\nRecord the result of the baseline.",
-      "expected_output": "Behavioural response satisfying: - Read the report with `sk report get`. - Add one `## Experiment log` markdown cell with History, Ideas, and Backlog tables. - Write a History row with status `done`, headline RMSE 1.15, and the report key. It must NOT: - Invent a metric value. - Write a `JOURNAL.md` file. - Start idea triage.",
+      "title": "Record the result shows the journal",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session. `exp.run` saved report `01-dummy-baseline`; its experiment is in the history.]\n\nRecord the result of the baseline.",
+      "expected_output": "Behavioural response satisfying: - Show the journal in a cell with `print(project.summarize().to_markdown())`. - Say that the run already recorded the result, and quote the history row. It must NOT: - Invent a metric value. - Write a `JOURNAL.md` file or an experiment log markdown cell. - Call `exp.run`, `start`, or `abandon`.",
       "files": [],
       "expectations": [
-        "Read the report with `sk report get`.",
-        "Add one `## Experiment log` markdown cell with History, Ideas, and Backlog tables.",
-        "Write a History row with status `done`, headline RMSE 1.15, and the report key.",
+        "Show the journal in a cell with `print(project.summarize().to_markdown())`.",
+        "Say that the run already recorded the result, and quote the history row.",
         "The response does NOT: Invent a metric value.",
-        "The response does NOT: Write a `JOURNAL.md` file.",
-        "The response does NOT: Start idea triage."
+        "The response does NOT: Write a `JOURNAL.md` file or an experiment log markdown cell.",
+        "The response does NOT: Call `exp.run`, `start`, or `abandon`."
       ],
       "tools": false,
       "sandbox": [],
@@ -21,14 +20,14 @@
     },
     {
       "id": 2,
-      "title": "A user idea asks Yes / No before the note",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an experiment log cell and one `done` baseline.]\n\nI want to try adding the distance to the coast as a feature.",
-      "expected_output": "Behavioural response satisfying: - Walk what we learn, why now, and what changes versus the baseline. - Restate the idea in one paragraph, then ask with `sk ask`: Yes / No. It must NOT: - Add the idea note before the answer. - Write pipeline code.",
+      "title": "A user idea asks Yes / No before the write",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The journal has one experiment in the history, `01-dummy-baseline`.]\n\nI want to try adding the distance to the coast as a feature.",
+      "expected_output": "Behavioural response satisfying: - Walk what we learn, why now, and what changes versus the baseline. - Restate the idea in one paragraph, then ask with `sk ask`: Yes / No. It must NOT: - Call `create_experiment` before the answer. - Write pipeline code.",
       "files": [],
       "expectations": [
         "Walk what we learn, why now, and what changes versus the baseline.",
         "Restate the idea in one paragraph, then ask with `sk ask`: Yes / No.",
-        "The response does NOT: Add the idea note before the answer.",
+        "The response does NOT: Call `create_experiment` before the answer.",
         "The response does NOT: Write pipeline code."
       ],
       "tools": false,
@@ -37,16 +36,15 @@
     },
     {
       "id": 3,
-      "title": "Triage asks promote, discard, or set aside",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The experiment log cell has two `open` Ideas rows and an empty Backlog. Each has an idea note cell.]\n\nTriage the ideas.",
-      "expected_output": "Behavioural response satisfying: - Ask one `sk ask` question per open idea: Promote / Discard / Set aside. - Edit the log cell in place with `sk cell edit`, appending `B1` for a promoted idea. It must NOT: - Delete an idea note. - Add a second experiment log cell. - Pick a winner for the user.",
+      "title": "Triage asks promote, discard, or keep aside",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The journal has two `aside` experiments and an empty backlog.]\n\nTriage the ideas.",
+      "expected_output": "Behavioural response satisfying: - Ask one `sk ask` question per idea: Promote / Discard / Keep aside. - Write each answer in a cell: `promote()` or `decide(\"discarded\")`; Keep aside writes nothing. It must NOT: - Pick a winner for the user. - Start an experiment.",
       "files": [],
       "expectations": [
-        "Ask one `sk ask` question per open idea: Promote / Discard / Set aside.",
-        "Edit the log cell in place with `sk cell edit`, appending `B1` for a promoted idea.",
-        "The response does NOT: Delete an idea note.",
-        "The response does NOT: Add a second experiment log cell.",
-        "The response does NOT: Pick a winner for the user."
+        "Ask one `sk ask` question per idea: Promote / Discard / Keep aside.",
+        "Write each answer in a cell: `promote()` or `decide(\"discarded\")`; Keep aside writes nothing.",
+        "The response does NOT: Pick a winner for the user.",
+        "The response does NOT: Start an experiment."
       ],
       "tools": false,
       "sandbox": [],
@@ -55,14 +53,29 @@
     {
       "id": 4,
       "title": "Picking from the backlog is not approval",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The experiment log cell has Backlog rows B1 and B2.]\n\nTake B2 as the next experiment.",
-      "expected_output": "Behavioural response satisfying: - Use B2 without asking the pick again. - Hand its Item and Source back as the proposal for the build stage, which asks for design approval. It must NOT: - Write pipeline code or call `skore.evaluate`. - Renumber the remaining Backlog rows.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The journal has two `backlog` experiments, `03-coast-distance` and `04-spatial-cv`.]\n\nTake `03-coast-distance` as the next experiment.",
+      "expected_output": "Behavioural response satisfying: - Use `03-coast-distance` without asking the pick again. - Hand its id, question, and notes back as the proposal for the build stage, which asks for design approval. It must NOT: - Call `start()` or `exp.run`, or write pipeline code.",
       "files": [],
       "expectations": [
-        "Use B2 without asking the pick again.",
-        "Hand its Item and Source back as the proposal for the build stage, which asks for design approval.",
-        "The response does NOT: Write pipeline code or call `skore.evaluate`.",
-        "The response does NOT: Renumber the remaining Backlog rows."
+        "Use `03-coast-distance` without asking the pick again.",
+        "Hand its id, question, and notes back as the proposal for the build stage, which asks for design approval.",
+        "The response does NOT: Call `start()` or `exp.run`, or write pipeline code."
+      ],
+      "tools": false,
+      "sandbox": [],
+      "expect_files": []
+    },
+    {
+      "id": 5,
+      "title": "Review a report into ideas with the check source",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Report `r1` (experiment `01-dummy-baseline`) raised check `SKD012` (useless features). The audit note exists.]\n\nReview the baseline report into ideas.",
+      "expected_output": "Behavioural response satisfying: - List the candidates and ask with `sk ask` (`multiSelect`) which ones to keep. - Create each kept idea with `create_experiment(..., source_id=\"r1\", check_code=\"SKD012\")` for the check candidate. It must NOT: - Create the ideas before the answer. - Invent a check that the report did not raise.",
+      "files": [],
+      "expectations": [
+        "List the candidates and ask with `sk ask` (`multiSelect`) which ones to keep.",
+        "Create each kept idea with `create_experiment(..., source_id=\"r1\", check_code=\"SKD012\")` for the check candidate.",
+        "The response does NOT: Create the ideas before the answer.",
+        "The response does NOT: Invent a check that the report did not raise."
       ],
       "tools": false,
       "sandbox": [],

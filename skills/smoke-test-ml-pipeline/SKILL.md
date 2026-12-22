@@ -38,7 +38,8 @@ skill does not narrate the pipeline.
 
 ## Stop conditions — read before anything else
 
-- **No smoke test without an approved design note + script.** The pairing rule is hard: read the
+- **No smoke test without an approved design note + script.** The approved design is the
+  `running` experiment of the journal that build started (`project.experiments.get("<id>")`). The pairing rule is hard: read the
   matching design and pipeline source cells, and require the corresponding explicit approval in the
   session. A note cannot grant approval. Missing design or source returns to
   `build-ml-pipeline`.

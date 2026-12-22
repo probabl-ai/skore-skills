@@ -29,10 +29,14 @@ context.
 ## Procedure
 
 1. Read the available skill catalog and the session's current
-   task and pending question (`sk ask --resume <id>`). Read
-   decision or EDA notes with `sk cell list --json` when needed.
+   task and pending question (`sk ask --resume <id>`). On a new
+   session or an uncertain request, read the skore project
+   journal in one cell: `print(project.summarize().to_markdown())`.
+   It holds the goal, the project context, the modelling
+   decisions, and the history, backlog, and ideas of every
+   session. Read EDA cells with `sk cell list --json` when needed.
    Do not treat missing session context as an
-   empty project. Use an analysis only for the same data files.
+   empty project: the journal may already hold one. Use an analysis only for the same data files.
    A reply to a pending question or approval continues in its owning
    skill, not a new entry menu. Helper skills return to their caller.
 2. **Certain request** — load that skill. Tell the user the work
@@ -89,6 +93,8 @@ context.
    Offer a label only if the skill is available. User-visible
    labels (no ids):
 
+   - Continue `<name>` (only when the journal has a `running`
+     experiment) → `build-ml-pipeline` with that experiment
    - Explore the data → `explore-ml-data`
    - Build a model → `build-ml-pipeline`
    - Decide what to try next → `manage-ml-backlog`

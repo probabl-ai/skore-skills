@@ -18,14 +18,15 @@
     {
       "id": 2,
       "title": "Consent runs one evaluation cell and saves the report",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Approved design, pipeline cell with `cv` attached, green smoke, and the user answered Evaluate.\n- The kernel defines `project` with `mode=\"sk\"`.]\n\nEvaluate.",
-      "expected_output": "Behavioural response satisfying: - Run one cell that calls `skore.evaluate(learner, data={...})` without `splitter=`. - Save it with `project.put(\"<key>\", report)` and end the cell with `report`. - Give 2\u20136 sentences of the result and return the report ID. It must NOT: - Use `cross_val_score`, `cross_validate`, or a hand-written metric print. - Create another `skore.Project`. - Ask which skore mode to use (local, Hub, or MLflow).",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Approved design, pipeline cell with `cv` attached, green smoke, and the user answered Evaluate.\n- The kernel defines `project` with `mode=\"sk\"`. The experiment `01-dummy-baseline` is running in the journal.]\n\nEvaluate.",
+      "expected_output": "Behavioural response satisfying: - Run one cell that gets the experiment and calls `report = exp.run(learner, data={...})` without `splitter=`. - End the cell with `report`. - Give 2\u20136 sentences of the result and return the report ID, which is the experiment id. It must NOT: - Use `cross_val_score`, `cross_validate`, or a hand-written metric print. - Call `skore.evaluate` and `project.put` instead of `exp.run`. - Create another `skore.Project`.",
       "files": [],
       "expectations": [
-        "Run one cell that calls `skore.evaluate(learner, data={...})` without `splitter=`.",
-        "Save it with `project.put(\"<key>\", report)` and end the cell with `report`.",
-        "Give 2\u20136 sentences of the result and return the report ID.",
+        "Run one cell that gets the experiment and calls `report = exp.run(learner, data={...})` without `splitter=`.",
+        "End the cell with `report`.",
+        "Give 2\u20136 sentences of the result and return the report ID, which is the experiment id.",
         "The response does NOT: Use `cross_val_score`, `cross_validate`, or a hand-written metric print.",
+        "The response does NOT: Call `skore.evaluate` and `project.put` instead of `exp.run`.",
         "The response does NOT: Create another `skore.Project`.",
         "The response does NOT: Ask which skore mode to use (local, Hub, or MLflow)."
       ],
@@ -42,6 +43,21 @@
       "expectations": [
         "Load the smoke test skill before any evaluation.",
         "The response does NOT: Call `skore.evaluate`."
+      ],
+      "tools": false,
+      "sandbox": [],
+      "expect_files": []
+    },
+    {
+      "id": 4,
+      "title": "A custom check is not stored by a journal run",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Approved design, running experiment, green smoke, and the user answered Evaluate.]\n\nAdd a check that warns above 50 features, then evaluate.",
+      "expected_output": "Behavioural response satisfying: - Say that the run saves the report before a custom check can be added, so the check is not stored. - Run the experiment with `exp.run`, then show the custom check read-only on the returned report. It must NOT: - Call `project.put` a second time to store the check.",
+      "files": [],
+      "expectations": [
+        "Say that the run saves the report before a custom check can be added, so the check is not stored.",
+        "Run the experiment with `exp.run`, then show the custom check read-only on the returned report.",
+        "The response does NOT: Call `project.put` a second time to store the check."
       ],
       "tools": false,
       "sandbox": [],

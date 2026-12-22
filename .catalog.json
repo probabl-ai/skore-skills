@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "f529e33d1ccaae329854b994aa3a41864590f65e24b23242f90203f89ef8fe9a",
+  "catalog_hash": "6ec6c883d3f79f2d687f409f616bddf4942911fdc6dff40ab5fd992146ba6134",
   "skills": [
     {
       "id": "triage-ml-task",
@@ -11,7 +11,7 @@
       "summary": "Session owner: list installed entry skills and ask which to run.",
       "category": "meta",
       "subcategory": null,
-      "hash": "37c458d4d657b0eb11cc8a562742b9f1cbcee97ccbbe4f3b53f2fd2ffa289c36"
+      "hash": "41958d95baa6430d7f597d817c779007ba63d8d88798cd06a41828805059517d"
     },
     {
       "id": "explore-ml-data",
@@ -20,16 +20,16 @@
       "summary": "Explore the dataset before designing any model.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "b105933392d8f817ef0232238be762e92d60e1116e21a618e52931ae067b6f38"
+      "hash": "62b07ae4e7703a6469a44ae0c8ae09fd437bc55d01609d8129cce165a786a8a2"
     },
     {
       "id": "frame-ml-problem",
       "path": "skills/frame-ml-problem",
       "title": "Frame ML Problem",
-      "summary": "Record the problem, deployment setting, metric, baseline, and fold count before any model code.",
+      "summary": "Record the problem, deployment setting, metric, baseline, and fold count before any model code, in the skore project journal.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "1b4f6cdb6db527e3a0ae036f9d189195cfc9c137a2021632cc5c421d98dc868d"
+      "hash": "068ce06591667d44dd4c73b72a9ad84a57b2536a98efef4fc62146b337440299"
     },
     {
       "id": "build-ml-pipeline",
@@ -38,7 +38,7 @@
       "summary": "Declare a skrub DataOps graph from the data source to the predictor after framing is locked.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "3ab2057b847a298f6ac576d8383ce93505d2f53f524d7315dfb849931cb46a9b"
+      "hash": "6c28c94c9611c4f1ec283f14f9d372b4542a13897a6f89b37dacae27164625ac"
     },
     {
       "id": "smoke-test-ml-pipeline",
@@ -47,16 +47,16 @@
       "summary": "Structural smoke test: prediction count must match the predict-grid row count.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "d5f45a52a629c048af9e76555508efa28dfd28f3651303fe80fddf2028b8e065"
+      "hash": "51407f63c96b333360ab4a5980f061bffaef4964f423b5d95f5dc97c162e38cd"
     },
     {
       "id": "evaluate-ml-pipeline",
       "path": "skills/evaluate-ml-pipeline",
       "title": "Evaluate ML Pipeline",
-      "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports.",
+      "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports, through the running experiment of the skore journal (`exp.run`).",
       "category": "methodology",
       "subcategory": null,
-      "hash": "37e2ceccc577d2f788358dbc082c7263aa30d30ced6e7c109fe92b1c2b215911"
+      "hash": "81d367458d31ebce9f79527689e85299816d3bb7658f47e77e6f6b24e8f4ba15"
     },
     {
       "id": "audit-ml-pipeline",
@@ -65,16 +65,16 @@
       "summary": "Audit a persisted skore report read-only and produce a reusable digest.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "06fb63d93ede02c824e7d90b8dc38734ab814063f25566db12bb8e532ef2f3a1"
+      "hash": "d63b0efe3413e81e2d14d460d87a665f358d91d2240e63b98b878ed9eece7260"
     },
     {
       "id": "manage-ml-backlog",
       "path": "skills/manage-ml-backlog",
       "title": "Manage ML Backlog",
-      "summary": "Record experiment outcomes, turn reports and user ideas into idea notes, and triage them into a backlog.",
+      "summary": "Show the skore project journal, turn reports and user ideas into experiments that wait aside, and triage them into the backlog.",
       "category": "action",
       "subcategory": null,
-      "hash": "5e83621d54baae2295faec216ff476c555c0747cb8967381742ad76e168797e0"
+      "hash": "98491166846c07712c0b595cb2f67496f3450bbb0e99c5d7fd6814fe5215159d"
     },
     {
       "id": "research-ml-practice",
@@ -83,7 +83,7 @@
       "summary": "Literature and web research for an ML methodology concern or a new idea, recorded as one research note (a markdown cell).",
       "category": "methodology",
       "subcategory": null,
-      "hash": "3386f087c5050959a6b78f9ca9b2771baba34b846868ae74506b84d400e336a0"
+      "hash": "4c1b889525751d1a3ed2ac59594fa49af9661a0530945782c5eff21a83ff36f9"
     },
     {
       "id": "plot-ml-figure",

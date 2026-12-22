@@ -1,7 +1,7 @@
 """Read a stored report in one cell; never fit, evaluate, or put.
 
 Supply report_id, not a report key. `project` is already defined in the kernel.
-Skore 0.29 has no cached-only public
+Skore has no cached-only public
 checks summary: summarize() can run missing checks. Read the stored cache
 when available instead; missing entries are not evidence of passed checks.
 """

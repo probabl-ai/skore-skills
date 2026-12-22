@@ -1,5 +1,8 @@
 # Custom metric
 
+_In an experiment of the journal, call `exp.run(...)` with these same arguments: it forwards them
+to `skore.evaluate` and saves the report. The examples show the `skore.evaluate` call shape._
+
 A metric skore already reports for the task needs no scorer. The list is in `build-ml-pipeline`. Any
 other metric attaches to the prediction DataOp with `.skb.with_scoring(...)` before
 `.skb.make_learner()`. Confirm every signature with Python inspection in a cell.

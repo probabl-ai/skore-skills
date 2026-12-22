@@ -10,10 +10,14 @@ coding harness build models together. The skills help you:
 - run every step as a cell of the sk session, so the session is the notebook
 - evaluate and store your results as skore reports, then audit them
 - iterate on your next experiments from an audit and from your own ideas,
-  with an experiment log kept in the session
+  with the skore project journal: the goal, the context, the modelling
+  decisions, and every experiment (ideas, backlog, history) of the project,
+  shared by every session
 
 The skills assume sk: they run Python with `sk cell add --run`, ask with
-`sk ask`, and read reports with `sk report`. Workspace setup, the Python
+`sk ask`, and read reports with `sk report`. They need skore 0.30 or later
+for the journal API (`project.journal()`, `project.experiments`,
+`skore.agent.create_experiment`, and `Experiment.run`). Workspace setup, the Python
 environment, and git belong to sk and its own skills (`sk-env`, `sk-git`).
 
 Probabl skills let you focus on the science while AI agents handle the implementation,
@@ -152,17 +156,17 @@ also a [Claude Code plugin marketplace](https://docs.claude.com/en/docs/claude-c
 | Skill | Description |
 | --- | --- |
 | [explore-ml-data](skills/explore-ml-data/SKILL.md) | Explore the dataset before designing any model. |
-| [frame-ml-problem](skills/frame-ml-problem/SKILL.md) | Record the problem, deployment setting, metric, baseline, and fold count before any model code. |
+| [frame-ml-problem](skills/frame-ml-problem/SKILL.md) | Record the problem, deployment setting, metric, baseline, and fold count before any model code, in the skore project journal. |
 | [build-ml-pipeline](skills/build-ml-pipeline/SKILL.md) | Declare a skrub DataOps graph from the data source to the predictor after framing is locked. |
 | [smoke-test-ml-pipeline](skills/smoke-test-ml-pipeline/SKILL.md) | Structural smoke test: prediction count must match the predict-grid row count. |
-| [evaluate-ml-pipeline](skills/evaluate-ml-pipeline/SKILL.md) | Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports. |
+| [evaluate-ml-pipeline](skills/evaluate-ml-pipeline/SKILL.md) | Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports, through the running experiment of the skore journal (`exp.run`). |
 | [audit-ml-pipeline](skills/audit-ml-pipeline/SKILL.md) | Audit a persisted skore report read-only and produce a reusable digest. |
 
 ### Ideas, backlog, and research
 
 | Skill | Description |
 | --- | --- |
-| [manage-ml-backlog](skills/manage-ml-backlog/SKILL.md) | Record experiment outcomes, turn reports and user ideas into idea notes, and triage them into a backlog. |
+| [manage-ml-backlog](skills/manage-ml-backlog/SKILL.md) | Show the skore project journal, turn reports and user ideas into experiments that wait aside, and triage them into the backlog. |
 | [research-ml-practice](skills/research-ml-practice/SKILL.md) | Literature and web research for an ML methodology concern or a new idea, recorded as one research note (a markdown cell). |
 
 ### Helpers

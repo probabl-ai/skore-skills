@@ -33,4 +33,4 @@ session preamble defines `project`.
 
 - Approve the dummy baseline design.
 - Evaluate after a green smoke test. Then close the audit and record
-  the result in the experiment log.
+  the result in the project journal.

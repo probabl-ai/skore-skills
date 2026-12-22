@@ -1,5 +1,8 @@
 # Metadata routing
 
+_In an experiment of the journal, call `exp.run(...)` with these same arguments: it forwards them
+to `skore.evaluate` and saves the report. The examples show the `skore.evaluate` call shape._
+
 `skore.evaluate` accepts `estimator`, `X`/`y` **or** `data`, and `splitter`. It does **not** take
 `groups=` or other `split()` kwargs. The locked cross-validator lives on the DataOp X marker.
 Evaluate omits `splitter=` so skore reuses that `cv` and any `split_kwargs`, unless

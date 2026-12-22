@@ -1,8 +1,8 @@
 # California housing
 
 Manual spine in sk: explore the housing table, frame a small California
-housing regression, build one dummy baseline, evaluate it, and record the
-result in the experiment log.
+housing regression, build one dummy baseline, evaluate it, and read the
+result in the skore project journal.
 
 Materialize the seed, register it as an sk workspace, install the
 `ml-experimentation` skills into its `.agents/skills/`, and open a
@@ -16,8 +16,9 @@ python tools/integration_scenario.py prompt california-housing --turn setup-open
 python tools/integration_scenario.py check california-housing --workspace ../housing --turn setup-open
 ```
 
-The checks read the session files (`projects/*/sessions/*.md`) and the
-report manifests (`projects/*/reports/*.json`) that sk writes. The
+The checks read the session files (`projects/*/sessions/*.md`), the report
+manifests (`projects/*/reports/*.json`), and the journal
+(`projects/*/journal.json`, `projects/*/experiments/*.json`) that sk writes. The
 `run` command drives a terminal harness without sk and does not apply
 to this spine.
 

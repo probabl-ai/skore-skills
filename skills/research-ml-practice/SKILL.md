@@ -68,4 +68,5 @@ CLI. The reply is the note's cell id plus one or two sentences of the finding.
 - Do not copy the open questions of the EDA note onto the extras list without a source.
 - Never answer from memory when search ran. Do not ask the user to go look something up.
 - Do not add packages. Code that needs a library names it in the note.
-- Do not write the EDA note, the design note, or an idea note: callers own those.
+- Do not write the EDA note, the design note, or the journal (no `create_experiment`): callers own
+  those.

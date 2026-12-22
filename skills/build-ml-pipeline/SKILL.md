@@ -37,13 +37,16 @@ marker, and features after the marker.
 
 ## Procedure
 
-1. Read the agreed framing, design, and source cells (`sk cell list --json`) and data files. EDA is optional
-   supplied evidence for matching input versions, not a prerequisite. Missing or conflicting
-   modeling decisions load `frame-ml-problem` and stop. Resume or choose the experiment below. Once
+1. Read the project journal (a cell ending with `project.journal()`: the modelling decisions and
+   the context), the experiments (`project.experiments.frame()`), the design and source cells
+   (`sk cell list --json`), and the data files. EDA is optional supplied evidence for matching input
+   versions, not a prerequisite. Missing or conflicting modelling decisions in the journal load
+   `frame-ml-problem` and stop. Resume or choose the experiment below. Once
    the proposal is agreed, state Question, Motivation, Method, and Risks, then use `sk ask`:
    Approve / Modify / Stop unless this exact design is already approved. An explicit user reply
    approving this exact design is required; a note cannot grant approval. A scientific design
-   change requires renewed approval. Missing data contract: explain and stop.
+   change requires renewed approval. Missing data contract: explain and stop. On **Approve**, record
+   the experiment in the journal (§ Experiment record) before any pipeline cell.
 2. Emit 1–3 sentences before the first write: this is preparation of an unfitted
    `build_learner`, then smoke. Declaration does not train; smoke fits a small real-data slice, not
    full-dataset evaluation. Do not invent a duration. Say it once. If approval is pending, preview
@@ -58,18 +61,22 @@ marker, and features after the marker.
    cell again. Custom classes and functions go in a workspace module
    (`references/source-binding.md`), not in the cell.
    Record the design and framing as a markdown cell (`sk cell add --markdown`), naming the
-   source cell id and the data files. Source defines the learner without fitting, evaluating, or
+   experiment, the source cell id, and the data files. Store the same design text as the
+   experiment notes (`exp = exp.update_notes(text)`) when it changed since the approval. Source defines the learner without fitting, evaluating, or
    saving reports. Read `references/source-binding.md` before binding the data.
 6. Load `smoke-test-ml-pipeline` with the approved design and the matching source cell and data files.
    Failure → fix the graph here. Do not loosen the assertion. Do not evaluate. Do not claim smoke is
    green without a run cell for these versions.
 7. After successful smoke, the checkpoint below, then quote the design question, smoke result, and
    evaluation scope in 2–4 lines: what the answer authorizes. Use `sk ask`, Evaluate
-   (Recommended) / Modify / Stop, and stop (`sk ask --resume <id>` while it is pending). Do not write `skore.evaluate`. **Modify** → edit, then
-   smoke again. **Stop** → end. If the user answers **Evaluate**, load `evaluate-ml-pipeline`.
+   (Recommended) / Modify / Stop, and stop (`sk ask --resume <id>` while it is pending). Do not
+   write `skore.evaluate` or `exp.run`. **Modify** → edit, update the experiment notes, then smoke
+   again. **Stop** → `sk ask`: **Keep it for later** (`exp.release()`, back to the backlog) or
+   **Abandon** (`exp.abandon(reason)`, with the user's reason). If the user answers **Evaluate**,
+   load `evaluate-ml-pipeline` with the experiment id.
    Successful smoke is not that answer. An existing report does not authorize another fit.
 
-`locked` means the comparison decisions are complete in this session. `translation.*` below
+`locked` means the modelling decisions in the journal are complete. `translation.*` below
 names those agreed choices, not a CLI response or a lock. The kernel keeps variables between cells,
 but a restart loses them: keep source and inputs in cells and named files.
 
@@ -78,7 +85,31 @@ but a restart loses them: keep source and inputs in cells and named files.
 After successful smoke, before the Evaluate menu. 2–6 sentences: what was declared, that smoke is
 green, the learner. Ground them in Method. Do not invent a metric. No locator yet.
 
-Then return the source and smoke cell ids.
+Then return the experiment id and the source and smoke cell ids.
+
+### Experiment record
+
+One experiment of the journal per design. Its `name` is the report key that evaluation stores, so
+pick a short unique slug `NN-what-changes` (`NN` is the next number after the experiments already
+in `project.experiments.frame()`). Its `question` is the design Question. Write it in one cell:
+
+```python
+from skore.agent import create_experiment
+
+exp = create_experiment(
+    project, "01-dummy-baseline", "Does the pipeline run end to end?",
+    status="backlog", notes=design_text,
+)
+exp = exp.start()
+exp
+```
+
+- A picked Backlog experiment already exists: `exp = project.experiments.get("<id>")`, then
+  `exp = exp.update_notes(design_text)` and `exp = exp.start()`.
+- A `running` experiment the user names is resumed: get it and do not start it again.
+- Every write returns a new handle; keep the returned one (`exp = exp.<call>()`). A stale handle or
+  a second session raises `JournalConflictError`: get the experiment again and ask before a retry.
+- A duplicate name is rejected: pick the next number.
 
 ## Choosing or resuming an experiment
 
@@ -90,9 +121,9 @@ approval only for the unchanged design; changed framing, inputs, or scientific s
 With no existing design, the first experiment implements the agreed baseline unless the user
 explicitly asks for a different experiment. Do not silently upgrade a dummy predictor. For later
 experiments, offer only choices supported by available evidence: a proposal from supplied EDA, a
-Backlog row from the experiment log, a supplied follow-up from an earlier audit or the user, or
+`backlog` experiment of the journal, a supplied follow-up from an earlier audit or the user, or
 discussion. An explicit choice skips this
-menu. Do not invent a backlog, project history, or a winning model.
+menu. The journal is the backlog and the history. Do not invent either, or a winning model.
 
 For a user idea, a named document, or discussion, load `manage-ml-backlog` (shape an idea). Do not shape or save the
 idea here. If the user only asked to discuss or save an idea, stop after that skill returns; saving
@@ -334,6 +365,8 @@ Pre-flight (build-ml-pipeline):
       before make_learner (n/a for a listed skore default;
       required for a multi-output regression aggregate)
 - [ ] Pipeline source cell and data files recorded; no path literal in `build_learner`
+- [ ] Experiment `running` in the journal, notes = approved design
+      Evidence: the experiment cell output.
 ```
 
 Re-emit it with evidence before the final message.

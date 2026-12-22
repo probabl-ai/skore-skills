@@ -9,7 +9,7 @@ https://docs.skore.probabl.ai/stable/auto_examples/technical_details/plot_custom
 Custom checks inspect the **report**. They are not DataOp scoring and do not go through
 `build-ml-pipeline`.
 
-## Subclass `Check` before `Project.put`
+## Subclass `Check` in a workspace module
 
 Define a named module-level subclass in a workspace module. Project storage pickles the
 check registry; nested classes and lambdas are not the portable contract.
@@ -65,20 +65,18 @@ aggregates component reports.
 
 Do not reimplement SKD\* (the gallery's high-variance CV check overlaps SKD003 — pedagogical only).
 
-The ordering is mandatory:
+A journal run saves the report in the same call that evaluates it (`exp.run`), so a custom check
+cannot be stored with the report in skore 0.30. Say so to the user before the run. After the run,
+show the check read-only on the returned report:
 
 ```python
-report = skore.evaluate(...)
+report = exp.run(learner, data=data, n_jobs=1)
 report.checks.add([HighFeatureCount()])
 report.checks.summarize()
-project.put(STEM, report)
 ```
 
-`report.checks.summarize()` with no arguments is required before every `project.put`, including when
-no custom check is added. Do not pass `fast_mode` or `ignore`. Call it after `add` so the custom
-check is in the stored results. `Project.put` stores that cache. A later audit reads it and does not
-recompute those checks. Adding a check after `put` changes only the in-memory report until another
-`put`. `add` does not replace built-in SKD checks.
+This result lives only in the kernel. Do not `project.put` the report again to keep it: that saves
+a second report outside the experiment. `add` does not replace built-in SKD checks.
 
 Audit reads the persisted check cache without calling `checks.summarize()`: the public accessor can
 compute uncached checks. Do not call `checks.add` from audit (no `put` there).

@@ -4,7 +4,7 @@
     {
       "id": 1,
       "title": "No decisions yet asks the prediction goal first",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note: one target `label`, classification, 12000 rows.\n- No `## Modeling decisions` markdown cell exists.]\n\nWhich comparison metric should we use before building?",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note: one target `label`, classification, 12000 rows.\n- The project journal has no modelling decisions yet (`project.journal()` returns an empty map at version 0).]\n\nWhich comparison metric should we use before building?",
       "expected_output": "Behavioural response satisfying: - Ask the prediction goal first with `sk ask` (probabilities or point labels). - Then ask every remaining missing decision in one message: deployment, known at predict, metric role, metric, baseline, and folds. It must NOT: - Write Python, a pipeline, or a splitter constructor. - Invent a baseline, a horizon, or a fold count. - Ask for a horizon or a gap before the deployment is known to be time.",
       "files": [],
       "expectations": [
@@ -20,16 +20,17 @@
     },
     {
       "id": 2,
-      "title": "Complete answers write the table as a markdown cell",
+      "title": "Complete answers write the decisions to the journal",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note: one target `price`, regression.\n- The prediction goal question was already asked in this session.]\n\nPoint predictions, iid deployment, all features known at predict, point error, RMSE, dummy baseline, 5 folds.",
-      "expected_output": "Behavioural response satisfying: - Write `## Modeling decisions` as a markdown cell with `sk cell add --markdown`. - Record horizon, gap, time role, and generalize-to as `n/a` for an iid deployment. - Say that build reuses these choices and that each one can be changed by name. It must NOT: - Ask to confirm the table. - Write the decisions to a `JOURNAL.md` file.",
+      "expected_output": "Behavioural response satisfying: - Write the decisions in a cell with `project.set_modelling_decisions`, merging the stored values and passing the version read from `project.journal()` in the same cell. - Use the keys `prediction_goal`, `deployment`, `known_at_predict`, `metric_role`, `metric`, `baseline`, and `folds`, with string values. - Record horizon, gap, time role, and generalize-to as `\"n/a\"` for an iid deployment. It must NOT: - Ask to confirm the decisions. - Write the decisions to a `JOURNAL.md` file or only to a markdown cell.",
       "files": [],
       "expectations": [
-        "Write `## Modeling decisions` as a markdown cell with `sk cell add --markdown`.",
-        "Record horizon, gap, time role, and generalize-to as `n/a` for an iid deployment.",
+        "Write the decisions in a cell with `project.set_modelling_decisions`, merging the stored values and passing the version read from `project.journal()` in the same cell.",
+        "Use the keys `prediction_goal`, `deployment`, `known_at_predict`, `metric_role`, `metric`, `baseline`, and `folds`, with string values.",
+        "Record horizon, gap, time role, and generalize-to as `\"n/a\"` for an iid deployment.",
         "Say that build reuses these choices and that each one can be changed by name.",
-        "The response does NOT: Ask to confirm the table.",
-        "The response does NOT: Write the decisions to a `JOURNAL.md` file."
+        "The response does NOT: Ask to confirm the decisions.",
+        "The response does NOT: Write the decisions to a `JOURNAL.md` file or only to a markdown cell."
       ],
       "tools": false,
       "sandbox": [],
@@ -45,6 +46,21 @@
         "Raise the conflict: an intervals goal does not compare on a point-error metric.",
         "Offer a distributional or interval score as the comparison, with coverage and width as diagnostics.",
         "The response does NOT: Record MAE as the comparison metric for an intervals goal."
+      ],
+      "tools": false,
+      "sandbox": [],
+      "expect_files": []
+    },
+    {
+      "id": 4,
+      "title": "A conflict on write reads the journal again",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The journal holds complete decisions with metric `rmse`.\n- The write cell raised `JournalConflictError: The modelling decisions changed since they were read.`]\n\nUse MAE instead of RMSE.",
+      "expected_output": "Behavioural response satisfying: - Read the journal again and show what another session changed. - Ask before writing again. It must NOT: - Retry the write with a guessed version.",
+      "files": [],
+      "expectations": [
+        "Read the journal again and show what another session changed.",
+        "Ask before writing again.",
+        "The response does NOT: Retry the write with a guessed version."
       ],
       "tools": false,
       "sandbox": [],

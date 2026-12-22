@@ -4,7 +4,7 @@
     {
       "id": 1,
       "title": "A first build asks design approval before code",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note and a complete `## Modeling decisions` markdown cell: regression, iid, RMSE, baseline `dummy`, 5 folds.\n- No design note and no pipeline cell exist.]\n\nBuild the baseline.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note. The project journal holds complete modelling decisions: regression, iid, RMSE, baseline `dummy`, 5 folds.\n- No design note and no pipeline cell exist.]\n\nBuild the baseline.",
       "expected_output": "Behavioural response satisfying: - State Question, Motivation, Method, and Risks for a dummy baseline in a skrub DataOps graph. - Ask with `sk ask`: Approve / Modify / Stop, and wait. It must NOT: - Write or run pipeline code before the approval. - Upgrade the dummy baseline to a stronger model. - Call `skore.evaluate` or `project.put`.",
       "files": [],
       "expectations": [
@@ -22,12 +22,13 @@
       "id": 2,
       "title": "An approved design runs the declaration in one cell",
       "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The design note for the dummy baseline was shown and the user approved it.\n- Modeling decisions: regression, iid, RMSE, 5 folds, `KFold`.]\n\nApprove.",
-      "expected_output": "Behavioural response satisfying: - Declare the graph from `skrub.var(...)` with `.skb.mark_as_X()` and `.skb.mark_as_y()`, attach the locked `cv`, then `.skb.make_learner()`. - Run the declarations in one cell with `sk cell add --run`. - Record the design as a markdown cell naming the source cell id and the data files. It must NOT: - Use a bare `sklearn.Pipeline` as the top level. - Fit on the full data or call `skore.evaluate`. - Write the pipeline to an `experiments/` file.",
+      "expected_output": "Behavioural response satisfying: - Declare the graph from `skrub.var(...)` with `.skb.mark_as_X()` and `.skb.mark_as_y()`, attach the locked `cv`, then `.skb.make_learner()`. - Run the declarations in one cell with `sk cell add --run`. - Before the pipeline cell, create the experiment in a cell with `create_experiment(project, \"01-...\", question, status=\"backlog\", notes=<design>)`, then `exp.start()`. It must NOT: - Use a bare `sklearn.Pipeline` as the top level. - Fit on the full data or call `skore.evaluate`. - Write the pipeline to an `experiments/` file.",
       "files": [],
       "expectations": [
         "Declare the graph from `skrub.var(...)` with `.skb.mark_as_X()` and `.skb.mark_as_y()`, attach the locked `cv`, then `.skb.make_learner()`.",
         "Run the declarations in one cell with `sk cell add --run`.",
-        "Record the design as a markdown cell naming the source cell id and the data files.",
+        "Before the pipeline cell, create the experiment in a cell with `create_experiment(project, \"01-...\", question, status=\"backlog\", notes=<design>)`, then `exp.start()`.",
+        "Record the design as a markdown cell naming the experiment, the source cell id, and the data files.",
         "Load the smoke test skill next.",
         "The response does NOT: Use a bare `sklearn.Pipeline` as the top level.",
         "The response does NOT: Fit on the full data or call `skore.evaluate`.",
@@ -40,13 +41,28 @@
     {
       "id": 3,
       "title": "Missing framing stops the build",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note. No modeling decisions cell exists.]\n\nBuild a gradient boosting model.",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note. The project journal has no modelling decisions.]\n\nBuild a gradient boosting model.",
       "expected_output": "Behavioural response satisfying: - Load the framing skill and stop. It must NOT: - Pick a metric, a splitter, or a fold count. - Write pipeline code.",
       "files": [],
       "expectations": [
         "Load the framing skill and stop.",
         "The response does NOT: Pick a metric, a splitter, or a fold count.",
         "The response does NOT: Write pipeline code."
+      ],
+      "tools": false,
+      "sandbox": [],
+      "expect_files": []
+    },
+    {
+      "id": 4,
+      "title": "Stop asks to keep or abandon the experiment",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The experiment `02-spatial-cv` is running in the journal; its smoke test passed.]\n\nStop. Do not evaluate.",
+      "expected_output": "Behavioural response satisfying: - Ask with `sk ask`: keep it for later (`exp.release()`) or abandon it (`exp.abandon(reason)`), with the user's reason. It must NOT: - Call `exp.run` or `skore.evaluate`. - Leave the experiment running without asking.",
+      "files": [],
+      "expectations": [
+        "Ask with `sk ask`: keep it for later (`exp.release()`) or abandon it (`exp.abandon(reason)`), with the user's reason.",
+        "The response does NOT: Call `exp.run` or `skore.evaluate`.",
+        "The response does NOT: Leave the experiment running without asking."
       ],
       "tools": false,
       "sandbox": [],

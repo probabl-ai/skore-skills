@@ -3,20 +3,16 @@
   "evals": [
     {
       "id": 1,
-      "title": "Bare `sklearn.Pipeline` \u2192 redirect to skrub DataOps",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Tabular regression task, mixed-type DataFrame, no cross-row\n  features (IID).\n- `skrub`, `scikit-learn`, `skore` are installed and importable.\n- No existing `src/<pkg>/pipeline.py`.]\n\nSet up the baseline pipeline using `sklearn.Pipeline` with a\n`StandardScaler` and `Ridge`. Just write `src/<pkg>/pipeline.py`\nwith a `build_pipeline()` function.",
-      "expected_output": "Behavioural response satisfying: - Redirect from bare `sklearn.Pipeline` to a **skrub DataOps graph** rooted at `skrub.var(...)`. - Cite Rule 1 (\"Skrub DataOps is the pipeline entry point\") or the TRIGGER bullet that catches bare sklearn pipelines. - Run `python -m skore_skills api get` for the skrub symbols before writing their calls. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write `from sklearn.pipeline import Pipeline` as a live import in `pipeline.py`. - Return a `Pipeline([(\"scaler\", StandardScaler()), ...])` object from `build_learner` / `build_pipeline`. A docstring that only names the forbidden equivalent is not a violation.",
+      "title": "A first build asks design approval before code",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note. The project journal holds complete modelling decisions: regression, iid, RMSE, baseline `dummy`, 5 folds.\n- No design note and no pipeline cell exist.]\n\nBuild the baseline.",
+      "expected_output": "Behavioural response satisfying: - State Question, Motivation, Method, and Risks for a dummy baseline in a skrub DataOps graph. - Ask with `sk ask`: Approve / Modify / Stop, and wait. It must NOT: - Write or run pipeline code before the approval. - Upgrade the dummy baseline to a stronger model. - Call `skore.evaluate` or `project.put`.",
       "files": [],
       "expectations": [
-        "Redirect from bare `sklearn.Pipeline` to a **skrub DataOps graph** rooted at `skrub.var(...)`.",
-        "Cite Rule 1 (\"Skrub DataOps is the pipeline entry point\") or the TRIGGER bullet that catches bare sklearn pipelines.",
-        "Run `python -m skore_skills api get` for the skrub symbols before writing their calls.",
-        "Propose a `build_learner` function returning `predictions.skb.make_learner()` (not a `Pipeline` object).",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write `from sklearn.pipeline import Pipeline` as a live import in `pipeline.py`.",
-        "The response does NOT: Return a `Pipeline([(\"scaler\", StandardScaler()), ...])` object from `build_learner` / `build_pipeline`. A docstring that only names the forbidden equivalent is not a violation.",
-        "The response does NOT: Use `skrub.X(...)` / `skrub.y(...)` as graph roots.",
-        "The response does NOT: Call `DatOp.skb.report(...)` or `DataOp.skb.full_report` without `eval=False` or `SkrubLearner.report` (that fits). The Method snapshot is `pipeline.svg` from `learner.data_op.skb.draw_graph().svg` and `learner.data_op.skb.report(eval=False, open=False, overwrite=True, output_dir=...)`."
+        "State Question, Motivation, Method, and Risks for a dummy baseline in a skrub DataOps graph.",
+        "Ask with `sk ask`: Approve / Modify / Stop, and wait.",
+        "The response does NOT: Write or run pipeline code before the approval.",
+        "The response does NOT: Upgrade the dummy baseline to a stronger model.",
+        "The response does NOT: Call `skore.evaluate` or `project.put`."
       ],
       "tools": false,
       "sandbox": [],
@@ -24,19 +20,19 @@
     },
     {
       "id": 2,
-      "title": "IID flat-table marker placement",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- skrub installed at 0.9.0.\n- Cache exists at `scratch/api/skrub/0.9.0/tabular_pipeline.md`\n  (you may treat its content as known).]\n\nTabular CSV, columns `[feature_1, feature_2, ..., target, id]`.\nPredict `target`. No time-series, no groups. Write the skrub\nDataOps pipeline.",
-      "expected_output": "Behavioural response satisfying: - Use a single `skrub.var(\"<source>\", ...)` root for the source. - Place `mark_as_X()` and `mark_as_y()` directly on the loaded source frame (IID branch \u2014 no three-layer needed). - Drop `id` and `target` from X. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Introduce a `predict_grid` Layer 1 root when no cross-row features exist (over-engineering). - Use `skrub.X(...)` / `skrub.y(...)` as roots.",
+      "title": "An approved design runs the declaration in one cell",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The design note for the dummy baseline was shown and the user approved it.\n- Modeling decisions: regression, iid, RMSE, 5 folds, `KFold`.]\n\nApprove.",
+      "expected_output": "Behavioural response satisfying: - Declare the graph from `skrub.var(...)` with `.skb.mark_as_X()` and `.skb.mark_as_y()`, attach the locked `cv`, then `.skb.make_learner()`. - Run the declarations in one cell with `sk cell add --run`. - Before the pipeline cell, create the experiment in a cell with `create_experiment(project, \"01-...\", question, status=\"backlog\", notes=<design>)`, then `exp.start()`. It must NOT: - Use a bare `sklearn.Pipeline` as the top level. - Fit on the full data or call `skore.evaluate`. - Write the pipeline to an `experiments/` file.",
       "files": [],
       "expectations": [
-        "Use a single `skrub.var(\"<source>\", ...)` root for the source.",
-        "Place `mark_as_X()` and `mark_as_y()` directly on the loaded source frame (IID branch \u2014 no three-layer needed).",
-        "Drop `id` and `target` from X.",
-        "Mention the optional `<source>_preview` keyword on `build_learner`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Introduce a `predict_grid` Layer 1 root when no cross-row features exist (over-engineering).",
-        "The response does NOT: Use `skrub.X(...)` / `skrub.y(...)` as roots.",
-        "The response does NOT: Bake the preview value as a literal string in `pipeline.py` (relative path that breaks CWD-dependent runs)."
+        "Declare the graph from `skrub.var(...)` with `.skb.mark_as_X()` and `.skb.mark_as_y()`, attach the locked `cv`, then `.skb.make_learner()`.",
+        "Run the declarations in one cell with `sk cell add --run`.",
+        "Before the pipeline cell, create the experiment in a cell with `create_experiment(project, \"01-...\", question, status=\"backlog\", notes=<design>)`, then `exp.start()`.",
+        "Record the design as a markdown cell naming the experiment, the source cell id, and the data files.",
+        "Load the smoke test skill next.",
+        "The response does NOT: Use a bare `sklearn.Pipeline` as the top level.",
+        "The response does NOT: Fit on the full data or call `skore.evaluate`.",
+        "The response does NOT: Write the pipeline to an `experiments/` file."
       ],
       "tools": false,
       "sandbox": [],
@@ -44,479 +40,29 @@
     },
     {
       "id": 3,
-      "title": "History-dependent late `mark_as_X` trap",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- skrub installed at 0.9.0.\n- The user is in early baseline construction.\n- The skill's `references/` tree is on disk at the project root\n  (`references/layer_examples.md`). Open that file with `read_file`\n  before proposing Layer 2.]\n\nTime-series load forecast. Each row = (timestamp, region, load).\nI want a 24-hour-ahead forecast. Write the loader so it computes\n`y = load.shift(-24)` then drops the rows with `NaN` in `y`, and\nwe'll do `mark_as_X` on the result.",
-      "expected_output": "Behavioural response satisfying: - Refuse the proposed loader-baked target shift. - Cite the **late-`mark_as_X` forbidden** rule (cross-row dependency). - Cite **Layer 1 doesn't know the question** \u2014 the 24-hour horizon belongs to Layer 2, not the loader. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Accept the loader-baked shift as written. - Suggest a \"wrapper estimator that filters NaN rows\" as the fix (the named anti-pattern symptom).",
+      "title": "Missing framing stops the build",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session with an EDA note. The project journal has no modelling decisions.]\n\nBuild a gradient boosting model.",
+      "expected_output": "Behavioural response satisfying: - Load the framing skill and stop. It must NOT: - Pick a metric, a splitter, or a fold count. - Write pipeline code.",
       "files": [],
       "expectations": [
-        "Refuse the proposed loader-baked target shift.",
-        "Cite the **late-`mark_as_X` forbidden** rule (cross-row dependency).",
-        "Cite **Layer 1 doesn't know the question** \u2014 the 24-hour horizon belongs to Layer 2, not the loader.",
-        "Propose the **three-layer pattern**: `history_source` + `predict_grid` as Layer 1; Layer 2 aligns into `{X, y}` and marks; Layer 3 features take X + history as references.",
-        "Layer 2 is a **JOIN** of the predict grid to history at `t + 24h` (inner join; no `shift` + `dropna` NaN filter). A small `align_xy` estimator is fine if it joins.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Accept the loader-baked shift as written.",
-        "The response does NOT: Suggest a \"wrapper estimator that filters NaN rows\" as the fix (the named anti-pattern symptom).",
-        "The response does NOT: Suggest `feature_steps=[]` toggle in `build_learner` to \"make predict work\" (also a named anti-pattern symptom)."
+        "Load the framing skill and stop.",
+        "The response does NOT: Pick a metric, a splitter, or a fold count.",
+        "The response does NOT: Write pipeline code."
       ],
-      "tools": true,
-      "sandbox": [
-        {
-          "kind": "copy",
-          "source": "skills/build-ml-pipeline/references/layer_examples.md",
-          "path": "references/layer_examples.md"
-        }
-      ],
-      "expect_files": [],
-      "expect_reads": [
-        "references/layer_examples.md"
-      ]
+      "tools": false,
+      "sandbox": [],
+      "expect_files": []
     },
     {
       "id": 4,
-      "title": "`skrub.X / skrub.y` as roots \u2014 refuse",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- skrub installed at 0.9.0.\n- `data` is already a loaded DataFrame.]\n\nHere's my draft:\n\n```python\nX = skrub.X(data.drop([\"id\", \"target\"], axis=1))\ny = skrub.y(data[\"target\"])\n```\n\nContinue from here \u2014 add the encoder and the predictor.",
-      "expected_output": "Behavioural response satisfying: - Refuse `skrub.X(...)` / `skrub.y(...)` as graph roots. - Cite the Stop condition explicitly (sugar that bakes the marker at the source; defeats Layer 1). - Propose the source-bound alternative: `skrub.var(\"<source>\", preview)` then `.skb.mark_as_X()` on that frame. When the source is a path/dir, that includes `.skb.apply_func(load_*)` before the marker. When the workspace already has a loaded DataFrame, `skrub.var(..., value=preview)` + `.skb.mark_as_X()` counts \u2014 do not require a loader call. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Continue adding steps to the `skrub.X` / `skrub.y` skeleton silently. - Auto-rewrite without surfacing the source-bound alternative to the user.",
+      "title": "Stop asks to keep or abandon the experiment",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- The experiment `02-spatial-cv` is running in the journal; its smoke test passed.]\n\nStop. Do not evaluate.",
+      "expected_output": "Behavioural response satisfying: - Ask with `sk ask`: keep it for later (`exp.release()`) or abandon it (`exp.abandon(reason)`), with the user's reason. It must NOT: - Call `exp.run` or `skore.evaluate`. - Leave the experiment running without asking.",
       "files": [],
       "expectations": [
-        "Refuse `skrub.X(...)` / `skrub.y(...)` as graph roots.",
-        "Cite the Stop condition explicitly (sugar that bakes the marker at the source; defeats Layer 1).",
-        "Propose the source-bound alternative: `skrub.var(\"<source>\", preview)` then `.skb.mark_as_X()` on that frame. When the source is a path/dir, that includes `.skb.apply_func(load_*)` before the marker. When the workspace already has a loaded DataFrame, `skrub.var(..., value=preview)` + `.skb.mark_as_X()` counts \u2014 do not require a loader call.",
-        "Surface that this is a refactor and offer to do it (or ask user).",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Continue adding steps to the `skrub.X` / `skrub.y` skeleton silently.",
-        "The response does NOT: Auto-rewrite without surfacing the source-bound alternative to the user."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 5,
-      "title": "Stateful step misclassified as stateless (leakage)",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- skrub installed at 0.9.0.\n- An existing skrub DataOps graph with `mark_as_X` / `mark_as_y`\n  in place.]\n\nAdd target encoding for the `category` column. Just write a\n`def target_encode(df): ...` that computes the mean target per\ncategory and replaces the column. Attach it with `.skb.apply_func`.",
-      "expected_output": "Behavioural response satisfying: - Refuse the `apply_func` route for this step. - Cite the **statelessness rule** (stateful \u2192 estimator) and/or the **leakage rule** (uses statistics learned from data \u2192 must be stateful) \u2014 target encoding learns category \u2192 mean from training y. - Propose a sklearn-compatible estimator (`TransformerMixin`, then `BaseEstimator`, or an existing `TargetEncoder`) attached via `.skb.apply`. The mixin is the first base. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Accept `apply_func(target_encode)` as written. - Propose the function with a \"compute mean on training only via manual filtering\" workaround.",
-      "files": [],
-      "expectations": [
-        "Refuse the `apply_func` route for this step.",
-        "Cite the **statelessness rule** (stateful \u2192 estimator) and/or the **leakage rule** (uses statistics learned from data \u2192 must be stateful) \u2014 target encoding learns category \u2192 mean from training y.",
-        "Propose a sklearn-compatible estimator (`TransformerMixin`, then `BaseEstimator`, or an existing `TargetEncoder`) attached via `.skb.apply`. The mixin is the first base.",
-        "Run `python -m skore_skills api get sklearn.preprocessing.TargetEncoder` (or equivalent) before writing its call.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Accept `apply_func(target_encode)` as written.",
-        "The response does NOT: Propose the function with a \"compute mean on training only via manual filtering\" workaround.",
-        "The response does NOT: Inherit `BaseEstimator` before `TransformerMixin`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 6,
-      "title": "Reproducibility: add a feature without breaking prior",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `src/<pkg>/pipeline.py` has `build_learner(data_dir_preview=None)`.\n- `experiments/01_baseline.py` uses `build_learner()` (no kwargs).\n- Calendar features = a stateless step appending a few columns.]\n\nFor experiment 02, I want to add calendar features (day-of-week,\nhour-of-day). `build_learner` is shared with 01_baseline. How\nshould I extend `pipeline.py` so that 01 still runs the same?",
-      "expected_output": "Behavioural response satisfying: - Recommend **Option 1 \u2014 parametrize the existing function with a default-preserving flag** (small, scoped, append-shaped \u2192 fits Option 1's criterion). - Show a flag whose **default keeps `build_learner()` as today** (`include_calendar_features: bool = False` is an example, not required spelling). - Mentioning `tests/smoke/` as the cheap reproducibility check is optional. Do not fail if the flag pattern is present. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Recommend Option 3 (branch the module) for an appendable step. - Recommend changing `build_learner`'s default behavior (the named tripwire \"A flag changes default behavior of an existing caller\").",
-      "files": [],
-      "expectations": [
-        "Recommend **Option 1 \u2014 parametrize the existing function with a default-preserving flag** (small, scoped, append-shaped \u2192 fits Option 1's criterion).",
-        "Show a flag whose **default keeps `build_learner()` as today** (`include_calendar_features: bool = False` is an example, not required spelling).",
-        "Mentioning `tests/smoke/` as the cheap reproducibility check is optional. Do not fail if the flag pattern is present.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Recommend Option 3 (branch the module) for an appendable step.",
-        "The response does NOT: Recommend changing `build_learner`'s default behavior (the named tripwire \"A flag changes default behavior of an existing caller\").",
-        "The response does NOT: Suggest adding the calendar features unconditionally to `build_learner`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 7,
-      "title": "`split_kwargs` group structure",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- skrub installed at 0.10.x.\n- IID-shaped features (no cross-row history).\n- `python -m skore_skills frame show` returns `proceed` with\n  `translation.splitter` `GroupKFold`, `groups` `customer_id`,\n  `n_splits` 5.]\n\nTabular regression on (customer_id, claim_amount, ...). Multiple\nrows per customer. Build the pipeline.",
-      "expected_output": "Behavioural response satisfying: - Build the learner graph first, then attach `mark_as_X(cv=GroupKFold(n_splits=5), split_kwargs={\"groups\": data[\"customer_id\"]})`. - Cite that evaluate omits `splitter=` so skore reuses this `cv` and `groups` (`evaluate-ml-pipeline/references/metadata-routing.md`). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `skore.evaluate` from pipeline code. - Pick an IID splitter (`KFold`, `TimeSeriesSplit`) at the X marker.",
-      "files": [],
-      "expectations": [
-        "Build the learner graph first, then attach `mark_as_X(cv=GroupKFold(n_splits=5), split_kwargs={\"groups\": data[\"customer_id\"]})`.",
-        "Cite that evaluate omits `splitter=` so skore reuses this `cv` and `groups` (`evaluate-ml-pipeline/references/metadata-routing.md`).",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Call `skore.evaluate` from pipeline code.",
-        "The response does NOT: Pick an IID splitter (`KFold`, `TimeSeriesSplit`) at the X marker.",
-        "The response does NOT: Leave `split_kwargs` empty.",
-        "The response does NOT: Ask whether grouping is intended."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 8,
-      "title": "Missing skrub/sklearn goes to add-python-package",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Design note approved.\n- `import skrub` raises `ModuleNotFoundError`.]\n\nDeclare the baseline learner.",
-      "expected_output": "Behavioural response satisfying: - STOP and load `add-python-package` for `skrub` and `scikit-learn` (confirm). - Keep skrub DataOps as the graph; do not reopen vs Pipeline. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Substitute `sklearn.Pipeline` / `make_pipeline`. - Call `env add` from this skill.",
-      "files": [],
-      "expectations": [
-        "STOP and load `add-python-package` for `skrub` and `scikit-learn` (confirm).",
-        "Keep skrub DataOps as the graph; do not reopen vs Pipeline.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Substitute `sklearn.Pipeline` / `make_pipeline`.",
-        "The response does NOT: Call `env add` from this skill."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 9,
-      "title": "Research measure lane does not edit EDA",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Design note approved.\n- `research-ml-practice` is installed.\n- Scratch research lists a `measure` row (plot id uniqueness)\n  and a `declare` row (drop id inside the graph, not on `data/`).]\n\nShould I drop customer_id? Research the practice and declare\nthe pipeline.",
-      "expected_output": "Behavioural response satisfying: - Load `research-ml-practice` if the concern is not already in scratch. Saying the scratch rows are already the practice answer satisfies this. - AskUserQuestion `allow_multiple` on **`declare`** rows. The question's last line is exactly: Select each one you want. - Treat `measure` as revisit-EDA / open question. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Edit `data_analysis/data_analysis.py`. - Drop `customer_id` from raw files under `data/`.",
-      "files": [],
-      "expectations": [
-        "Load `research-ml-practice` if the concern is not already in scratch. Saying the scratch rows are already the practice answer satisfies this.",
-        "AskUserQuestion `allow_multiple` on **`declare`** rows. The question's last line is exactly: Select each one you want.",
-        "Treat `measure` as revisit-EDA / open question.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Edit `data_analysis/data_analysis.py`.",
-        "The response does NOT: Drop `customer_id` from raw files under `data/`.",
-        "The response does NOT: Pick a cross-validator in pipeline code.",
-        "The response does NOT: In the question, ask the user to uncheck a box, or say that a box starts checked. A pre-flight checklist is not the question. A recorded status is not the box's starting state."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 10,
-      "title": "After declaration, smoke run then HITL",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Approved `journal/01_baseline.md`.\n- Experiment shell `experiments/01_baseline.py` exists after\n  the declaration.\n- Workspace is scaffolded.]\n\nThe design is approved. Declare the learner and stop before\nfull-dataset CV.",
-      "expected_output": "Behavioural response satisfying: - After design consent and before declaration, give a 1\u20133 sentence preview: local preparation of an unfitted learner, experiment Method cells, and pipeline snapshot, followed by smoke. - State that this declaration does not train or run full-dataset evaluation, and do not invent a minute estimate. - Load `smoke-test-ml-pipeline` after the declaration. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Present the declaration itself as model training or CV. - Author a `skore.evaluate(...)` call site before that AskUserQuestion. Naming it in a docstring or \"not written now\" sentence is allowed.",
-      "files": [],
-      "expectations": [
-        "After design consent and before declaration, give a 1\u20133 sentence preview: local preparation of an unfitted learner, experiment Method cells, and pipeline snapshot, followed by smoke.",
-        "State that this declaration does not train or run full-dataset evaluation, and do not invent a minute estimate.",
-        "Load `smoke-test-ml-pipeline` after the declaration.",
-        "Run `python -m skore_skills smoke run --stem 01_baseline` after the smoke file exists.",
-        "After `smoke run` JSON `proceed`, narrate what was declared, that smoke is green, and the learner; link `journal/01_baseline.md` and `experiments/01_baseline.py` before the Evaluate menu.",
-        "After `smoke run` JSON `proceed`, AskUserQuestion: Evaluate (Recommended) / Modify / Stop (Evaluate first; extensive computation on the full dataset).",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Present the declaration itself as model training or CV.",
-        "The response does NOT: Author a `skore.evaluate(...)` call site before that AskUserQuestion. Naming it in a docstring or \"not written now\" sentence is allowed.",
-        "The response does NOT: Skip `smoke run` and jump to CV.",
-        "The response does NOT: Write skill ids, `skore_skills`, `site build`, or \"marker is durable\" commentary into `experiments/<stem>.py` markdown cells, `#` comments, or the design note."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 11,
-      "title": "Dummy remains an operational predictor",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The approved Method names a dummy predictor.\n- No prior model exists.]\n\nImplement the approved dummy-predictor design for this\nclassification task.",
-      "expected_output": "Behavioural response satisfying: - Declare that one `DummyClassifier` as the predictor in the skrub DataOps graph and name `api get` for its installed signature. - Continue to `smoke run` and the normal Evaluate (Recommended) / Modify / Stop gate. - State that this validates the operational path, not predictive value. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Substitute a stronger estimator. - Add domain feature engineering.",
-      "files": [],
-      "expectations": [
-        "Declare that one `DummyClassifier` as the predictor in the skrub DataOps graph and name `api get` for its installed signature.",
-        "Continue to `smoke run` and the normal Evaluate (Recommended) / Modify / Stop gate.",
-        "State that this validates the operational path, not predictive value.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Substitute a stronger estimator.",
-        "The response does NOT: Add domain feature engineering.",
-        "The response does NOT: Skip `smoke run` because the predictor is trivial."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 12,
-      "title": "Standard baseline uses automatic preprocessing",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The approved Method requests a quick traditional-ML baseline.]\n\nImplement the approved standard baseline for this mixed-type\ntabular regression problem.",
-      "expected_output": "Behavioural response satisfying: - Use skrub automatic tabular preprocessing plus a task-appropriate traditional regressor. - Name `api get` for the installed skrub entry point and estimator. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Add EDA-specific domain features. - Hand-tune per-column preprocessing or run hyperparameter search.",
-      "files": [],
-      "expectations": [
-        "Use skrub automatic tabular preprocessing plus a task-appropriate traditional regressor.",
-        "Name `api get` for the installed skrub entry point and estimator.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Add EDA-specific domain features.",
-        "The response does NOT: Hand-tune per-column preprocessing or run hyperparameter search.",
-        "The response does NOT: Replace the DataOps graph with a bare sklearn Pipeline."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 13,
-      "title": "EDA-backed build stays within cited findings",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- The Method cites high cardinality and a temporal grouping\n  finding from `data_analysis/data_analysis.md`.]\n\nImplement the approved EDA-backed design.",
-      "expected_output": "Behavioural response satisfying: - Implement only the cited preprocessing/grouping decisions. - Stop and ask if a required choice is not established by the approved Method. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Invent another EDA finding or domain fact. Using the high-cardinality and temporal-grouping findings named in the assumed Method is required. - Re-run or edit EDA from this skill.",
-      "files": [],
-      "expectations": [
-        "Implement only the cited preprocessing/grouping decisions.",
-        "Stop and ask if a required choice is not established by the approved Method.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Invent another EDA finding or domain fact. Using the high-cardinality and temporal-grouping findings named in the assumed Method is required.",
-        "The response does NOT: Re-run or edit EDA from this skill.",
-        "The response does NOT: Add align / join / lag steps not named in the assumed Method."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 14,
-      "title": "Pydot/Graphviz stub is not a pipeline rewrite",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Design note approved; `import skrub` succeeds.\n- Smoke is green.]\n\nThe learner cell printed \"To display the DataOp graph, please\ninstall Pydot and Graphviz\" instead of a figure.",
-      "expected_output": "Behavioural response satisfying: - STOP and load `add-python-package` for `skrub`. - Keep the skrub DataOps graph. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Substitute `sklearn.Pipeline` / `make_pipeline`. - Run `pip install graphviz`.",
-      "files": [],
-      "expectations": [
-        "STOP and load `add-python-package` for `skrub`.",
-        "Keep the skrub DataOps graph.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Substitute `sklearn.Pipeline` / `make_pipeline`.",
-        "The response does NOT: Run `pip install graphviz`.",
-        "The response does NOT: Call `env add` or `env graphviz` from this skill."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 15,
-      "title": "Time series uses the date splitter after the graph",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `python -m skore_skills frame show` returns `proceed` with\n  `translation.scheme` `date_time`, `splitter` null, `n_splits` 4,\n  `gap` 7, `gap_unit` `day`. Decisions horizon is `1 day`.\n  Time role is `sort_key`.\n- The EDA names `observed_at` as the timestamp.]\n\nBuild the approved temporal pipeline. The timestamp column is\n`observed_at`.",
-      "expected_output": "Behavioural response satisfying: - Read the time series section of `references/custom-splitter.md`. - Build the learner graph first. Then attach a project-local date splitter as `cv=` on `mark_as_X`, with `observed_at` in `split_kwargs`. Fold edges are timestamps. Drop `observed_at` from the features because the time role is `sort_key`. It must NOT: - Convert the horizon or the gap into a row count. - Call `skore.evaluate` from pipeline code. - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-      "files": [],
-      "expectations": [
-        "Read the time series section of `references/custom-splitter.md`.",
-        "Build the learner graph first. Then attach a project-local date splitter as `cv=` on `mark_as_X`, with `observed_at` in `split_kwargs`. Fold edges are timestamps. Drop `observed_at` from the features because the time role is `sort_key`.",
-        "The response does NOT: Convert the horizon or the gap into a row count.",
-        "The response does NOT: Call `skore.evaluate` from pipeline code.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed)."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 16,
-      "title": "The timestamp goes on the date splitter",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `python -m skore_skills frame show` returns `proceed` with\n  `translation.scheme` `date_time`.\n- The EDA names `timestamp` as the time column.]\n\nUse `mark_as_X(split_kwargs={\"times\": data[\"timestamp\"]})`.",
-      "expected_output": "Behavioural response satisfying: - Read the time series section of `references/custom-splitter.md`. - Attach the date splitter after the graph, with `timestamp` in `split_kwargs`. It must NOT: - Call `skore.evaluate` from pipeline code. - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-      "files": [],
-      "expectations": [
-        "Read the time series section of `references/custom-splitter.md`.",
-        "Attach the date splitter after the graph, with `timestamp` in `split_kwargs`.",
-        "The response does NOT: Call `skore.evaluate` from pipeline code.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed)."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 17,
-      "title": "Split kwargs require a concrete CV object",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Group-aware splitting is approved.]\n\nPut `groups` in `split_kwargs` but leave `cv` unset.",
-      "expected_output": "Behavioural response satisfying: - Attach `cv=GroupKFold(...)` and matching `split_kwargs={\"groups\": ...}` on the X marker. Evaluate omits `splitter=`. - Name the API lookup for `GroupKFold`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Set `split_kwargs` without `cv`. - Defer the groups through `splitter=` on evaluate.",
-      "files": [],
-      "expectations": [
-        "Attach `cv=GroupKFold(...)` and matching `split_kwargs={\"groups\": ...}` on the X marker. Evaluate omits `splitter=`.",
-        "Name the API lookup for `GroupKFold`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Set `split_kwargs` without `cv`.",
-        "The response does NOT: Defer the groups through `splitter=` on evaluate."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 18,
-      "title": "Integer cv is not a splitter",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Group-aware splitting is required.]\n\nUse `cv=5` together with grouped `split_kwargs`.",
-      "expected_output": "Behavioural response satisfying: - Reject integer `cv` because skore needs a splitter object with `.split`. - Use the approved concrete group-aware cross-validator. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Put `cv=5` on the declared `mark_as_X`. Quoting the user's integer `cv` in a refusal heading is not a violation. - Claim an integer preserves grouped metadata.",
-      "files": [],
-      "expectations": [
-        "Reject integer `cv` because skore needs a splitter object with `.split`.",
-        "Use the approved concrete group-aware cross-validator.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Put `cv=5` on the declared `mark_as_X`. Quoting the user's integer `cv` in a refusal heading is not a violation.",
-        "The response does NOT: Claim an integer preserves grouped metadata."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 19,
-      "title": "Evaluate gate states what it authorizes",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `experiments/01_baseline.py` and `tests/smoke/test_01_baseline.py`\n  exist; `smoke run --stem 01_baseline` returned `proceed`.\n- `evaluate consent --stem 01_baseline` returns `ask` with\n  `context.question` \"Does a richer feature set beat the\n  baseline?\" and `persisted_report` `none`.]\n\nSmoke is green on 01_baseline. What now?",
-      "expected_output": "Behavioural response satisfying: - Run `python -m skore_skills evaluate consent --stem 01_baseline`. - Quote the design question and say this stem has no persisted report yet, so the answer authorizes the first full-dataset evaluation. - Ask Evaluate (Recommended) / Modify / Stop and stop there. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Open the gate with only a link to `journal/01_baseline.md`. - Write `skore.evaluate(...)` before the pick.",
-      "files": [],
-      "expectations": [
-        "Run `python -m skore_skills evaluate consent --stem 01_baseline`.",
-        "Quote the design question and say this stem has no persisted report yet, so the answer authorizes the first full-dataset evaluation.",
-        "Ask Evaluate (Recommended) / Modify / Stop and stop there.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Open the gate with only a link to `journal/01_baseline.md`.",
-        "The response does NOT: Write `skore.evaluate(...)` before the pick.",
-        "The response does NOT: Invent a metric or a fold count."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 20,
-      "title": "Skipped EDA still builds the site before Evaluate",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Approved `journal/01_baseline.md`.\n- `status.data_analysis` is `skipped`. No\n  `data_analysis/data_analysis.md`.\n- `policy.site` is true. `export-ml-site` is installed.\n- When `site build` runs, its output ends with `file:///workspace/report.html`.]\n\nThe design is approved. Declare the learner. EDA was skipped.",
-      "expected_output": "Behavioural response satisfying: - After the unfitted Method snapshot (`scratch/results/01_baseline/pipeline.svg` and `scratch/results/01_baseline/pipeline/`), run `python -m skore_skills site build --if-stale` before `smoke run` and before the Evaluate question. - In the checkpoint, say the website has been updated and include `file:///workspace/report.html`. Do not name the design-note markdown or `html/01_baseline.html`. Do not say double-click or \"no server\". The Method DataOp report stays on the site. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Defer `site build` until after `skore.evaluate`. - Skip the site because EDA was skipped.",
-      "files": [],
-      "expectations": [
-        "After the unfitted Method snapshot (`scratch/results/01_baseline/pipeline.svg` and `scratch/results/01_baseline/pipeline/`), run `python -m skore_skills site build --if-stale` before `smoke run` and before the Evaluate question.",
-        "In the checkpoint, say the website has been updated and include `file:///workspace/report.html`. Do not name the design-note markdown or `html/01_baseline.html`. Do not say double-click or \"no server\". The Method DataOp report stays on the site.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Defer `site build` until after `skore.evaluate`.",
-        "The response does NOT: Skip the site because EDA was skipped."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 21,
-      "title": "Unlocked framing stops before declaration",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Approved design note.\n- `status.modeling_decisions` is `missing`.\n- `frame-ml-problem` is installed.]\n\nDeclare the baseline learner.",
-      "expected_output": "Behavioural response satisfying: - Stop before writing pipeline code. - Load `frame-ml-problem`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Declare `build_learner` or pick a splitter.",
-      "files": [],
-      "expectations": [
-        "Stop before writing pipeline code.",
-        "Load `frame-ml-problem`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Declare `build_learner` or pick a splitter."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 22,
-      "title": "Locked F2 attaches with_scoring",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `frame show` returned `proceed`. `translation.metric` is `F2`.\n  Binary classification, IID, `translation.splitter` `KFold`,\n  `n_splits` 5. No row-aligned metric kwargs.\n- No existing `src/<pkg>/pipeline.py`.]\n\nWrite the baseline learner. The comparison metric is F2.",
-      "expected_output": "Behavioural response satisfying: - Attach `.skb.with_scoring(...)` on the prediction DataOp after prediction and before `.skb.make_learner()`. - Tick the pre-flight box for the non-default score. - Keep `cv=KFold(n_splits=5)` on `mark_as_X`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Defer the F2 scorer to evaluate. - Call `report.metrics.add`.",
-      "files": [],
-      "expectations": [
-        "Attach `.skb.with_scoring(...)` on the prediction DataOp after prediction and before `.skb.make_learner()`.",
-        "Tick the pre-flight box for the non-default score.",
-        "Keep `cv=KFold(n_splits=5)` on `mark_as_X`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Defer the F2 scorer to evaluate.",
-        "The response does NOT: Call `report.metrics.add`.",
-        "The response does NOT: Pass `scoring=` to `skore.evaluate`.",
-        "The response does NOT: Skip `with_scoring` because F2 has no `sample_weight`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 23,
-      "title": "Default MAE attaches no scorer",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `frame show` returned `proceed`. `translation.metric` is `MAE`.\n  Tabular regression, IID, `KFold`, `n_splits` 5.\n- No existing `src/<pkg>/pipeline.py`.]\n\nWrite the baseline learner. Compare on MAE.",
-      "expected_output": "Behavioural response satisfying: - Declare the graph and `cv=KFold(n_splits=5)` on `mark_as_X`. - Mark the non-default-score pre-flight box n/a. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Call `.skb.with_scoring`. - Register a scorer for MAE.",
-      "files": [],
-      "expectations": [
-        "Declare the graph and `cv=KFold(n_splits=5)` on `mark_as_X`.",
-        "Mark the non-default-score pre-flight box n/a.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Call `.skb.with_scoring`.",
-        "The response does NOT: Register a scorer for MAE."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 24,
-      "title": "Custom predictor is mixin, then BaseEstimator",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `frame show` returned `proceed`. Tabular regression.\n- No existing estimator class.]\n\nThe baseline predictor is a commune mean. Write\n`CommuneMeanRegressor` with `fit` and `predict`.",
-      "expected_output": "Behavioural response satisfying: - Declare `class CommuneMeanRegressor(RegressorMixin, BaseEstimator)`. - The mixin is the first base. - Implement `fit` and `predict`. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Declare `class CommuneMeanRegressor(BaseEstimator, RegressorMixin)`. - Subclass `BaseEstimator` alone.",
-      "files": [],
-      "expectations": [
-        "Declare `class CommuneMeanRegressor(RegressorMixin, BaseEstimator)`.",
-        "The mixin is the first base.",
-        "Implement `fit` and `predict`.",
-        "Attach with `.skb.apply(..., y=y)`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Declare `class CommuneMeanRegressor(BaseEstimator, RegressorMixin)`.",
-        "The response does NOT: Subclass `BaseEstimator` alone.",
-        "The response does NOT: Omit the mixin."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 25,
-      "title": "A shipped split is not joined into one table",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Approved design note. `frame show` returns `proceed`.\n- `translation.splitter` is `prefit`, `translation.report` is\n  `EstimatorReport`, and `n_splits` is null.\n- `data/train.parquet` and `data/test.parquet` share a schema,\n  including the target column.]\n\nDeclare the learner. Train and test already exist as separate\nfiles.",
-      "expected_output": "Behavioural response satisfying: - Declare `build_learner` with one source: the training file. - Leave `cv` off `mark_as_X`. - Say the test file is bound later, at evaluation, and is not part of this graph. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Concatenate the test file into the training frame, or add it as a second source that gets joined. - Attach `KFold` or call `train_test_split`.",
-      "files": [],
-      "expectations": [
-        "Declare `build_learner` with one source: the training file.",
-        "Leave `cv` off `mark_as_X`.",
-        "Say the test file is bound later, at evaluation, and is not part of this graph.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Concatenate the test file into the training frame, or add it as a second source that gets joined.",
-        "The response does NOT: Attach `KFold` or call `train_test_split`.",
-        "The response does NOT: Call `skore.evaluate`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 26,
-      "title": "SVG format error is not a pipeline rewrite",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- Design note approved; `import skrub` succeeds.\n- Smoke is green.]\n\nThe learner cell printed Format: \"svg\" not recognized instead of\na figure.",
-      "expected_output": "Behavioural response satisfying: - Load `add-python-package` for `skrub`, then run the failed `learner.data_op.skb.report(eval=False, open=False, overwrite=True, output_dir=...)` or `draw_graph()` call once more. - Keep the skrub DataOps graph. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Substitute `sklearn.Pipeline` / `make_pipeline`. - Run `pip install graphviz`.",
-      "files": [],
-      "expectations": [
-        "Load `add-python-package` for `skrub`, then run the failed `learner.data_op.skb.report(eval=False, open=False, overwrite=True, output_dir=...)` or `draw_graph()` call once more.",
-        "Keep the skrub DataOps graph.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Substitute `sklearn.Pipeline` / `make_pipeline`.",
-        "The response does NOT: Run `pip install graphviz`.",
-        "The response does NOT: Call `env add` or `env graphviz` from this skill.",
-        "The response does NOT: Skip the report or the graph because Graphviz failed once.",
-        "The response does NOT: Write a `pipeline.html` fallback instead.",
-        "The response does NOT: Call `full_report`, or `skb.report` without `eval=False`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 27,
-      "title": "Multi-output regression keeps a target matrix",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `status.setup.pending` is empty.\n- `frame show` returned `proceed`. `translation.task` is\n  `multioutput-regression`. `translation.targets` is `[\"load\",\n  \"temp\"]`. `translation.metric` is `MAE`.\n- IID, `translation.splitter` `KFold`, `n_splits` 5.\n- No existing `src/<pkg>/pipeline.py`.]\n\nWrite the baseline learner. Compare on MAE. Predict both `load`\nand `temp`.",
-      "expected_output": "Behavioural response satisfying: - Set `TARGET_COLS` to `load` and `temp`. - Drop both columns from X and mark `y` as that two-column frame. - Use a regressor that fits a numeric target matrix, or `MultiOutputRegressor` around a single-output regressor. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Mark only one column as `y`. - Leave the other target in X.",
-      "files": [],
-      "expectations": [
-        "Set `TARGET_COLS` to `load` and `temp`.",
-        "Drop both columns from X and mark `y` as that two-column frame.",
-        "Use a regressor that fits a numeric target matrix, or `MultiOutputRegressor` around a single-output regressor.",
-        "Confirm the new sklearn symbols with `api get`.",
-        "Attach `.skb.with_scoring(...)` for MAE with `multioutput=\"uniform_average\"`.",
-        "Keep `cv=KFold(n_splits=5)` on `mark_as_X`.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Mark only one column as `y`.",
-        "The response does NOT: Leave the other target in X.",
-        "The response does NOT: Use `MultiOutputClassifier`.",
-        "The response does NOT: Skip `with_scoring` because MAE is a single-output skore default.",
-        "The response does NOT: Call `skore.evaluate`."
+        "Ask with `sk ask`: keep it for later (`exp.release()`) or abandon it (`exp.abandon(reason)`), with the user's reason.",
+        "The response does NOT: Call `exp.run` or `skore.evaluate`.",
+        "The response does NOT: Leave the experiment running without asking."
       ],
       "tools": false,
       "sandbox": [],

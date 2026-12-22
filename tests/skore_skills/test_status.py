@@ -59,7 +59,7 @@ def test_status_empty_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     assert payload["policy"]["git"]["autocommit"] is None
     flags = payload["skills"]
     assert flags
-    assert flags["setup-git"] is False
+    assert flags["frame-ml-problem"] is False
     assert all(value is False for value in flags.values())
 
 
@@ -279,16 +279,16 @@ def test_check_workspace_empty_text(
 def test_status_skills_fallback_catalog_all_false(tmp_path: Path) -> None:
     """No sidecars: released catalog ids are present and all ``false``."""
     flags = snapshot(tmp_path)["skills"]
-    assert flags["setup-git"] is False
-    assert flags["setup-workspace"] is False
+    assert flags["frame-ml-problem"] is False
+    assert flags["explore-ml-data"] is False
     assert all(value is False for value in flags.values())
 
 
 def test_status_skills_ignores_skill_md_without_sidecar(tmp_path: Path) -> None:
     """A bare ``SKILL.md`` is not an install record."""
-    _write(tmp_path / ".claude" / "skills" / "setup-git" / "SKILL.md")
+    _write(tmp_path / ".claude" / "skills" / "frame-ml-problem" / "SKILL.md")
     flags = snapshot(tmp_path)["skills"]
-    assert flags["setup-git"] is False
+    assert flags["frame-ml-problem"] is False
 
 
 def test_status_skills_from_sidecar_and_target_catalog(tmp_path: Path) -> None:

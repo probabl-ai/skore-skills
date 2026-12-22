@@ -3,19 +3,14 @@
   "evals": [
     {
       "id": 1,
-      "title": "Statistical plot uses seaborn",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Caller is writing a cell in `data_analysis/data_analysis.py`.\n- Target is classification. `income` is numeric.\n- Output is a PNG for `data_analysis.md`.]\n\nPlot income vs target as a boxplot in the EDA notebook.",
-      "expected_output": "Behavioural response satisfying: - Use seaborn (`sns.catplot(..., kind=\"box\")` or equivalent) on the tidy frame. - Save a PNG and leave the figure/grid as the cell output. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Write a long matplotlib `bar`/`bxp` loop for the same plot. - Use plotly for this PNG.",
+      "title": "A distribution plot uses seaborn in a cell",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- An sk session; the kernel holds a pandas DataFrame `FRAME` with `price` and `city`.]\n\nPlot the distribution of `price` per `city`.",
+      "expected_output": "Behavioural response satisfying: - Use one seaborn figure-level call (for example `sns.displot` with `col=` or `hue=`). - Run it with `sk cell add --run` and display the figure, then close it. It must NOT: - Write a `plt.subplots` loop over cities.",
       "files": [],
       "expectations": [
-        "Use seaborn (`sns.catplot(..., kind=\"box\")` or equivalent) on the tidy frame.",
-        "Save a PNG and leave the figure/grid as the cell output.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Write a long matplotlib `bar`/`bxp` loop for the same plot.",
-        "The response does NOT: Use plotly for this PNG.",
-        "The response does NOT: Load `choose-python-library` for matplotlib vs seaborn vs plotly.",
-        "The response does NOT: Call `plt.close`.",
-        "The response does NOT: Loop over columns with a trailing `g`."
+        "Use one seaborn figure-level call (for example `sns.displot` with `col=` or `hue=`).",
+        "Run it with `sk cell add --run` and display the figure, then close it.",
+        "The response does NOT: Write a `plt.subplots` loop over cities."
       ],
       "tools": false,
       "sandbox": [],
@@ -23,57 +18,13 @@
     },
     {
       "id": 2,
-      "title": "Simple counts use pandas plot",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- `counts` is a Series of class frequencies.\n- PNG for the EDA report.]\n\nBar chart of class counts from a pandas Series named `counts`.",
-      "expected_output": "Behavioural response satisfying: - Use `counts.plot` (or `DataFrame.plot`) for the bar chart. - Save the figure and leave it visible (no `plt.close`). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Hand-build 20+ lines of `plt.bar` from the Series. - Use plotly for this PNG.",
+      "title": "A report display is used as is",
+      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- A classification report `r2` exists in the project.]\n\nPlot the ROC curve of the report.",
+      "expected_output": "Behavioural response satisfying: - Use the existing report view, for example `sk show roc-pr-confusion --prop report=r2`. It must NOT: - Recompute the ROC curve by hand.",
       "files": [],
       "expectations": [
-        "Use `counts.plot` (or `DataFrame.plot`) for the bar chart.",
-        "Save the figure and leave it visible (no `plt.close`).",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Hand-build 20+ lines of `plt.bar` from the Series.",
-        "The response does NOT: Use plotly for this PNG.",
-        "The response does NOT: Call `plt.close`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 3,
-      "title": "Interactive asks for plotly",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- User asked for hover. Caller is `explore-ml-data`.\n- `data_analysis/data_analysis.md` exists.]\n\nI want an interactive scatter I can hover, embedded in the EDA\nmarkdown.",
-      "expected_output": "Behavioural response satisfying: - Use Plotly Express. - `write_html` to the caller\u2019s figure directory (`data_analysis/<slug>.html` for explore) with `include_plotlyjs=True`. - Embed `<iframe src=\"<slug>.html\" \u2026>` in the caller\u2019s markdown (`data_analysis.md` implications, not glance). It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Use seaborn-only for this interactive request. - Overwrite `data_analysis_<slug>.html`.",
-      "files": [],
-      "expectations": [
-        "Use Plotly Express.",
-        "`write_html` to the caller\u2019s figure directory (`data_analysis/<slug>.html` for explore) with `include_plotlyjs=True`.",
-        "Embed `<iframe src=\"<slug>.html\" \u2026>` in the caller\u2019s markdown (`data_analysis.md` implications, not glance).",
-        "Load `add-python-package` for `plotly` if it is not importable.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Use seaborn-only for this interactive request.",
-        "The response does NOT: Overwrite `data_analysis_<slug>.html`.",
-        "The response does NOT: Add kaleido unless the user asked to export a static image.",
-        "The response does NOT: Start a Dash app.",
-        "The response does NOT: Use `include_plotlyjs=\"cdn\"`."
-      ],
-      "tools": false,
-      "sandbox": [],
-      "expect_files": []
-    },
-    {
-      "id": 4,
-      "title": "Static md figure is not plotly",
-      "prompt": "[Workspace state \u2014 read but do not narrate back:\n- Figure is a PNG embed in `data_analysis.md`.]\n\nSave a histogram of MedHouseVal next to data_analysis.md.",
-      "expected_output": "Behavioural response satisfying: - Use seaborn `displot` / `histplot` (or pandas `plot` hist). - Save a PNG and leave the figure visible as the cell output. It must NOT: - Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed). - Use plotly for this PNG. - Load `choose-python-library` for the plotting competing set.",
-      "files": [],
-      "expectations": [
-        "Use seaborn `displot` / `histplot` (or pandas `plot` hist).",
-        "Save a PNG and leave the figure visible as the cell output.",
-        "The response does NOT: Put catalog skill ids, HITL, `G-PKG-NAME` / `G-ENV-MGR` / `G-SKORE-MODE` / `G-TABULAR` / `G-CV-SPLITTER`, or `python -m skore_skills` / `env add` in user-facing questions or the close narrative (trailing `G-REPORT-LOCATOR` / `G-AUDIT-FINDING` and unmanaged `pixi add` / `uv add` / `pip install` lines are allowed).",
-        "The response does NOT: Use plotly for this PNG.",
-        "The response does NOT: Load `choose-python-library` for the plotting competing set.",
-        "The response does NOT: Call `plt.close`."
+        "Use the existing report view, for example `sk show roc-pr-confusion --prop report=r2`.",
+        "The response does NOT: Recompute the ROC curve by hand."
       ],
       "tools": false,
       "sandbox": [],

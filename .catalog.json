@@ -2,8 +2,17 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "592273214150392c1cd11ba2d47449aab57c9fcfde720a8ff9d77099277b4cb7",
+  "catalog_hash": "6ec6c883d3f79f2d687f409f616bddf4942911fdc6dff40ab5fd992146ba6134",
   "skills": [
+    {
+      "id": "triage-ml-task",
+      "path": "skills/triage-ml-task",
+      "title": "Triage ML Task",
+      "summary": "Session owner: list installed entry skills and ask which to run.",
+      "category": "meta",
+      "subcategory": null,
+      "hash": "41958d95baa6430d7f597d817c779007ba63d8d88798cd06a41828805059517d"
+    },
     {
       "id": "explore-ml-data",
       "path": "skills/explore-ml-data",
@@ -11,16 +20,16 @@
       "summary": "Explore the dataset before designing any model.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "80ec850c6e45ecf9456fc140b9f45578a406a1711322b4289556681c4a392983"
+      "hash": "62b07ae4e7703a6469a44ae0c8ae09fd437bc55d01609d8129cce165a786a8a2"
     },
     {
       "id": "frame-ml-problem",
       "path": "skills/frame-ml-problem",
       "title": "Frame ML Problem",
-      "summary": "Record the problem, deployment setting, metric, baseline, and fold count before any model code.",
+      "summary": "Record the problem, deployment setting, metric, baseline, and fold count before any model code, in the skore project journal.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "7ad46e8963c14c76ea682f012ca6e7cfc0b810a78fd6554a5131ee8f3ddf7cc3"
+      "hash": "068ce06591667d44dd4c73b72a9ad84a57b2536a98efef4fc62146b337440299"
     },
     {
       "id": "build-ml-pipeline",
@@ -29,25 +38,25 @@
       "summary": "Declare a skrub DataOps graph from the data source to the predictor after framing is locked.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "fccc9c825b23f73132ecc2976bb9971fc1c0073a9c63e2b26a28c0b4b84c38c4"
-    },
-    {
-      "id": "evaluate-ml-pipeline",
-      "path": "skills/evaluate-ml-pipeline",
-      "title": "Evaluate ML Pipeline",
-      "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports.",
-      "category": "methodology",
-      "subcategory": null,
-      "hash": "edb8274334ec8e72af68eb5acaeea81a170412b54f02489d8963f8f65df3ca18"
+      "hash": "6c28c94c9611c4f1ec283f14f9d372b4542a13897a6f89b37dacae27164625ac"
     },
     {
       "id": "smoke-test-ml-pipeline",
       "path": "skills/smoke-test-ml-pipeline",
       "title": "Smoke Test ML Pipeline",
-      "summary": "Structural pytest: prediction count must match the predict-grid row count.",
+      "summary": "Structural smoke test: prediction count must match the predict-grid row count.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "a942f1195955f6c8e4600a11f5482d182ac590838e0dc050c29b81570cc715a0"
+      "hash": "51407f63c96b333360ab4a5980f061bffaef4964f423b5d95f5dc97c162e38cd"
+    },
+    {
+      "id": "evaluate-ml-pipeline",
+      "path": "skills/evaluate-ml-pipeline",
+      "title": "Evaluate ML Pipeline",
+      "summary": "Evaluate one sklearn-compatible learner with the locked validation scheme and persist structured skore reports, through the running experiment of the skore journal (`exp.run`).",
+      "category": "methodology",
+      "subcategory": null,
+      "hash": "81d367458d31ebce9f79527689e85299816d3bb7658f47e77e6f6b24e8f4ba15"
     },
     {
       "id": "audit-ml-pipeline",
@@ -56,106 +65,25 @@
       "summary": "Audit a persisted skore report read-only and produce a reusable digest.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "bb0c5c8052f6a0400532eb1607869c3c5ee9c8b417847ba3f161a41d8fc55509"
+      "hash": "d63b0efe3413e81e2d14d460d87a665f358d91d2240e63b98b878ed9eece7260"
     },
     {
       "id": "manage-ml-backlog",
       "path": "skills/manage-ml-backlog",
       "title": "Manage ML Backlog",
-      "summary": "Record experiment outcomes and triage idea files. A promoted idea moves from the Ideas table into a Backlog row.",
+      "summary": "Show the skore project journal, turn reports and user ideas into experiments that wait aside, and triage them into the backlog.",
       "category": "action",
       "subcategory": null,
-      "hash": "13499b190843039db568640f814fbb97e49c64c4e82445a64c763ec1dd5afcd3"
+      "hash": "98491166846c07712c0b595cb2f67496f3450bbb0e99c5d7fd6814fe5215159d"
     },
     {
-      "id": "triage-ml-task",
-      "path": "skills/triage-ml-task",
-      "title": "Triage ML Task",
-      "summary": "Session owner: list installed entry skills and ask which to run.",
-      "category": "meta",
+      "id": "research-ml-practice",
+      "path": "skills/research-ml-practice",
+      "title": "Research ML Practice",
+      "summary": "Literature and web research for an ML methodology concern or a new idea, recorded as one research note (a markdown cell).",
+      "category": "methodology",
       "subcategory": null,
-      "hash": "939eb9eefb0dff8b1a272c02c0daa83ac5bc3e9261208f427202e2515e427ad0"
-    },
-    {
-      "id": "review-ml-choices",
-      "path": "skills/review-ml-choices",
-      "title": "Review ML Choices",
-      "summary": "Show stored project choices and re-enter the skill that can change one.",
-      "category": "meta",
-      "subcategory": null,
-      "hash": "65e2bd99c05c1094ccb20f8cf261aeb26fcbbd020c769013ba7639d262cd388f"
-    },
-    {
-      "id": "review-ml-experiment",
-      "path": "skills/review-ml-experiment",
-      "title": "Review ML Experiment",
-      "summary": "Read the stored report, then write one idea file and one Ideas row per candidate.",
-      "category": "meta",
-      "subcategory": null,
-      "hash": "a9cc94e669bed21b2a3440769cf0ee60f6357f77e9f9169716b409b76169e2d4"
-    },
-    {
-      "id": "shape-user-idea",
-      "path": "skills/shape-user-idea",
-      "title": "Shape User Idea",
-      "summary": "Shape a user idea or a named artifact into one idea file and one Ideas row after they confirm.",
-      "category": "meta",
-      "subcategory": null,
-      "hash": "1963b6cc2b372bc18818f6f3703567a9693d1b5e9e4ca82f2fefa0e81d666d13"
-    },
-    {
-      "id": "search-ml-literature",
-      "path": "skills/search-ml-literature",
-      "title": "Search ML Literature",
-      "summary": "Search scientific and technical sources and write one idea file and one Ideas row for the direction the user confirms.",
-      "category": "meta",
-      "subcategory": null,
-      "hash": "4705515219c4b71873d51b363aed86ad836855053abdf1d3ff14a1bd8deb62a4"
-    },
-    {
-      "id": "setup-ml-project",
-      "path": "skills/setup-ml-project",
-      "title": "Set Up ML Project",
-      "summary": "Ask only the pending setup pieces. When Git is selected, commit the current files before setup writes only if that check finds files to preserve.",
-      "category": "meta",
-      "subcategory": null,
-      "hash": "c5e14d3deddcce137c8a73cc47fddce77f23aa853be47b6286d0e3fdc8ea24ea"
-    },
-    {
-      "id": "setup-git",
-      "path": "skills/setup-git",
-      "title": "Set Up Git",
-      "summary": "Initialize safe version control, including an optional commit of the tree before setup changes it.",
-      "category": "action",
-      "subcategory": null,
-      "hash": "5ea15e60de47932ecddd3366475b1fc579abfaa27fcac528699cebe7ca3dc467"
-    },
-    {
-      "id": "persist-ml-git",
-      "path": "skills/persist-ml-git",
-      "title": "Persist ML Git",
-      "summary": "Commit the current loop stage when the end-turn hook says invoke.",
-      "category": "action",
-      "subcategory": null,
-      "hash": "0c4ab7e3663d93d98fdc3857e4d0b2e5ca7820d44fe9521870bb319f06bc3b03"
-    },
-    {
-      "id": "model-ml-pipeline",
-      "path": "skills/model-ml-pipeline",
-      "title": "Model ML Pipeline",
-      "summary": "Require locked problem framing, write the first baseline design note for approval, then coordinate later choices, build, smoke testing, evaluation, and audit.",
-      "category": "meta",
-      "subcategory": null,
-      "hash": "9da63cc077afc5aaca64653486fe3866379c00b4719616ba3a49ac16fdfbd155"
-    },
-    {
-      "id": "choose-python-library",
-      "path": "skills/choose-python-library",
-      "title": "Choose Python Library",
-      "summary": "Resolve a library choice and add the selected dependency.",
-      "category": "action",
-      "subcategory": null,
-      "hash": "3c35f5fa8efd09276465ab1deb710e8289df715ef2e0d23cc3daeeedbae4de88"
+      "hash": "4c1b889525751d1a3ed2ac59594fa49af9661a0530945782c5eff21a83ff36f9"
     },
     {
       "id": "plot-ml-figure",
@@ -164,203 +92,66 @@
       "summary": "Pick pandas, seaborn, plotly, or matplotlib before writing figure code.",
       "category": "action",
       "subcategory": null,
-      "hash": "77091605eff1f2774c7edfa3340de77a51dc38f62000bf93dc15c1a1f1879b17"
-    },
-    {
-      "id": "research-ml-practice",
-      "path": "skills/research-ml-practice",
-      "title": "Research ML Practice",
-      "summary": "Literature research for an ML methodology concern.",
-      "category": "methodology",
-      "subcategory": null,
-      "hash": "8f2600e9e51ae5c70cb649c28b8ec56fad820a68ea7715d64d55ea4f1d272bf9"
-    },
-    {
-      "id": "add-python-package",
-      "path": "skills/add-python-package",
-      "title": "Add Python Package",
-      "summary": "Add a dependency through the project env manager, or ask the user when the environment is user-managed.",
-      "category": "action",
-      "subcategory": null,
-      "hash": "35eb7f7fe1287c629596b341457d681c894879328ec13e4a3908cc0e8324af75"
-    },
-    {
-      "id": "setup-workspace",
-      "path": "skills/setup-workspace",
-      "title": "Set Up Workspace",
-      "summary": "Detect or scaffold the standard ML workspace layout.",
-      "category": "action",
-      "subcategory": null,
-      "hash": "102c43ab74a5958004bbb2f799a5a1ba3f65f111f587806c90a6da70022dff23"
-    },
-    {
-      "id": "setup-python-env",
-      "path": "skills/setup-python-env",
-      "title": "Set Up Python Environment",
-      "summary": "Detect the env manager and bootstrap the runtime, agent-tools, and composed development environments.",
-      "category": "action",
-      "subcategory": null,
-      "hash": "1b46a927a3d32127fb589e8ac59479d1f08d575482fa87846c64675d2b0d3547"
-    },
-    {
-      "id": "export-ml-notebook",
-      "path": "skills/export-ml-notebook",
-      "title": "Export ML Notebook",
-      "summary": "Write a jupytext percent file out as a notebook with empty outputs.",
-      "category": "tooling",
-      "subcategory": "code-quality",
-      "hash": "f5b8ee7d728144eebb29bf53381ee320c03a91d1435938c0c5648bbcd9043695"
-    },
-    {
-      "id": "export-ml-site",
-      "path": "skills/export-ml-site",
-      "title": "Export ML Site",
-      "summary": "Package workspace markdown and existing notebook HTML into an offline MkDocs site.",
-      "category": "tooling",
-      "subcategory": "project-setup",
-      "hash": "dac6d0fa757d3a149946afd76938e485a90561a2ea8edba4907e7a0b1f48a304"
-    },
-    {
-      "id": "export-ml-project",
-      "path": "skills/export-ml-project",
-      "title": "Export ML Project",
-      "summary": "Coordinate executed notebooks and an offline MkDocs documentation site.",
-      "category": "meta",
-      "subcategory": null,
-      "hash": "4edf0b3f99f8776b5620dd588db46ee4f6c81b0bb6e8ad77c8901f26242ff077"
-    },
-    {
-      "id": "sync-ml-reports",
-      "path": "skills/sync-ml-reports",
-      "title": "Sync ML Reports",
-      "summary": "Copy skore reports between local, Hub, and MLflow, and optionally switch the upload destination.",
-      "category": "action",
-      "subcategory": null,
-      "hash": "a9fe0f86b35917f84a9088bdd5a891cd38f00c254d221ebf112b60ed916e51da"
+      "hash": "85902581e4f5e020e0ebfcd1175352061732d992270caff3fba2053a5b18bcf8"
     }
   ],
   "workflows": [
-    {
-      "id": "setup",
-      "title": "Set Up an ML Workspace",
-      "summary": "Scaffold an ML workspace and configure its environment and git.",
-      "includes": [
-        "setup-ml-project",
-        "setup-workspace",
-        "setup-python-env",
-        "setup-git",
-        "persist-ml-git",
-        "add-python-package",
-        "review-ml-choices",
-        "export-ml-project",
-        "export-ml-notebook",
-        "export-ml-site"
-      ]
-    },
     {
       "id": "data_analysis",
       "title": "Explore ML Data",
       "summary": "Install the data exploration workflow.",
       "includes": [
         "explore-ml-data",
-        "review-ml-choices",
-        "choose-python-library",
         "research-ml-practice",
-        "plot-ml-figure",
-        "add-python-package",
-        "persist-ml-git"
-      ]
-    },
-    {
-      "id": "export",
-      "title": "Export Notebooks and Site",
-      "summary": "Convert percent notebooks and build an offline MkDocs documentation site.",
-      "includes": [
-        "export-ml-project",
-        "export-ml-notebook",
-        "export-ml-site",
-        "add-python-package"
+        "plot-ml-figure"
       ]
     },
     {
       "id": "model",
       "title": "Model an ML Pipeline",
-      "summary": "Frame, build, smoke-test with pytest, evaluate, and audit an ML pipeline.",
+      "summary": "Frame, build, smoke-test, evaluate, and audit an ML pipeline in sk cells.",
       "includes": [
-        "model-ml-pipeline",
-        "manage-ml-backlog",
-        "review-ml-choices",
         "frame-ml-problem",
         "build-ml-pipeline",
         "smoke-test-ml-pipeline",
         "evaluate-ml-pipeline",
         "audit-ml-pipeline",
-        "sync-ml-reports",
-        "research-ml-practice",
         "plot-ml-figure",
-        "add-python-package",
-        "persist-ml-git"
+        "research-ml-practice"
       ]
     },
     {
       "id": "loop",
       "title": "Iterate on ML Experiments",
-      "summary": "Triage the loop, build, smoke-test, evaluate, audit reports, and manage the experiment backlog.",
+      "summary": "Triage the loop, explore, build, smoke-test, evaluate, audit reports, and manage the experiment backlog.",
       "includes": [
         "triage-ml-task",
-        "review-ml-choices",
-        "model-ml-pipeline",
-        "manage-ml-backlog",
+        "explore-ml-data",
         "frame-ml-problem",
-        "review-ml-experiment",
-        "shape-user-idea",
-        "search-ml-literature",
         "build-ml-pipeline",
         "smoke-test-ml-pipeline",
         "evaluate-ml-pipeline",
         "audit-ml-pipeline",
-        "sync-ml-reports",
+        "manage-ml-backlog",
         "research-ml-practice",
-        "plot-ml-figure",
-        "add-python-package",
-        "persist-ml-git",
-        "explore-ml-data",
-        "export-ml-project",
-        "export-ml-notebook",
-        "export-ml-site"
+        "plot-ml-figure"
       ]
     },
     {
       "id": "ml-experimentation",
       "title": "ML Experimentation Companion",
-      "summary": "A machine learning experiment companion. Focus on the science, the companion organizes the rest with organized workspaces and reporting, auditable results where you are still the owner.",
+      "summary": "A machine learning experiment companion for sk. Focus on the science: the skills run every step in cells and keep the results as skore reports you own.",
       "includes": [
-        "setup-ml-project",
-        "setup-workspace",
-        "setup-python-env",
-        "setup-git",
-        "persist-ml-git",
-        "model-ml-pipeline",
-        "frame-ml-problem",
-        "choose-python-library",
-        "research-ml-practice",
-        "plot-ml-figure",
-        "add-python-package",
-        "explore-ml-data",
-        "build-ml-pipeline",
-        "evaluate-ml-pipeline",
-        "smoke-test-ml-pipeline",
-        "audit-ml-pipeline",
-        "sync-ml-reports",
         "triage-ml-task",
-        "review-ml-choices",
+        "explore-ml-data",
+        "frame-ml-problem",
+        "build-ml-pipeline",
+        "smoke-test-ml-pipeline",
+        "evaluate-ml-pipeline",
+        "audit-ml-pipeline",
         "manage-ml-backlog",
-        "review-ml-experiment",
-        "shape-user-idea",
-        "search-ml-literature",
-        "export-ml-project",
-        "export-ml-notebook",
-        "export-ml-site"
+        "research-ml-practice",
+        "plot-ml-figure"
       ]
     }
   ]

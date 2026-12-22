@@ -1,22 +1,22 @@
-# Report escalation
+# Reports a run stores
 
-`skore.evaluate(...)` is the default entry point. It returns the
-report for this one learner. Escalate to an explicit report class
-only when you need something the dispatcher doesn't expose.
+`exp.run(...)` forwards its arguments to `skore.evaluate(...)` and stores the report it returns. For
+one learner that is an `EstimatorReport` (one held-out fit) or a `CrossValidationReport` (one report
+per fold). `exp.run` stores nothing else, so a hand-built report class is not an option in the
+journal.
 
-| Need                                          | Use                       | Why                                   |
-|-----------------------------------------------|---------------------------|---------------------------------------|
-| One score / one report, default metrics       | `evaluate(learner, data={...})` | One call, no boilerplate. Omit `splitter=`. |
-| Per-fold predictions / per-fold artifacts     | `CrossValidationReport(...)` | Holds fold-level objects              |
-| Single fit on a held-out set (no CV)          | `EstimatorReport(...)`    | Skips the fold loop                   |
+| Need                                    | Call                                  | Report                  |
+| --------------------------------------- | ------------------------------------- | ----------------------- |
+| One score, default metrics, locked `cv` | `exp.run(learner, data={...})`        | `CrossValidationReport` |
+| The agreed independent-row holdout      | `exp.run(learner, data={...})`, no cv | `EstimatorReport`       |
+| Train table and test table shipped      | fit, then `splitter="prefit"`         | `EstimatorReport`       |
+| Per-fold objects                        | the returned `report.reports_`        | `CrossValidationReport` |
 
-For exact signatures and what each report exposes (metrics,
-inspection accessors, diagnostic plots), see `python -m skore_skills api get`.
+For exact signatures and what each report exposes (metrics, inspection accessors, diagnostic plots),
+use Python inspection (`sk kernel inspect` or `sk kernel probe`).
 
-## When NOT to escalate
+## When not to change the call
 
-- Don't use `EstimatorReport` to "speed up" CV — it scores one fit,
-  which is a high-variance estimate. Use `evaluate` /
-  `CrossValidationReport` for a robust score.
-- Don't manually loop folds and aggregate scores — that's what
-  `CrossValidationReport` does, with the right per-fold accounting.
+- Do not trade the locked cv for a holdout to "speed up" a run: one fit is a high-variance estimate.
+- Do not loop folds and aggregate scores by hand: the cross-validation report does it, with the
+  right per-fold accounting.

@@ -1,106 +1,71 @@
-# Explore ML Data — Human notebook vs agent facts
+# Explore ML Data — Run anatomy
 
-`data_analysis/data_analysis.py` is for a person in Jupyter.
-Agent-only blobs go under `scratch/data_analysis/`. SKILL.md is
-the procedure; this file is the split.
+A few cells, run in order, are both the analysis and the record a person can reopen. SKILL.md is the
+procedure; this file is the shape of the cells.
 
-## Human — `data_analysis/data_analysis.py`
+## The cells
 
-Markdown cells describe **this dataset's analysis**, not the repo
-and not the CLI. Authoring hints (which template to append, when
-to omit drift, glance vs implications) stay in this file and
-SKILL.md — never as HTML comments in `data_analysis.md` or as
-`#` procedure in the notebook.
+`templates/materialize.py` comes first. Before its code, set `TARGETS`, `TASKS`, and
+`FAMILIES`. It defines `TABLES` (slug → frame), `FRAME` (the family that holds every target, else
+the first), and the `_number` / `_pearson` helpers the cell templates reuse. It shows each
+family's TableReport (column statistics, associations, and the first and last rows). It prints one `EDA facts:` line of JSON: `tables[]`,
+`targets` with one entry per confirmed column, `complete_target_rows`, and `target_target_corr`. A
+single target is a one-item `targets` list. There is no scalar `target` or `task` field. Parse the
+JSON with `.get(...)`; TableReport keys drift.
 
-Last expressions are rich objects or small summary frames: the
-frame (`RAW`), `skrub.TableReport(...)`, duplicate/target/leakage
-tables, bivariate column lists, **and live figures**. Writing
-`report.html_snippet()` to `data_analysis/data_analysis_<slug>.html`
-is what `data_analysis.md` shows: the site pastes the fragment into
-the page. Saved figures are PNG siblings under
-`data_analysis/`, or Plotly HTML siblings (`<plot_slug>.html`, never
-`data_analysis_<slug>.html`). Do not put `json()`, dict dumps of TableReport,
-or analyses TableReport already covers (dtypes, missingness,
-cardinality, univariate histograms, pairwise associations,
-`sns.heatmap` of a correlation matrix). Do not add unique-ratio
-(`nunique()/n`) or column-dict cells.
+Then run only the cell templates that apply, edited to this data, each as its own cell:
 
-Start from `templates/data_analysis.py` if it fits, then **edit**.
-The first family holds every target when any exist. Each
-further family: `templates/family.py`. One target: append
-`templates/target_regression.py` or
-`templates/target_classification.py`. Two or more regression
-targets: append `templates/target_multioutput_regression.py`
-once. Several classification columns, or a mix, get no target
-snippet. Append `templates/datetime.py` / `templates/drift.py`
-only when those data exist (datetime per family; include the
-datetime relplot only when there is exactly one numeric target;
-copy the datetime block per family with `FRAME_<OTHER_SLUG>`;
-drift only when two families share column names — omit on
-disjoint schemas). Join coverage is Keep exploring
-only (`templates/join_coverage.py`: diagnostic coverage, do not
-write a joined frame or TableReport on the join). Do not leave `if TARGET` /
-`if TASK` / `OTHER = None` / empty datetime loops / “skip this
-cell” in the notebook. Load `plot-ml-figure` before figure cells. Save each
-PNG, then leave the figure/grid as the cell output — never
-`plt.close`. Prefer seaborn figure-level (`displot`, `relplot`,
-`catplot`, `pairplot`); one target uses one faceted `relplot`
-saved as `bivariate_grid.png`. Multi-output regression uses
-`target_distributions.png` and `bivariate_targets.png`. Last
-expression `g`. Do not `import matplotlib.pyplot` on the
-normal path. One figure-level call per cell as the last
-expression; facet with `col=` / `col_wrap` instead of looping.
-A bare name inside a `for` loop is not displayed. The
-multi-output leakage loop is the template's last expression,
-the summary frame, not a trailing grid.
+- One target: `templates/target_regression.py` or `templates/target_classification.py`, with
+  `TARGET` set.
+- Two or more regression targets: `templates/target_multioutput_regression.py` once, with `TARGETS`.
+- Several classification columns, or a mix: no target snippet.
+- Date or datetime columns: `templates/datetime.py` per family. For another family, copy the summary
+  cell with `TABLES["<slug>"]` in place of `FRAME`. Keep the figure cell only on the target family
+  and only when there is exactly one numeric target.
+- Two families that share column names: `templates/drift.py`. Disjoint schemas: none.
+- Join coverage (`templates/join_coverage.py`) is Keep exploring only.
+- No numeric feature: omit the bivariate figure cell.
 
-The agent does not execute this file, and does not `notebook convert`
-or `cells run` it. Do not put TableReport dicts in the notebook to
-feed the agent.
+A template's `# %%` markers split it into cells, and its `# %% [markdown]` blocks go into markdown
+cells (`sk cell add --markdown`). They describe **this dataset's analysis**, not the skill or the
+tool. Authoring hints (which template to run, when to omit drift) stay in SKILL.md and this file —
+never as `#` procedure in a cell. Do not leave `if TARGET` / `if TASK` / `OTHER = None` / empty
+datetime loops / “skip this cell” in a cell.
 
-## Agent — `scratch/data_analysis/materialize.py`
+## Cells
 
-Copy `templates/materialize.py` to
-`scratch/data_analysis/materialize.py` (gitignored). This is the
-only run. The matplotlib Agg backend is set before seaborn; do not
-put that in the human notebook. Replace `<ANALYSIS>` with the same
-loads, `TableReport.html_snippet()` writes, and figure or HTML saves as
-the human file. One load per family. Bind `FAMILIES` as
-`(slug, raw)` and `FRAME` to the pandas frame that contains every
-target (the first family when there is no target). No
-markdown cells and no bare display expressions. Leave the tail: it
-does not load again and does not write the TableReport HTML again.
-It builds `TableReport(..., plot_distributions=False)` on the
-in-memory frame and writes `scratch/data_analysis/<slug>.json` from
-`report.json()` so that snapshot has statistics, not SVG, then
-`extras.json` (`tables[]`, `targets` with one entry per confirmed
-column, `complete_target_rows`, `target_target_corr`, png and html
-paths). A single target is a one-item `targets` list. There is no
-scalar `target` or `task` field. Confirm keys with `api get`;
-parse JSON files with `.get(...)`.
+Table cells end with a small summary frame. Do not print TableReport dicts or `report.json()`, or
+repeat analyses TableReport already covers (dtypes, missingness, cardinality, univariate histograms,
+pairwise associations, an `sns.heatmap` of a correlation matrix). Do not add unique-ratio
+(`n_unique()/n`) or column-dict cells.
 
-Author `data_analysis/data_analysis.md` from those JSON files plus
-the HTML. The glance section is one iframe per family and nothing
-else — no bullets restating the report. Every path in
-`extras["pngs"]` and `extras["htmls"]` is embedded in Modelling
-implications (`![](<name>.png)` or `<iframe src="<plot_slug>.html">`)
-beside a sentence that cites numbers from those JSON files (or a
-summary table from the notebook). If a figure earns no such
-sentence, do not save it — no orphan files under `data_analysis/`.
-Glance stays TableReport-only.
+Load `plot-ml-figure` before figure cells. Prefer seaborn figure-level (`displot`, `relplot`,
+`catplot`, `pairplot`), passing the pandas frame. One target uses one faceted grid
+(`bivariate_grid`). Multi-output regression uses `target_distributions` and
+`bivariate_targets`. One figure-level call per cell; facet with `col=` / `col_wrap` instead of
+looping. A date or datetime axis uses `sns.FacetGrid(...).map_dataframe(sns.scatterplot, ...)`, as
+`templates/datetime.py` does: `relplot` can fail on temporal columns. Display the grid's
+`.figure`, then `plt.close(g.figure)`. A Plotly figure ends its cell.
+
+## The data analysis note
+
+Author it from the printed facts and summary tables. Inputs lists each data file's path and family, the
+targets, and any sample. The glance section names one table report per family and nothing else — no
+bullets restating the report. Every figure is referenced in Modelling implications by cell id,
+beside a sentence that cites numbers from the facts or a summary table. If a figure earns no such
+sentence, delete its cell — no orphan figures. Markdown cannot embed the reports or figures; name
+their cells, and the user reads them in the timeline.
 
 Extra cells after the user picks extras: `references/extra_analyses.md`.
 
 ## Substitutions
 
-| Placeholder | Where |
-|---|---|
-| `<pkg>` | `from <pkg> import PROJECT_ROOT` |
-| `<LOAD_RAW_DATA>` | first family; pandas/polars load; in-memory concat of shards; convert to pandas for seaborn cells |
-| `<slug>` | Python identifier; `data_analysis_<slug>.html` and `<slug>.json` |
-| `<OTHER_SLUG>` / `<LOAD_OTHER>` | `templates/family.py` for each further family |
-| `<TARGET>` | `"column"` in the notebook load cell when exactly one target exists |
-| `<TARGETS>` | list of column names in the multi-output notebook and in materialize.py; `[]` when there is no target |
-| `<TASKS>` | list parallel to `<TARGETS>`: `classification` \| `regression` (materialize.py only) |
-| `<OTHER_FRAME>` | `templates/drift.py` when two families share column names |
-| `<JOIN_KEY>` | `templates/join_coverage.py` (Keep exploring only) |
+| Name           | Where                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `TARGETS`      | confirmed target columns; `[]` when there is no target                                  |
+| `TASKS`        | list parallel to `TARGETS`: `classification` \| `regression`                            |
+| `FAMILIES`     | `(slug, frame)` pairs; pandas loads from the data files, shards joined with `pd.concat` |
+| `<slug>`       | Python identifier; names the family                                                     |
+| `TARGET`       | the column, when exactly one target exists                                              |
+| `<OTHER_SLUG>` | `templates/drift.py` and `templates/join_coverage.py`                                   |
+| `<JOIN_KEY>`   | `templates/join_coverage.py` (Keep exploring only)                                      |

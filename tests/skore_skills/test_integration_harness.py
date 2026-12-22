@@ -273,7 +273,7 @@ def test_materialize_copies_driver(tmp_path: Path) -> None:
     repo = integration_scenario.CHECKOUT_ROOT.resolve()
     assert str(repo) in text
     assert repo.as_uri() in text
-    assert 'skill("setup-ml-project")' in text
+    assert ".agents/skills/" in text
     assert "close the audit" in text
     assert "Run the data analysis" in text
     assert "close this stage" in text

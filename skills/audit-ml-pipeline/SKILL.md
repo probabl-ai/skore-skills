@@ -1,23 +1,21 @@
 ---
 name: audit-ml-pipeline
 description: >
-  Audit a persisted skore report read-only and produce a reusable digest. Do
-  not execute it. Run `materialize.py` once. Never call `skore.evaluate` or
+  Audit a persisted skore report read-only and produce a reusable digest.
+  Run `materialize.py` once in a cell. Never call `skore.evaluate` or
   `project.put`.
 
   TRIGGER when a completed run needs an audit, the user asks to audit, show,
-  or re-audit an experiment, a re-run overwrote the same `put()` key, or they
-  want a narrative of a past experiment without `journal/ideas/` files.
+  or re-audit an experiment, or they want a narrative of a past experiment.
 
-  STOP when `status.setup.pending` is non-empty (load `setup-ml-project`), or
-  when there is no approved design, no report, or no agent feature: explain
-  and send the user to setup, `evaluate-ml-pipeline`, or `model-ml-pipeline`.
-  Also stop for raw-data exploration or sourcing a future experiment.
+  STOP when there is no report. Also stop for raw-data exploration or
+  sourcing a future experiment.
 
-  HOW TO USE: confirm journal, experiment, smoke, and report; place the file
-  from `templates/audit.py`; copy `templates/materialize.py` to scratch;
-  execute once; derive G-AUDIT-FINDING; then the continue-or-close gate.
-  Resolve skore symbols with `api get`.
+  HOW TO USE: resolve the report ID with `sk report list`; read `templates/materialize.py`;
+  run it once; then the continue-or-close gate. Resolve skore symbols with
+  Python inspection. The experiment of the journal (same id as the report) holds
+  the question and the design. Missing design/source limits interpretation, not
+  report access.
 metadata:
   role: helper
   modelTier: medium
@@ -25,675 +23,279 @@ metadata:
 
 # Audit ML Pipeline
 
-Per-experiment, human-readable narrative of a skore report. The
-`# %%` file is the human notebook and is not executed. `materialize.py`
-writes the digest and the HTML viewers in one run. Read-only against
-the skore Project.
+Per-experiment, human-readable narrative of a skore report. `materialize.py` prints the digest in
+one cell run. Read-only against the skore Project. This is an ordinary skill, not an isolated
+subagent.
 
 ## Human-facing prose
 
-Details: `setup-workspace` `references/human_facing_prose.md`.
-Audit markdown and `#` comments describe **this** report's findings
-— not the skills framework, the CLI, or the command that produced
-an output. Questions, replies, and the close narrative use the
-same data-science language — not skill ids, `G-*` names, or the
-wrapper CLI. Trailing locator tokens stay index strings. Do not
-put API tutorials, version floors, or locator recipes in
-`audit/<stem>.py`. `<!-- results-embed: … -->` is a site marker.
-Authoring hints stay in this skill. `style` is ruff only.
+Audit markdown cells and `#` comments describe **this** report's findings — not the skills
+framework, the CLI, or the command that produced an output. Questions, replies, and the close
+narrative use the same data-science language — not skill ids, `G-*` names, or the CLI. Do not put API
+tutorials, version floors, or locator recipes in the audit narrative. Authoring hints stay in this
+skill.
 
 ## Next-step pointers
 
-| Came here from… | After audit, next is… |
-|---|---|
-| `model-ml-pipeline` (implement loop) | → Return. This audit execution may already materialize its notebook. The caller runs `python -m skore_skills loop notebooks --stem <stem>` as a freshness gate before record-outcome, then site build and `git end-turn --stage implement`. |
-| User free-text ("audit 02", "re-audit 04") | → Surface metrics, then own the close (see § End of turn) |
-| Re-run of an existing experiment | → Re-execute the existing audit file; surface diff if metrics changed |
+| Came here from…                            | After audit, next is…                                      |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| `evaluate-ml-pipeline`                     | → Return the digest and report ID after Close audit        |
+| User free-text ("audit 02", "re-audit 04") | → Surface metrics, then own the close (see § End of turn)  |
+| Re-run of an existing experiment           | → Audit the new report ID; surface diff if metrics changed |
 
-The implement loop dispatches audit **after evaluate and before
-record-outcome**. The digest carries the checks summary and metrics
-summary. G-AUDIT-FINDING is a separate normalized finding derived
-from that digest. `manage-ml-backlog` record-outcome consumes both
-and never dispatches audit back.
-
-## Where things live — visual map
-
-| Path | Durability | Who writes it | What it holds |
-|---|---|---|---|
-| `audit/<NN>_<short_name>.py` | **Durable** (in git) | This skill, once per experiment | The bare-expression cells. Source of truth. Not executed by the agent. The site notebook is this file with empty outputs |
-| `scratch/audit/<stem>/audit.md` | Ephemeral (gitignored) | `materialize.py` | `repr` of the checks display and the metrics frame. `audit finding` parses this |
-| `scratch/results/<stem>/materialize.py` | Ephemeral (gitignored) | Evaluate, from `evaluate-ml-pipeline/templates/materialize.py` | The only `skore.evaluate` and `project.put`. Writes `report.html`, `report.txt`, `id.txt`, `checks.html`, `metrics.html`, and the Method viewer |
-| `scratch/results/<stem>/report.html` `report.txt` `locator.txt` `id.txt` `pipeline.svg` `pipeline/` | Ephemeral (gitignored) | Evaluate `materialize.py`, then the agent writes `locator.txt` from `id.txt` | Full-report viewer, text fallback, locator, DataOp graph and report |
-| `scratch/audit/<stem>/materialize.py` | Ephemeral (gitignored) | This skill, from `templates/materialize.py` | Re-opens the report. Writes checks, metrics, `audit.md`, and extra viewers, plus `accessors.txt` |
-| `scratch/audit/<stem>/accessors.txt` | Ephemeral (gitignored) | `materialize.py` | `help()` trees. Additional report view labels come from the `Displays` groups here, not from the notebook |
-| `scratch/results/<stem>/checks.html` `metrics.html` and extra `<slug>.html` / `.png` | Ephemeral (gitignored) | `materialize.py` | Per-item viewers the site embeds under `## Results`. The digest already carries the text, so no extra `.txt` is written here |
-| Execution digest | Captured from CLI output or the digest path | CLI | Streamed or written digest — the agent reads this directly |
-
-**Mnemonic:** `audit/` is *source* (in git); `scratch/audit/` and
-stdout are *output*. Never copy `audit/<stem>.py` under
-`scratch/audit/`. `materialize.py` is the gitignored agent script.
-Never commit anything under `scratch/audit/`.
+The digest carries the checks summary as fenced JSON and the metrics summary as a Markdown table.
+Keep it as a markdown cell (`sk cell add --markdown`), including the report ID, scope, findings,
+limitations, and evidence references. Tables you add, such as a custom query result, are Markdown
+pipe tables (written by hand: `DataFrame.to_markdown` needs tabulate), never column-padded text. Proposed follow-ups remain
+suggestions.
 
 ## Read-only contract
 
 The central rule. Surfaced as the first Stop condition below.
 
-**Allowed in `audit/<stem>.py`:**
+**Allowed in audit:**
 
 - `skore.Project(...)` — open the project this experiment wrote to.
+- `sk report list`, `sk report get <id>`, and `sk show <component> --prop report=<id>`.
 - `project.summarize()` — list `(key, id)` pairs.
 - `project.get(id)` — load a specific report by id.
-- Every `report.*` accessor.
-- Imports from `<pkg>` (read-only inspection).
+- Read-only `report.*` accessors using stored results.
+- Markdown cells for the digest and requested views.
 
-**Forbidden in `audit/<stem>.py`:**
+**Forbidden in audit:**
 
-- `skore.evaluate(...)` — duplicates the report under the same key
-  and pollutes `summarize()`.
+- `skore.evaluate(...)` — duplicates the report under the same key and pollutes `summarize()`.
 - `project.put(...)` — same.
-- Snapshot writes (`write_text` of HTML, `locator.txt`,
-  `report.txt`) and `help()` loops in `audit/<stem>.py`. Those
-  live in `scratch/audit/<stem>/materialize.py`, which may write
-  `scratch/results/<stem>/` and `accessors.txt`.
-- Writes to `data/`, `reports/`, or `src/<pkg>/`. The audit
-  notebook is a viewer.
-- Mutation of the loaded `report` that survives the cell (e.g.
-  monkey-patching skore symbols).
+- `fit`, `report.checks.add`, or forcing missing checks to run.
+- Writes to source data or pipeline source. The audit is a viewer.
+- Mutation of the loaded `report` that survives the call (e.g. monkey-patching skore symbols).
+- `sk report delete`. Deleting a report is the user's decision.
+- Running an experiment cell again to obtain its report.
 
-The runner renders every cell's source + last-expression repr +
-stdout to the digest. A forbidden call surfaces in the digest (as a
-`put` row in a later `summarize()` cell, or as a `**error:**`
-section). The contract is *visible*, not invisible.
-
-Sibling read-only consumers (different output shapes, same
-discipline): `scratch/<ts>_*.py` probes. `review-ml-experiment`
-reads the digest as text and does not open the Project. See
-`evaluate-ml-pipeline` § Stop conditions for the consumer rule.
+These instructions are not an enforced read-only security boundary.
 
 ## Stop conditions — read before anything else
 
-- **Setup still pending.** Run `python -m skore_skills status`
-  first. If `status.setup.pending` is non-empty and
-  `status.skills.setup-ml-project` is true, load
-  `setup-ml-project` and stop. Do not start this skill. When it
-  returns, continue. Do not load it again on this turn. If that
-  skill is not installed, name the pending pieces in one line
-  and stop. Do not invent `git init`, scaffold, or `env init`.
-  If `status.setup.env` or `status.setup.workspace` is
-  `declined`, stop in one line. A declined `git` or `editable`
-  is not asked again; continue.
-- **No report → STOP.** Four-way pairing is hard: run
-  `python -m skore_skills design consent --stem <stem>` (`ask` /
-  `stop` → do not audit) + `experiments/NN_*.py` + smoke pytest
-  passed + a report under that key in the Project. If the report is
-  missing, explain and stop. Do not `skore.evaluate` / `project.put`.
-  Route to `evaluate-ml-pipeline` or `model-ml-pipeline`. Direct
-  "audit 02" uses this same gate.
-- **Read-only against the skore Project.** See § Read-only contract.
-  Never `skore.evaluate(...)` or `project.put(...)` in an audit file.
-- **`project.get(...)` is by id, not key.** For hub mode, read the
-  id from the URL printed by `project.put()`:
-  `https://…/<workspace>/<project>/<type-plural>/<N>` → id is
-  `skore:report:<type-singular>:<N>` (URL segment is plural; id uses
-  the singular — drop the trailing `s`, e.g. `cross-validations` →
-  `cross-validation`, `estimators` → `estimator`). Hardcode
-  `REPORT_ID` in the audit file — no `summarize()` traversal needed.
-  For local mode, read the `"id"` column of `project.summarize()` for
-  the matching key row. A `KeyError` from `get("<stem>")` means the
-  lookup shape is wrong (get is by id), not that the report is
-  missing.
-- **Symbol from memory is forbidden.** Any `skore` / `skrub` /
-  `sklearn` symbol must come from `python -m skore_skills api get` *this turn*. Cache
-  hits under `scratch/api/skore/<version>/` count (Shape 0); inline
-  memory does not.
-- **Agent feature missing → STOP and delegate.** If `ipython` /
-  `ipython` aren't importable, do NOT fabricate audit outputs by
-  writing `print()` calls as a workaround. Do NOT type
-  `pixi add ...` / `uv add ...` yourself — install is owned by
-  `add-python-package` § Agent feature. Request via
-  `agent tools (ruff / ipython / ipykernel)` (binary: install / skip); resume only when
-  add-python-package returns "ready".
-- **Bare expressions, not `print()`.** The runner captures each
-  cell's last bare expression via `result.result` and renders its
-  `repr`. Wrapping in `print(repr(...))` lands in stdout instead of
-  the output section; mixed and harder to scan. Use bare
-  expressions; statement-only cells (variable binding) are fine.
-- **One audit file per experiment stem (four-way pairing).** No
-  `audit_NN_<short_name>_v2.py`. When an experiment is re-run, the
-  audit file is **overwritten in place** — same stem, same audit.
-- **Executed artifacts go to `scratch/audit/<stem>/`, NOT into
-  `audit/`.** Durable artifact is `audit/<stem>.py`; the rendered
-  digest is ephemeral.
-- **`audit/<stem>.py` does not write snapshot files.** HTML,
-  `locator.txt`, and `help()` trees are `materialize.py`. No writes
-  to `data/` or `reports/`.
-- **Don't filter warnings in audit cells.** No
-  `warnings.filterwarnings(...)` unless the user explicitly asks
-  — the runner streams cell stderr into the digest and that's
-  signal. See `python -m skore_skills style` § Stop conditions.
-- **Harness "no clarifying questions" hints do NOT waive
-  agent tools (ruff / ipython / ipykernel).** Install gate fires regardless.
-- **Post-hoc audit — required before ending the turn.** Walk every
-  pre-flight row; surface unfilled Evidence cells.
-- **The post-audit gate is mandatory.** After the first digest and
-  every refresh, ask Additional report view / Custom query /
-  Custom plot / Close audit in that exact order unless the user
-  already explicitly closed the audit. The one execution may
-  materialize a policy-enabled notebook and a stale-only site
-  preview before this gate. No close-time conversion, git close,
-  record-outcome, or dispatcher return before Close.
+- **No report → STOP.** If the report is missing, explain and stop. Do not `skore.evaluate` /
+  `project.put`. An existing report does not require a design, script, or smoke cell. Read
+  design, comparison choices, and EDA when available; missing context limits conclusions, not
+  inspection of the available report.
+- **Read-only against the skore Project.** See § Read-only contract. Never `skore.evaluate(...)` or
+  `project.put(...)` in an audit.
+- **`project.get(...)` is by id, not key.** Read the authoritative ID from the evaluation result or
+  `project.summarize().frame()`, or `sk report list --key <key> --json`. Ask with `sk ask`
+  when the match is ambiguous. A `KeyError` from
+  `get("<stem>")` means the lookup shape is wrong (get is by id), not that the report is missing. Do
+  not invent IDs or derive a URL from an assumed backend shape.
+- **Symbol from memory is forbidden.** Any `skore` / `skrub` / `sklearn` symbol must come from
+  `inspect.signature`, `help`, or an accessor's `help()` via `sk kernel probe` or `sk kernel inspect`
+  (never a session cell) against the installed library _this turn_. A matching API result counts.
+- **Don't filter warnings in audit.** No `warnings.filterwarnings(...)` unless the user explicitly
+  asks — stderr is signal.
+- **Post-hoc audit — required before ending the turn.** Walk every pre-flight row; surface unfilled
+  Evidence cells.
+- **The post-audit gate is mandatory.** After the first digest and every refresh, ask Additional
+  report view / Custom query / Custom plot / Close audit in that exact order unless the user already
+  explicitly closed the audit. No dispatcher return before Close.
 
 ## Forbidden shortcuts
 
-| Shortcut | Why it's wrong |
-|---|---|
-| `report = project.get(REPORT_ID); print(repr(report))` | Runner captures bare expressions via `result.result`, not stdout. `print(repr(...))` mixes stdout and output sections. Use `report` on its own line |
-| `checks.frame()` instead of the bare `checks` Display | The Display `__repr__` already groups issues and tips with their codes and documentation URLs. `.frame()` flattens that into a table the agent then has to re-read, and drops the severity grouping the review mines |
-| `project.get(KEY)` raised `KeyError` → re-run `evaluate` + `put` "to refresh" | Lookup shape is wrong (get is by id, not key). Hub: read the id from the URL printed by `put()`. Local: read `summary["id"]` for the matching key row. Never re-run `evaluate` + `put` to recover |
-| Write `pixi add --feature agent ipython` directly from this skill | Install commands owned by `add-python-package`. This skill **requests**; it does not install |
-| Dump the audit `.py` into `scratch/audit/<stem>/` | The notebook stays in `audit/`. `materialize.py` is the only `.py` that belongs under `scratch/audit/<stem>/`, and it is gitignored |
-| Register a Jupyter kernel "to be safe" | Current runner is in-process; no kernel. Registering creates an orphan kernelspec |
-| Add a fix-up cell that mutates `data/` or `reports/` | Audit files are read-only. State mutations belong in a `scratch/<ts>_*.py` probe or the experiment script |
-| Substitute `<SKORE_PROJECT_INIT>` in `audit/<stem>.py` without reading `experiments/<stem>.py` first | Audit must open the same Project. Always Read experiments/<stem>.py this turn and copy the literal Project init block byte-identical (modulo formatting) |
-| Hub mode: insert `skore.login(...)` | `skore.login` is gone. Copy the experiment init, including `host=` and `workspace=`, and do not add a login call. A missing key is `skore hub api-key generate` for that host and workspace |
-| Implement-loop audit → write scratch probe first to "double-check metrics" | The audit IS the metric-extraction step. Scratch probes for metrics are the anti-pattern this dispatch replaces |
-| `write_text` or a `help()` loop inside `audit/<stem>.py` | The notebook is the human view. Copy `templates/materialize.py` to `scratch/audit/<stem>/materialize.py` for HTML, the locator file, and `accessors.txt` |
+| Shortcut                                                                      | Why it's wrong                                                                            |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `project.get(KEY)` raised `KeyError` → re-run `evaluate` + `put` "to refresh" | Lookup shape is wrong (get is by id, not key). Never re-run `evaluate` + `put` to recover |
+| Add a fix-up call that mutates source data or a report                        | Audit is read-only; changes require separate approved work                                |
+| Reconstruct the Project under another name or workspace                       | Use the kernel's `project`; reports of other projects are not this experiment's           |
+| Write a probe first to "double-check metrics" by rerunning evaluation         | The audit IS the metric-extraction step. Evaluation is not report inspection              |
+| Call `report.checks.summarize()` to fill missing checks                       | The public accessor can run uncached checks; report their absence instead                 |
 
-## Pre-flight — emit before any audit-file write or execution
+## Pre-flight — emit before any audit write or run
 
 ```
 Pre-flight (audit-ml-pipeline):
-- [ ] Experiment stem confirmed: <NN_short_name>
-      Evidence: journal/NN_<short_name>.md exists AND state is approved
-                | "n/a — user invoked re-audit on existing stem"
-- [ ] Four-way pairing complete:
-        journal/NN_<short_name>.md       — design note (state approved or done)
-        experiments/NN_<short_name>.py   — script
-        tests/smoke/test_NN_<short_name>.py — smoke test (passing)
-        audit/NN_<short_name>.py         — about to be written / refreshed
-      Evidence: ls / Glob on each path
-- [ ] Report present in skore Project under key=<NN_short_name>
-      Evidence: project.summarize() this turn; row with
-                key == "<NN_short_name>" appears.
-                "Run finished, put() landed" is NOT sufficient.
-- [ ] Agent feature available:
-        run `ipython -c "print(0)"` and `ipython --version`
-        through the project's composed dev environment
-      Evidence: tool output of each
-                | JOURNAL.md Status `agent feature: installed`
-                Missing → STOP, delegate to add-python-package agent tools (ruff / ipython / ipykernel)
-- [ ] API CLI consulted for skore symbols used:
-      Project, summarize, get, report.checks.summarize, report.metrics.summarize
-      Evidence: Read scratch/api/skore/<version>/<topic>.md (this turn)
-                | Write the same (this turn)
-                | "n/a — cache hit, file already on disk + Read this turn"
-- [ ] Template copy + substitution decided:
-        <pkg> → package name from src/<pkg>/
-        <NN>_<short_name> → experiment stem
-        <SKORE_PROJECT_INIT> → literal block copied from experiments/<stem>.py
-      Evidence: Read experiments/<stem>.py this turn for the Project init block;
-                Read templates/audit.py this turn before Write audit/<stem>.py
-- [ ] Read-only contract acknowledged: audit file contains
-      summarize / get / report.* only — no evaluate, no put
-      Evidence: explicit grep / Read confirmation of the drafted file
-- [ ] Execution command shape confirmed:
-        python scratch/audit/<stem>/materialize.py
-        notebooks true: notebook fill audit/<stem>.py [--html]
-      Evidence: command emitted in the response before running
-- [ ] G-AUDIT-FINDING derived from the executed digest
+- [ ] Report ID confirmed; ambiguous matches resolved
+      Evidence: saved evaluation result or project.summarize()
+- [ ] The kernel's `project` used
+- [ ] Relevant design/framing/EDA read when available; missing context named
+- [ ] Installed APIs consulted for skore symbols used
+- [ ] Read `templates/materialize.py`
+- [ ] Read-only contract acknowledged: summarize / get / stored report evidence
+      only — no fit, evaluate, put, checks.add, or missing-check computation
+- [ ] Run command shape confirmed: `sk cell add --run`
+- [ ] Findings derived from the digest the cell printed
       Evidence: issue/tip counts + ordered codes + optional metric
-                context | explicit clean-checks value
+      context | explicit clean-checks value | stored checks unavailable
 - [ ] Post-audit gate answered: additional view | query | plot | close
-- [ ] Pre-flight re-emitted with evidence before final message.
-      Evidence: this checklist appears in the end-of-turn summary.
+- [ ] Pre-flight re-emitted with evidence before final message
 ```
 
-## Before execution
+## Before the run
 
-After the four-way pairing, report lookup, agent feature, and API
-checks are satisfied, emit 1–3 natural sentences immediately
-before writing or running `audit/<stem>.py`. Say that this is
-**local read-only report materialization**, not retraining: it
-opens the persisted Skore report, renders checks / metrics /
-available views, and writes the digest under
-`scratch/audit/<stem>/` plus HTML viewers under
-`scratch/results/<stem>/`. Name the exact policy-matched
-execution command.
+After report lookup and API checks are satisfied, emit 1–3 natural sentences immediately before
+writing or running the audit. Say that this is **read-only report materialization**, not
+retraining: it opens the persisted Skore report and prints checks / metrics / available views as a
+digest. Name the report ID.
 
-Describe cost from facts: report loading and requested view
-rendering, not model fits or full CV. Unless an observed duration
-is already available, say timing depends on report size and
-selected views and do not invent minutes. Emit this preview once
-for the initial audit; refresh it only when Additional report
-view / Custom query / Custom plot materially changes the work.
-The run pauses at the existing post-audit gate before close.
+Describe cost from facts: report loading and requested view rendering, not model fits or full CV.
+Unless an observed duration is already available, say timing depends on report size and selected
+views and do not invent minutes. Emit this preview once for the initial audit; refresh it only when
+Additional report view / Custom query / Custom plot materially changes the work. The run pauses at
+the existing post-audit gate before close.
 
-Questions about what the report means are **LLM narrative work**
-over the digest. For a fired check, read its documentation URL
-and apply that page's recommendation. They do not call
-`evaluate` or `put`. If any
-mandatory gate is pending, preview the possible audit but do not
-write or execute it.
+Questions about what the report means are **LLM narrative work** over the digest. For a fired check,
+use its supplied documentation and recommendation. Cite documentation URLs without claiming to have
+read pages you did not fetch. They do not call `evaluate`
+or `put`. If report lookup or a required pre-run choice is pending, preview the possible audit
+but do not write or run it.
 
-## Audit file contract — overview
+## Audit contract — overview
 
-The audit file is **jupytext percent format** (`# %%`). Filename:
-`audit/NN_<short_name>.py` — stem matches the experiment exactly.
-Template: `templates/audit.py`.
-
-### Substitutions
-
-| Placeholder | Replaced with |
-|---|---|
-| `<pkg>` | The importable package name (from `src/<pkg>/`) |
-| `<NN>_<short_name>` | The experiment stem (e.g. `02_target_transform`) |
-| `<SKORE_PROJECT_INIT>` | The full Project init block, copied **byte-identical** from `experiments/<stem>.py`. Hub includes `host=` and `workspace=`; there is no `skore.login` call |
-| `<project-name>` | The `name=` argument from `experiments/<stem>.py` (read it; don't invent) |
-| `<hub-workspace>` | Hub-mode only. Copy from the `workspace=` argument in `experiments/<stem>.py` |
-| `<REPORT_LOCATOR>` | The normalized post-put locator handed off by evaluate. If absent, derive it from the selected id and backend rules below; never guess a URL |
-
-`<SKORE_PROJECT_INIT>` and `<project-name>` are the most error-prone
-substitutions: the audit must open the same Project the experiment
-wrote to. **Always `Read experiments/<stem>.py` this turn** to lift
-the literal init block; never reconstruct from memory of the
-`skore mode:` decision alone.
-
-### Cell sequence (what each cell does)
-
-Brief outline; full anatomy with concrete examples →
-`references/cell_anatomy.md`.
-
-1. **Module docstring (markdown cell)** — what this file is, the
-   read-only rule.
-2. **Imports (code cell)** — `import skore`, `from <pkg> import ...`.
-3. **Open the Project (bare-expression cell)** — `project =
-   skore.Project(...)`; then `project` on its own line.
-4. **List reports** — `summary = project.summarize()`; then `summary`.
-5. **Load the report** — set `REPORT_ID` from the URL printed by
-   `project.put()` (hub: `"skore:report:<type-singular>:<N>"` — URL
-   path segment is plural, id uses singular, e.g. `cross-validations`
-   → `cross-validation`, `estimators` → `estimator`; local **and
-   mlflow**: read `summary["id"]` for the matching key row), then
-   `report = project.get(REPORT_ID)`, then `report` as the last
-   expression. Do not write HTML or `locator.txt` in this cell.
-   `materialize.py` does that (confirm `_repr_html_` with `api get`).
-6. **Persisted report** — substitute the exact normalized locator
-   from evaluate. For a direct audit, use the selected `REPORT_ID`
-   and `policy.skore_mode`: local links `../reports/`; Hub uses the
-   exact saved `put` URL (or a clearly labeled project link);
-   MLflow uses an emitted run URL or records tracking URI +
-   experiment id + run id. If no authoritative locator exists,
-   write `n/a — backend did not expose a locator`. Do not call
-   `put`, inspect private storage, or invent a frontend URL.
-7. **Checks summary** — `checks = report.checks.summarize()`, then
-   `checks` as the last expression. `materialize.py` writes
-   `checks.html`. Its repr groups the walk by severity; every
-   `issue` / `tip` line ends with the documentation URL. Read that
-   page and apply its recommendation (custom `CSTM*` checks may
-   have none).
-8. **Metrics summary** —
-   `metrics = report.metrics.summarize().frame(verbose_name=True, flat_index=False)`,
-   then `metrics` last. `materialize.py` writes `metrics.html` from
-   that frame. That frame is the only metrics table. Do not also
-   paste its values into the design note.
-9. **Available report accessors** — not a notebook cell. Copy
-   `templates/materialize.py` to `scratch/audit/<stem>/materialize.py`
-   and run it. It calls `help()` on `report.metrics`,
-   `report.checks`, and any other namespace that exists
-   (`inspection`, `data`, …) and writes the trees to
-   `accessors.txt`. `help()` prints its tree and returns `None`.
-   Skip a namespace that is absent. Do not call plot accessors
-   here. Do not put the loop in `audit/<stem>.py`.
-
-That's the core template. Leave checks as a bare Display: editors
-render `_repr_html_`, the runner records the `repr`, and
-`.frame()` drops the severity grouping. Metrics are the frame
-above, not that Display and not a second markdown table. Extra
-Display cells are appended only after the user picks Additional
-report view. Details: → `references/cell_anatomy.md`.
+1. **Open the Project** — the kernel's `project` (`mode="sk"`) is already defined.
+2. **List reports** — `summary = project.summarize()` or `sk report list --json` when the ID
+   needs resolution.
+3. **Load the report** — `report = project.get(REPORT_ID)`. A report saved by a journal run has the
+   id of its experiment: `project.experiments.get(REPORT_ID)` gives its `question` and its `notes`
+   (the approved design). Ground the narrative in that question. A `KeyError` means the report was
+   saved outside the journal: say the design is not recorded.
+4. **Persisted report** — use the selected `REPORT_ID` and the `Consult your report at …` URL that
+   `project.put` printed, if available. Otherwise write `n/a — no locator`. Do not call `put` or
+   invent a URL. Show the report with `sk show report-summary --prop report=<id>`.
+5. **Checks summary** — checks computed during evaluation should already be stored. Skore has no
+   cached-only public summary: `summarize()` can run missing checks. The adapted materializer
+   reads `_check_results_cache` when available. This is version-specific; if absent, say stored
+   checks are unavailable, not passed. Preserve codes, severity, counts, and documentation
+   references. Do not call report repr/HTML paths that can force checks to run.
+6. **Metrics summary** —
+   `metrics = report.metrics.summarize().frame(verbose_name=True, flat_index=False)`. That frame is
+   the only metrics table. Do not also paste its values into the experiment notes.
+   `sk show report-metrics --prop report=<id>` shows the same table to the human. When the
+   project has goals, `sk goal evaluate --json` says which ones this report meets. Preserve
+   per-fold/per-output detail and uncertainty; do not choose a winner from incomplete evidence.
+7. **Available report accessors** — call `help()` on `report.metrics`, `report.checks`, and any
+   other namespace that exists (`inspection`, `data`, …). `help()` prints its tree and returns
+   `None`. Skip a namespace that is absent. Do not call plot accessors here. Additional report view
+   labels come from these trees, not memory.
 
 ### The digest is the review's canonical source
 
-The rendered digest at `scratch/audit/<stem>/audit.md` is the
-**single source of truth** that `review-ml-experiment` reads to
-write `journal/ideas/<stem>-<slug>.md` and one Ideas row in
-`journal/JOURNAL.md`. That skill reads the digest as text, walks
-`Issues:` then `Tips:` in `## Checks summary`, and does not
-re-open the Project, call `report.*`, or write
-`scratch/<ts>_*.py` probes for metric extraction.
-`manage-ml-backlog` later triages those files. A promoted idea
-leaves the Ideas table and becomes a Backlog row.
+The printed digest is the **single source of truth** for later interpretation. Read it as text; do not
+re-open the Project or run probes merely to extract metrics already present in the digest.
 
-The contract stays narrow: persisted-report locator + checks +
-metrics summary. The review must not walk extra Display headings.
-Do not
-put ROC / confusion-matrix / importance cells in the core
-template. After Close-audit extras, those cells use their own
-`## <title>` headings. If the user explicitly asks for a custom
-figure that `accessors.txt` did **not** list, load
-`plot-ml-figure` if installed **before writing the cell**; never
-replace a skore Display. Save PNG (or HTML) and leave the figure
-visible; never `plt.close` in the audit notebook.
+The contract stays narrow: persisted-report locator + checks + metrics summary. The review must not
+walk extra Display headings. Do not put ROC / confusion-matrix / importance views in the core
+template. Extras use their own `## <title>` headings. Never replace a skore Display with a custom
+plot.
 
-## G-AUDIT-FINDING
-
-After every successful audit execution, run
-`python -m skore_skills audit finding --stem <stem>` (or pass the
-digest path). Paste JSON `finding` **verbatim**. Do not rewrite
-codes, counts, or the metric clause. Missing digest → JSON
-`finding` is `n/a — audit digest unavailable`.
-
-Extra Display cells do not change G-AUDIT-FINDING (re-run the
-command; it still reads only checks + metrics).
-
-Return G-AUDIT-FINDING verbatim with the digest and
-G-REPORT-LOCATOR from `python -m skore_skills loop locator --stem
-<stem>`. `manage-ml-backlog` writes the finding to the design
-note's Status block. Recompute it after every added view, query,
-or plot because the digest is overwritten.
+Do not rewrite codes, counts, or the metric clause. Missing digest means
+`n/a — audit digest unavailable`. A failed check is not itself a performance metric, and a high
+score does not establish that validation matches deployment.
 
 ## Continue auditing
 
-After the initial digest and every successful refresh, unless the
-user already said to close, **AskUserQuestion** with one pick in
-this exact order. None is recommended or preselected.
+After the initial digest and every successful refresh, unless the user already said to close,
+`sk ask` with one pick in this exact order. None is recommended or preselected.
 
-**Gate context.** Ahead of the question, state in 2–4 lines what
-the answer authorizes and the facts it rests on — echoed inline
-from this turn's digest (the checks and metrics just read, the
-Display names in `accessors.txt`) — plus what each option
-does. A file link is an addition, never the context.
+**Gate context.** Ahead of the question, state in 2–4 lines what the answer authorizes and the facts
+it rests on — echoed inline from this turn's digest (the checks and metrics just read, the Display
+names in the accessor help) — plus what each option does. A file reference is an addition, never the
+context.
 
-| Label | Contract |
-|---|---|
-| Additional report view | Menu labels are **exactly** the names under the `Displays` group of this turn's `help()` trees in `scratch/audit/<stem>/accessors.txt`. Confirm the picked name with `python -m skore_skills api get`. The list is task-dependent — a regression report has no `roc`. Omit anything the trees do not list; never show remembered Display names. Ask one pick before editing. |
-| Custom query | Wait for one concrete read-only question about the loaded report. Append only the minimal accessor cells needed to answer it, in `audit/<stem>.py` and in the materialize `<CALL>` block. Prefer a name from the trees when it answers the question. |
-| Custom plot | Only when the trees have no Display for this chart. Load `plot-ml-figure` only if `status.skills.plot-ml-figure` is true; else one-line skip and return to this gate. Append the read-only plot to both files. `materialize.py` saves the figure under `scratch/results/<stem>/`. |
-| Close audit | Continue to the existing dispatched or direct close. |
+| Label                  | Contract                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Additional report view | Menu labels are **exactly** the names under the `Displays` group of this turn's `help()` trees. Confirm the picked name with Python inspection. The list is task-dependent — a regression report has no `roc`. Omit anything the trees do not list; never show remembered Display names. Ask one pick before the run. |
+| Custom query           | Wait for one concrete read-only question about the loaded report. Append only the minimal accessor calls needed to answer it. Prefer a name from the trees when it answers the question.                                                                                                                              |
+| Custom plot            | Only when the trees have no Display for this chart. Load `plot-ml-figure` and use stored evidence. Display the figure in a cell.                                                                                                                                                                                      |
+| Close audit            | Continue to the existing dispatched or direct close.                                                                                                                                                                                                                                                                  |
 
-Additional report view / Custom query / Custom plot all edit the
-same durable `audit/<stem>.py`, **below** `## Core audit complete`,
-and the `<CALL>` block of `materialize.py`. After an edit: run
-`style`, re-run `materialize.py` once, `notebook fill` when
-notebooks are on, derive
-G-AUDIT-FINDING again
-with `python -m skore_skills audit finding --stem <stem>`
-(from checks + metrics only), then run `site build --if-stale`
-when site policy is true and re-present this same gate. Do not
-run the close-time `loop notebooks`, run `git end-turn`,
-record-outcome, or return to the dispatcher before Close audit.
-The audit remains read-only: no `evaluate`, no `put`, and no
-workspace-data mutation.
+A typed answer is the human's own instruction for this stage: follow it as you would the option
+it is closest to, and when it names a Display, confirm the exact name from this turn's `help()`
+trees with a follow-up ask instead of guessing.
 
-### Extra Display cells
+A query or plot already named by the user counts as their selection; do not ask for it again.
+Additional report view / Custom query / Custom plot add new cells linked to the same report ID,
+**below** `## Core audit complete` in the narrative. Re-present this same gate. Do not return to the
+dispatcher before Close audit. The audit remains read-only: no `evaluate`, no `put`, and no
+source-data mutation. Some diagnostics trigger new computation; inspect the API and ask before work
+beyond the agreed report inspection. Never fit or evaluate here.
 
-Slug = the accessor name `accessors.txt` listed under `Displays`.
-Do not invent slugs from docs memory.
+### Extra Display views
 
-1. Markdown cell `## <human title>` — not `## Checks summary` or
-   `## Metrics summary`.
-2. Code cell: call the accessor; confirm `_repr_html_` with
-   `api get` on the returned Display. Last expression: the bare
-   Display.
-3. In `materialize.py` only, append that accessor to `EXTRA`. It
-   writes `scratch/results/<stem>/<slug>.html` from
-   `_repr_html_()` when it exists. Only when it does not, save
-   `<slug>.png` so the site can still embed a figure. Re-run
-   `materialize.py`.
-4. Failed or inapplicable accessors stay in `scratch/` probes.
-   Do not add a Results subsection for them.
+Slug = the accessor name listed under `Displays`. Do not invent slugs from docs memory.
 
-`manage-ml-backlog` turns each extra `<slug>` viewer (other than
-`report`, `checks`, `metrics`) into a `###` Results heading with
-`<!-- results-embed: <slug> -->`, summarizing it from the digest
-cell that produced it.
+1. Markdown `## <human title>` — not `## Checks summary` or `## Metrics summary`.
+2. Call the accessor; confirm `_repr_html_` with Python inspection on the returned Display.
+3. Display the Display (its HTML repr when available) in a cell. Where a component exists, prefer it:
+   `sk show roc-pr-confusion --prop report=<id>` (classification), `sk show prediction-error
+   --prop report=<id>` (regression), `sk show table-report --prop report=<id>`, `sk show
+   checks-summary --prop report=<id>`. Both `--prop dataSource=train|test` and
+   `--prop splitIndex=<n>` select a view.
+4. Failed or inapplicable accessors stay diagnostic failures. Do not add a Results subsection for
+   them.
 
-## Execution contract — one execution
+## Run contract — one run
 
-Before the first execution for a stem, run
-`python -m skore_skills review consent --stem <stem>`.
-- `stop` — name the missing `report.html` and stop.
-- `audit` — write `audit/<stem>.py` and execute it once.
-  Check results were stored with the report; this read uses them.
-- `proceed` — digest exists. Do not execute unless the user
-  explicitly asked to re-audit. A re-audit repeats the one
-  policy-matched execution.
+Read `templates/materialize.py`, supply the report ID, and run it once with `sk cell add --run`.
+If the result is `running`, poll `sk cell output <id> --wait 60`. If a digest already exists for this report and
+requested scope, reuse it and keep the continuation gate. Only an explicit request to regenerate
+that digest repeats the one run.
 
-Copy `templates/materialize.py` to `scratch/audit/<stem>/materialize.py`,
-substitute the Project init, report id, and locator, and run it
-once with the composed-dev Python from `env verify`. That run
-writes the HTML viewers, `accessors.txt`, and `audit.md`. Do not
-`cells run` the audit file and do not `notebook convert` it.
-When `policy.notebooks` is `true`, then run:
-```bash
-python -m skore_skills notebook fill audit/<stem>.py [--html]
-```
-Add `--html` only when site is also `true`. Fill writes an
-output-free notebook and does not write the digest. When
-notebooks is `null` or `false`, do not change policy and do not
-fill. Then run:
-```bash
-python -m skore_skills audit finding --stem <stem>
-```
+Check results were stored with the report; this read uses them. Missing entries are not evidence of
+passed checks. Read the digest; do not derive it from a script that has not run.
 
-The notebook does not contain the materialize writes. If site
-policy is `true` and `export-ml-site` is installed, run
-`python -m skore_skills site build --if-stale` after materialize
-and before that gate. When the build ran, say the website has
-been updated and paste the `file://` line from that output
-verbatim. Do
-not name the design-note markdown or `html/<stem>.html`.
+### Rerun semantics
 
-Paste JSON `finding` verbatim. Read `audit.md`; do not derive it
-from the notebook.
-
-### Executed notebook
-
-When notebook policy is true, `notebook fill` above owns the
-output-free notebook on direct and dispatched paths. The caller
-runs `python -m skore_skills loop notebooks --stem <stem>`
-and obeys `convert` by filling, not by kernel-executing. Naming
-`notebook fill` is not that close. A current source fingerprint
-makes that gate skip; a changed source fills again as a safety
-net.
-
-On a direct close, run the notebook gate in § End of turn before
-record-outcome. The audit has no page of its own. Site build
-embeds `audit/<stem>.nb.html` under the design note's
-`## Notebooks` section, after the evaluation notebook, whenever
-that file exists. Do not add `<!-- results-embed: audit -->`. A
-marker does not create the viewer, and a missing `.nb.html`
-omits it.
-
-### Re-execution semantics
-
-- Re-running an experiment (overwriting `put()` under the same key)
-  → re-execute the matching audit file. `manage-ml-backlog` § 4
-  fires this on every record-outcome.
-- Editing the audit file's source (adding a metric accessor) →
-  re-execute. The digest is regenerable.
-- `scratch/audit/<stem>/` is **overwritten on every execution**. No
-  version history; the source `.py` + git history is the audit trail.
-
-## Four-way stem-pairing rule
-
-Extends `setup-workspace`'s pairing rule from three artifacts
-to four:
-
-```
-journal/NN_<short_name>.md           — design note
-experiments/NN_<short_name>.py       — script
-tests/smoke/test_NN_<short_name>.py  — smoke test
-audit/NN_<short_name>.py             — audit  ← this skill
-```
-
-Identical stems, 1:1. By the time the experiment shows `done` in
-`journal/JOURNAL.md`, all four exist.
-
-## Dispatching in and out
-
-### Called from
-
-| Caller | When |
-|---|---|
-| `review-ml-experiment` | When review consent is `audit`, before idea files |
-| `model-ml-pipeline` | Does not load this skill; it loads `review-ml-experiment` |
-| `evaluate-ml-pipeline` | Standalone evaluate may run audit before its close |
-| User free-text | "audit experiment 02", "show me what 03", "re-audit 04" — resolves directly |
-
-### Calls into
-
-| Callee | Why |
-|---|---|
-| `python -m skore_skills audit finding` | After audit execution. Paste JSON `finding` verbatim |
-| `python -m skore_skills loop locator` | G-REPORT-LOCATOR from `locator.txt` or the audit file |
-| `python -m skore_skills loop artifacts` | Direct-audit close: `record` before the notebook gate |
-| `python -m skore_skills loop notebooks` | Before record-outcome. Obey `convert`; `skip` continues |
-| `add-python-package` | When `ipython` is missing |
-| `manage-ml-backlog` (record-outcome mode) | End of turn on a direct free-text audit — hands over the digest so the History row and design-note Status block get written |
-| `python -m skore_skills style` | After writing / editing `audit/<stem>.py` — bundled `ruff.toml` carries `audit/**` per-file ignores. Ruff only; it does not rewrite comments. Do not write workflow/process prose in the audit file |
+- A new evaluation → a new report ID. Re-audit that ID rather than silently treating a same-named
+  key as the latest report.
+- Adding a metric accessor → run that requested extension. The digest is regenerable.
+- Add new cells with explicit report ID and scope; keep earlier evidence intact.
 
 ## End of turn
 
-**Dispatched** (`model-ml-pipeline`, `evaluate-ml-pipeline`, or
-`manage-ml-backlog` this turn), after **Close audit**: run
-`python -m skore_skills audit finding --stem <stem>` and
-`python -m skore_skills loop locator --stem <stem>`. Return the
-digest, JSON `finding`, JSON `locator`, and an optional
-headline to that caller. Stop. Do not run record-outcome,
-the close-time `loop notebooks`, another site build,
-`git end-turn`, or triage here. The live execution/preview above
-is not repeated. When the caller is
-`model-ml-pipeline` or `evaluate-ml-pipeline`, tell it to run
-`python -m skore_skills loop notebooks --stem <stem>` and obey
-`convert` with `notebook fill` before record-outcome. That gate
-continues on `skip`. `record` is `loop artifacts`, not the
-notebook gate. Then `site build` and that caller's
-`git end-turn` (`--stage implement` from model, `--stage
-evaluate` from evaluate). Naming the fill commands is not the
-close. Filling only the audit file does not finish that close. Do
-not paste the direct-audit close as a preview of what the
-dispatcher will run.
+**Dispatched**, after **Close audit**: return the digest, report ID, and an optional headline to
+that caller. Stop. The run above is not repeated.
 
-**Direct free-text audit, after Close audit:** this skill owns the close. Do not start it before Close audit. Run
-`python -m skore_skills loop artifacts --stem <stem>` first
-(`record` expected). `record` is that command's action, not the
-notebook gate. Then this order. Do not reorder it.
-`loop notebooks` continues only on `skip`.
+**Direct free-text audit, after Close audit:** this skill owns the close. Do not start it before
+Close audit. The message is 2–6 sentences from Checks + Metrics. Do not invent a metric or paste the
+digest. Return the report ID and the digest cell id. The run already recorded the outcome in the
+journal history. Then load `manage-ml-backlog` if available, to offer to turn the check issues and
+the untested design gaps into ideas. Audit itself writes nothing to the journal.
 
-1. `python -m skore_skills loop notebooks --stem <stem>`. Treat
-   JSON `action` as authoritative. Do not record-outcome,
-   `site build`, or `git end-turn` while `action` is `convert`.
-   `not_evaluated` does not convert.
-2. On `convert`, run `notebook fill` for every `experiments/`
-   or `audit/` source, with `--html` when `html` is true. Do
-   not `notebook convert` those files. Fill does not `put`.
-   Re-run the matching `materialize.py` first only when that
-   human call changed since the run that wrote the current
-   artifacts. Re-run step 1 until `action` is `skip`. Missing
-   jupytext / nbformat → one-line skip naming
-   `add-python-package`; do not fail the audit, do not
-   `pixi add`.
-3. Load `manage-ml-backlog` in **record-outcome mode** only
-   if `status.skills.manage-ml-backlog` is true and hand it the
-   digest, G-AUDIT-FINDING, and that locator. Missing skill →
-   one-line skip; do not write History here. That mode records
-   and returns; it does not re-dispatch this skill. Never mark
-   `done` while smoke is red.
-4. `site build` only when `policy.site` is true and
-   `export-ml-site` is installed:
-   `python -m skore_skills site build --if-stale`. If it errors with
-   `mkdocs-material is required`, load `add-python-package` for
-   `mkdocs-material` (agent) and build once more. Do not
-   `pixi add` / `uv add`. Name a build error; do not fail the
-   audit.
-5. User-facing close. The message is 2–6 sentences from Checks +
-   Metrics. Do not invent a metric or paste the digest. When
-   step 4 succeeded, say the website has been updated and paste
-   the `file://` line from that output verbatim. Do not name
-   `html/<stem>.html` or
-   `journal/<stem>.md`. When the site was not built, do not
-   claim it was updated and do not name the markdown. Then JSON
-   `locator` from step 2 verbatim (local: also the absolute
-   `reports/` path), then G-AUDIT-FINDING. Index strings, not
-   the narrative.
-   Dispatched audit never writes this message.
-6. `python -m skore_skills git end-turn --stage evaluate`. The
-   audit continues the evaluate stage; there is no `audit` stage.
-   If JSON `action` is `invoke`, load `persist-ml-git` only if
-   `status.skills.persist-ml-git` is true and stop; that skill
-   returns to triage. If persist is missing, name the pending
-   `staged` paths and stop. Otherwise load `triage-ml-task` only
-   if `status.skills.triage-ml-task` is true; else stop. Do not
-   run `git commit` in this skill.
+## Loading a report that references custom code
+
+A report built with a custom splitter/metric/estimator is persisted **by import reference**. If the
+defining module isn't importable in the kernel (authored elsewhere, absent from the environment),
+`project.get(REPORT_ID)` fails while deserializing with e.g.
+`AttributeError: module 'workshop_customs' has no attribute
+'DateTimeSplit'`. That is a read
+limitation, not a missing report.
+
+Read it tolerantly: for a named module, write a **stub** module into a scratch folder, put it on
+`sys.path`, import it, then load; for code defined in another kernel's `__main__`, set placeholder
+attributes on `__main__` and retry. The stub's `__getattr__` resolves and names the custom symbols but returns placeholders.
+**Only trust stored values** — a recomputed custom metric is a placeholder, not the real number.
+Full recipe: `references/tolerant-read.md`.
 
 ## Failure modes and recovery
 
 Quick lookup; detailed recovery steps in `references/failure_modes.md`.
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `project.get(key)` raises `KeyError` / `TypeError` | Lookup by key, not id; local vs hub shape differs | → `references/failure_modes.md` § "`project.get(key)` raises" |
-| `ModuleNotFoundError: No module named 'IPython'` | Agent feature not installed | Delegate to `add-python-package`; never `pip install` here |
-| Cell renders as `<Display object at 0x…>` | skore too old to give the Display a text repr | Add `.frame()` to that cell only; leave the rest bare |
-| `AttributeError` for a `report.*` accessor | Symbol from memory; skore version drift | → `references/failure_modes.md` § "AttributeError" |
-| `RuntimeError: No report under key=...` | `put()` landed in a different Project | → `references/failure_modes.md` § "wrong Project" |
-| Report differs across runs with unchanged source | Non-deterministic step / different data slice | Not a bug here; surface to user |
-| Hub mode: `RuntimeError: No API key found` | No key for this host and workspace | → `references/failure_modes.md` § "No API key" |
-| Hub mode: `ValueError` about `host` | `host=` omitted and `SKORE_HUB_URI` unset | → `references/failure_modes.md` § "missing host" |
-| Hub mode: report missing in `summarize()` after `put()` | Wrong hub workspace OR no read access | → `references/failure_modes.md` § "report missing" |
+| Symptom                                                                           | Cause                                                      | Fix                                                                                                                                            |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project.get(key)` raises `KeyError` / `TypeError`                                | Lookup by key, not id                                      | Resolve the authoritative report ID                                                                                                            |
+| `AttributeError` for a `report.*` accessor                                        | Symbol from memory; skore version drift                    | Inspect the installed API                                                                                                                      |
+| Report differs across runs with unchanged source                                  | Non-deterministic step / different data slice              | Not a bug here; surface to user                                                                                                                |
+| Report missing in `summarize()` after `put()`                                     | Another project or workspace                               | Check `sk report list --json` and the project name                                                                                             |
+| `AttributeError: module 'X' has no attribute 'Y'` when `project.get` deserializes | Custom class defined in a module not present in the kernel | Read tolerantly with a stub module or `__main__` placeholders; treat recomputed custom metrics as placeholders — `references/tolerant-read.md` |
+| Stored checks unavailable                                                         | No persisted cache in this report/version                  | Report the limitation; do not compute missing checks                                                                                           |
 
 ## What this skill does NOT do
 
-- Open or write the skore Project's reports (`evaluate-ml-pipeline`).
-- Install `ipython` (`add-python-package` owns).
-- Write `journal/ideas/` files or Ideas rows
-  (`review-ml-experiment` owns both).
-- Write or edit `journal/NN_*.md` or `journal/JOURNAL.md` directly. At end
-  of turn, dispatch `manage-ml-backlog` record-outcome mode
-  instead — that skill owns every journal write.
-- Run pytest / smoke tests (`smoke-test-ml-pipeline`).
-- Render commits or PRs.
-- Decide *which* metrics matter — the cells are filled per task,
-  but judgment about what matters is the user's, in the design note.
-
-## Companion skills
-
-| Skill | Relationship |
-|---|---|
-| `manage-ml-backlog` | Downstream record-outcome consumer; never dispatches audit from record-outcome mode |
-| `review-ml-experiment` | Loop caller. Parses the digest as text and writes one idea file and one Ideas row per candidate. Never opens the Project |
-| `evaluate-ml-pipeline` | Producer side. The experiment file holds the call; `materialize.py` is the only run |
-| `setup-workspace` | Workspace layout; four-way stem pairing |
-| `add-python-package` | Agent feature install (agent tools (ruff / ipython / ipykernel)). This skill requests; that skill installs |
-| `python -m skore_skills api get` | skore symbol lookups, including `help` and extra Display methods. Cache hits first |
-| `plot-ml-figure` | Custom plot gate only when `accessors.txt` has no Display |
-| `python -m skore_skills style` | ruff after writing/editing `audit/<stem>.py` |
-| `choose-python-library` / `python -m skore_skills env stack` | Agent tools (`ipython`, `ipykernel`) live under the agent feature |
+- Write the skore Project's reports (`evaluate-ml-pipeline`).
+- Install packages.
+- Run smoke tests (`smoke-test-ml-pipeline`).
+- Decide _which_ metrics matter — the views are filled per task, but judgment about what matters is
+  the user's, in the experiment notes.
 
 ## Templates and assets
 
-- `templates/audit.py` — per-experiment audit file skeleton. Copy
-  + substitute; don't rewrite from memory. Bare displays only.
-- `templates/materialize.py` — the only audit run. Copy to
-  `scratch/audit/<stem>/materialize.py`. Writes the HTML
-  viewers, `accessors.txt`, and `audit.md`.
-
-
-## Need a package?
-
-When an import is missing, load `add-python-package` if
-`status.skills.add-python-package` is true. That skill owns
-`env add` and the unmanaged ask. Do not run `env add` here.
-If the skill is not installed, name the package and stop.
-
-## References (load on demand)
-
-- `references/cell_anatomy.md` — concrete cell examples (right /
-  wrong shapes), core sequence, why checks stay a bare Display
-  and metrics use `frame(verbose_name=True, flat_index=False)`,
-  extra Display snapshot contract, bare-expression rules.
-- `references/runner_internals.md` — leftover runner internals
-  (IPython, Agg). Prefer `--help` / the package docstring.
-- `references/failure_modes.md` — detailed recovery for every
-  symptom in § Failure modes.
+- `templates/materialize.py` — the only core audit run. Prints the digest.
+- `references/failure_modes.md` — detailed recovery.

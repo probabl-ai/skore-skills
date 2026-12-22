@@ -1,163 +1,97 @@
 # Source binding patterns
 
-The `value` of a root `skrub.var(name, value=...)` is the most consequential
-choice in a DataOps pipeline: it determines whether the loader (and any
-external state behind it) is *inside* the graph or *outside* it.
+The `value` of a root `skrub.var(name, value=...)` is the most consequential choice in a DataOps
+pipeline: it determines whether the loader (and any external state behind it) is _inside_ the graph
+or _outside_ it.
 
-This file catalogues which forms to **encourage** on new pipelines, which
-to **discourage** outright, and which are tolerable but worth offering the
-user a cleaner alternative.
+This file catalogues which forms to **encourage** on new pipelines, which to **discourage**
+outright, and which are tolerable but worth offering the user a cleaner alternative.
 
-## Encourage — bind the source *identifier*
+## Encourage — bind the selected raw source
 
-The bound value is a small, swappable handle to the source. The loader is
-the first `.skb.apply_func` in the graph. At fit / cross-validate time the
-env-dict is one binding per source; swapping a source is a one-string
-change.
+The data files are local files the user named. Load them in a cell with Polars, then bind the loaded
+raw tables. This does not relax the rule against computing learned features outside the graph.
 
-The `value=` keyword on `skrub.var` is the **preview** — it controls only
-what `learner.skb.preview()` shows during interactive iteration. Expose it
-as an optional caller-supplied parameter on `build_learner`; never bake a
-relative-path literal into `pipeline.py` (that would resolve against the
-CWD at execution time and silently break runs from anywhere but the
-project root).
+The `value=` keyword on `skrub.var` is the **preview** — it controls only what
+`learner.skb.preview()` shows during interactive iteration. Expose it as an optional caller-supplied
+parameter on `build_learner`; never bake a relative-path literal into `build_learner` (that would
+resolve against the kernel's working directory and silently break a rerun from anywhere else).
 
 ```python
-def build_learner(path_preview: str | Path | None = None):
-    path = (
-        skrub.var("path", value=str(path_preview))
-        if path_preview is not None
-        else skrub.var("path")
+def build_learner(table_preview=None):
+    data = (
+        skrub.var("table", value=table_preview)
+        if table_preview is not None
+        else skrub.var("table")
     )
-    data = path.skb.apply_func(load_parquet)
+    # Declare X/y, features, and the approved estimator here.
     ...
 ```
 
-The experiment script then passes an absolute path resolved from the
-package's `PROJECT_ROOT` (no `value=` baked into `pipeline.py`):
+The cell loads the data file the user named, outside `build_learner`:
 
 ```python
-from <pkg> import PROJECT_ROOT
-TRAIN_PATH = PROJECT_ROOT / "data/train.parquet"
-
-learner = build_learner(path_preview=TRAIN_PATH)
-report = skore.evaluate(
-    learner, data={"path": str(TRAIN_PATH)},
-)
+frame = pl.scan_parquet("training.parquet").collect()
+learner = build_learner()
+data = {"table": frame}
 ```
 
-Common identifier types:
+For CSV, use `pl.read_csv("training.csv")`. Keep raw tables in Polars through inspection
+and DataOps; convert only when a specific downstream API requires pandas, not as a loading default.
+`pl.scan_parquet` returns a LazyFrame: select columns and the agreed scope before collecting. The
+kernel keeps variables between cells, but a restarted kernel loses them: a cell that loads its own
+data can rerun alone.
 
-| Source            | Bound value                                | First step                     |
-|-------------------|--------------------------------------------|--------------------------------|
-| Local file        | `"data/train.parquet"`                     | `pl.read_parquet` / `pd.read_*`|
-| URL               | `"https://example.com/file.csv"`           | HTTP fetch + parse             |
-| Cloud object      | `"s3://bucket/key"` (or signed URL)        | `fsspec` / `s3fs` reader       |
-| DB table          | `"events"` (+ a separate connection var)   | `pl.read_database` / SQL query |
-| SQL query         | `"SELECT … WHERE date >= '…'"`             | `pl.read_database`             |
-| HuggingFace ID    | `"squad"` (+ split var)                    | `datasets.load_dataset`        |
+For multi-source pipelines, declare one `skrub.var(...)` per source and join inside the graph (see
+`references/common_patterns.md` § 3).
 
-For multi-source pipelines, declare one `skrub.var(...)` per source and
-join inside the graph (see SKILL pattern 3).
+A shipped training table and test table are not two sources to join. When `translation.splitter` is
+`prefit`, bind one source — the training table. Do not concatenate the test file into that frame.
+Evaluation rebinds the same variable to the test table. Both tables share the schema the loader
+expects, including the target.
 
-A shipped training table and test table are not two sources to join.
-When `translation.splitter` is `prefit`, bind one source — the training
-table. Do not concatenate the test file into that frame. Evaluation
-rebinds the same variable to the test table. Both tables share the
-schema the loader expects, including the target.
+## Discourage — bind learned features produced outside the graph
 
-## Discourage — bind a materialized DataFrame produced outside the graph
+Keep feature construction inside the DataOps graph. Do not close over a loaded frame or a
+file handle in `build_learner`; bind sources through the learner's env-dict. Do not precompute
+learned transformations or X/y splits outside cross-validation.
 
-The loader runs in module-level / driver code, the graph receives an
-already-materialized object. Swapping the source means re-loading and
-re-splitting outside the graph each time — the env-dict can no longer
-own the source.
-
-```python
-# DON'T
-df = pl.read_parquet("data/train.parquet")          # loader outside the graph
-data = skrub.var("data", df)
-
-# DON'T
-X_value, y_value = split(df)                        # split outside the graph
-X = skrub.X(X_value)
-y = skrub.y(y_value)
-
-# DON'T — same antipattern wearing a mustache
-def build_pipeline():
-    df_preview = load_parquet("data/train.parquet") # loader inside build, not graph
-    return skrub.var("data", df_preview)...
-
-# DON'T — relative-path literal baked into the graph
-def build_pipeline():
-    path = skrub.var("path", value="data/train.parquet")  # CWD-dependent
-    return path.skb.apply_func(load_parquet)...
-# The loader IS in the graph here, which is correct. The bug is that the
-# preview value `"data/train.parquet"` resolves against the CWD at execution
-# time — fine from the project root, broken from anywhere else. Expose the
-# preview as an optional parameter on `build_pipeline` and let the caller
-# pass an absolute path (e.g. `<pkg>.PROJECT_ROOT / "data/train.parquet"`).
-```
-
-`skrub.X(...)` and `skrub.y(...)` are also discouraged as roots in
-general: they are literally `var("X", value).skb.mark_as_X()` and
-`var("y", value).skb.mark_as_y()`, which forces both the variable
-name and the marker at the root. Mark
-X / y *at the X / y split* inside the graph instead.
+`skrub.X(...)` and `skrub.y(...)` are also discouraged as roots in general: they are literally
+`var("X", value).skb.mark_as_X()` and `var("y", value).skb.mark_as_y()`, which forces both the
+variable name and the marker at the root. Mark X / y _at the X / y split_ inside the graph instead.
 
 ## OK but offer the user an upgrade
 
-These are forms that work for the moment but where the canonical
-source-bound pattern is strictly better. When you encounter one, finish
-the immediate task first, then offer the user a refactor — don't
-auto-rewrite.
+When you encounter an existing pipeline that closes over a frame or a path, finish the
+immediate task first, then offer the user a refactor — don't auto-rewrite.
 
-- **Inherited / existing pipeline using the materialized-data form.**
-  The pipeline already runs and is being edited for an unrelated
-  reason. Offer: "this graph binds the loaded DataFrame; want me to
-  refactor it to bind the path so swapping sources becomes a one-line
-  env-dict change?"
-
-- **Notebook scratch cells that are being promoted to a module.** A
-  one-off cell where the data was loaded above is fine while it stays
-  a one-off. Once it's being moved into a reusable function or
-  imported elsewhere, the materialized-data binding becomes a
-  liability. Offer the source-bound rewrite at that point.
-
-- **In-memory data that *will* eventually come from a file / DB.** The
-  data is currently a fixture or quick simulation, but the user has
-  said the real source will be an external one. Offer: "want me to
-  introduce the loader as the first graph step now, so swapping in
-  the real source later is one binding?"
-
-- **Genuine in-memory / synthetic data with no external source ever**
-  (simulation outputs, randomly generated test fixtures, in-memory
-  transforms of an upstream pipeline owned by the same script). No
-  upgrade is needed — there is no identifier to swap. Bind the
-  generated object directly.
-
-## How to decide on a fresh declaration
-
-1. Is there an external source identifier (path, URL, table, query)?
-   Yes → bind the identifier; the loader is the first
-   `.skb.apply_func`. **Expose the preview as an optional caller-supplied
-   parameter** on `build_pipeline` (e.g. `path_preview: str | Path | None
-   = None`); the experiment script passes an absolute path resolved from
-   `<pkg>.PROJECT_ROOT`. Do not bake a relative-path literal into the
-   `value=` of `skrub.var`. When the identifier is a shipped training
-   file and a separate test file is the held-out table (`prefit`),
-   bind the training file only. Do not concatenate the test file.
-2. No — the data is generated in-process? Bind the generated object
-   directly via `skrub.var`. The synthetic case is the only case where
-   binding a materialized object is the intended form.
+- **Genuine in-memory / synthetic data with no external source ever** (simulation outputs, randomly
+  generated test fixtures, in-memory transforms of an upstream pipeline owned by the same script).
+  No upgrade is needed — there is no identifier to swap. Bind the generated object directly. This
+  does not permit replacing real-data smoke with a synthetic fixture.
 
 Mark X and y inside the graph at the split point in either case.
 
+## Saved source
+
+Put the self-contained definitions in one cell (`sk cell add --run`). The session keeps that cell
+as the source. Include imports and custom classes/functions, but no fit, evaluation, report
+`put`, or dependence on a variable another cell defined.
+
+Pickling limit for custom classes and functions (a custom splitter, scorer, or estimator): a class or function defined in a cell lives in `__main__`. `project.get` in another
+kernel and the background media jobs cannot unpickle it. Write such code to a module at the
+workspace root instead (`sk file write <name>.py --version null -`, with the code on stdin, or a
+cell that writes the file), then `import <name>` in the cell. The kernel's working directory is the
+workspace root, so the import works there.
+
+Keep prior source cells and their data files intact. Do not edit a cell an approved experiment ran;
+add a new cell for the next version (`sk cell edit <id> <code>` would overwrite the old source). Missing source means the old experiment is not reproducible;
+do not reconstruct it from a metric or silently substitute a new pipeline.
+
 ## Companion references
 
-- `build-ml-pipeline/references/layer_examples.md` — the 3-layer
-  walkthrough showing how source-bound vars at Layer 1 feed the
-  alignment at Layer 2 and history-dependent features at Layer 3.
-- `evaluate-ml-pipeline/references/skrub_interop.md` — how the env-dict at
-  `skore.evaluate(learner, data={...})` time binds those same
-  source variables for fit / CV.
+- `build-ml-pipeline/references/layer_examples.md` — the 3-layer walkthrough showing how
+  source-bound vars at Layer 1 feed the alignment at Layer 2 and history-dependent features at
+  Layer 3.
+- `evaluate-ml-pipeline/references/metadata-routing.md` — how the env-dict at
+  `skore.evaluate(learner, data={...})` time binds those same source variables for fit / CV.

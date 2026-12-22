@@ -61,7 +61,7 @@ context.
    | which comparison metric / how new rows should be split / which baseline / a problem constraint changed | `frame-ml-problem`. Not a request to run evaluation.                  |
 
    Workspace setup, report export, and Hub sync are not skills here:
-   sk does them. Say so in one line; do not invent their steps or
+   the sk app does them. Say so in one line; do not invent their steps or
    silently substitute evaluation or audit for them.
 
    Certain EDA: load `explore-ml-data` and stop. Do not inventory

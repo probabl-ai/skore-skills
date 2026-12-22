@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "edba8cb2a81a0a99773cdc55d19f03f4f0620ae920376dd65e505dcf28f1b701",
+  "catalog_hash": "a95f8e5893cca6e34dccbcd8af15480cb59a573f800a982ff21897cf86fcbbf4",
   "skills": [
     {
       "id": "triage-ml-task",
@@ -11,7 +11,7 @@
       "summary": "Session owner: list installed entry skills and ask which to run.",
       "category": "meta",
       "subcategory": null,
-      "hash": "19c50b5112e7fe2f1fa34f318e81b286e1e69366060d900f6d1206b9d68777be"
+      "hash": "52e67a27fc15a5afa0a27516d168c57048cdc7fd7ee01dd1a77a68439aa9c6fc"
     },
     {
       "id": "explore-ml-data",

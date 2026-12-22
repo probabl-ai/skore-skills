@@ -6,7 +6,7 @@ like this. Depth ranks actions for one named concern.
 ## Do not overfit the named table
 
 Toy sets (`fetch_california_housing`, Adult, Titanic, …)
-pollute search with sklearn/Kaggle *pipeline* tutorials.
+pollute search with sklearn/Kaggle _pipeline_ tutorials.
 Before any query, rewrite the problem as a **class** in the
 research note's Plan:
 
@@ -72,28 +72,34 @@ pipeline action table.
 ## Survey: extra measurements for <problem class>
 
 ### Plan
+
 - Problem class: ... (no dataset name)
 - Query type: straightforward | breadth-first | depth-first
 - Already covered in EDA: ...
 
 ### Context
+
 - Stage: data_analysis | model
 - Modality / domain: ...
 - Target / task: ... (or not yet specified)
 
 ### What is happening
-Plain language, 2–4 sentences (literature on this *kind* of
+
+Plain language, 2–4 sentences (literature on this _kind_ of
 table, not a sklearn dataset page).
 
 ### Proposed extras
-| Extra | Lane | Why it may apply | Source |
-|---|---|---|---|
-| ... | measure \| declare \| evaluate \| confirm | ... | ... |
+
+| Extra | Lane                                      | Why it may apply | Source |
+| ----- | ----------------------------------------- | ---------------- | ------ |
+| ...   | measure \| declare \| evaluate \| confirm | ...              | ...    |
 
 ### Confidence
+
 HIGH | MEDIUM | LOW — one sentence why.
 
 ### Sources
+
 Inline citations for every factual claim.
 ```
 
@@ -103,7 +109,7 @@ The caller asks which extras to add.
 ## Depth
 
 Need a specific concern. Same anti-overfit rewrite. A leakage
-question may name a statistic on *this* frame; still do not
+question may name a statistic on _this_ frame; still do not
 search the dataset’s sklearn page.
 
 Run 1, 3, and 5 first; add 2 and 4 if thin.
@@ -121,25 +127,25 @@ Then fetch → verify → follow-up if thin → ranked lane table.
 
 ## Corroboration
 
-| Claim | Minimum |
-|---|---|
-| Numeric threshold | 2 independent sources |
-| Statistical test | 1 paper or textbook + 1 implementation doc |
-| Domain rule | 1 domain survey or textbook; user still confirms |
-| API / code pattern | Official docs only is enough |
-| Sources disagree | State both; do not pick a side silently |
+| Claim              | Minimum                                          |
+| ------------------ | ------------------------------------------------ |
+| Numeric threshold  | 2 independent sources                            |
+| Statistical test   | 1 paper or textbook + 1 implementation doc       |
+| Domain rule        | 1 domain survey or textbook; user still confirms |
+| API / code pattern | Official docs only is enough                     |
+| Sources disagree   | State both; do not pick a side silently          |
 
 ## Lanes
 
 Every candidate / extra row gets one lane. Callers distill;
 do not guess.
 
-| Lane | Meaning |
-|---|---|
-| `measure` | Observation on the raw frame (plot, test, table) |
-| `declare` | Pipeline structure (transform, encoder, join, leakage guard) |
-| `evaluate` | Splitter, metric, calibration — not EDA cells, not fit |
-| `confirm` | Domain or user judgment only |
+| Lane       | Meaning                                                      |
+| ---------- | ------------------------------------------------------------ |
+| `measure`  | Observation on the raw frame (plot, test, table)             |
+| `declare`  | Pipeline structure (transform, encoder, join, leakage guard) |
+| `evaluate` | Splitter, metric, calibration — not EDA cells, not fit       |
+| `confirm`  | Domain or user judgment only                                 |
 
 ## Depth output template
 
@@ -152,32 +158,40 @@ search or write, stop after that — no template body in chat.
 ## Research: <concern in one line>
 
 ### Plan
+
 - Problem class: ... (no dataset name)
 - Query type: straightforward | breadth-first | depth-first
 
 ### Context
+
 - Stage: data_analysis | model
 - Modality / domain: ...
 - Target / model family: ... (or not yet specified)
 
 ### What is happening
+
 Plain language, 2–4 sentences.
 
 ### Why it matters here
+
 Consequence for this task, not a generic lecture.
 
 ### Ranked candidates
-| Priority | Lane | Action | When | Trade-off |
-|---|---|---|---|---|
-| 1 | measure \| declare \| evaluate \| confirm | ... | ... | ... |
+
+| Priority | Lane                                      | Action | When | Trade-off |
+| -------- | ----------------------------------------- | ------ | ---- | --------- |
+| 1        | measure \| declare \| evaluate \| confirm | ...    | ...  | ...       |
 
 ### Risks
+
 - ...
 
 ### Confidence
+
 HIGH | MEDIUM | LOW — one sentence why.
 
 ### Sources
+
 Inline citations for every factual claim.
 ```
 
@@ -195,11 +209,12 @@ survey loop, then add this note as one markdown cell:
 ```markdown
 ## Directions: <query as a problem class>
 
-| Direction | Why it may transfer here | What it would change | Source |
-|---|---|---|---|
-| ... | ... | ... | <url> — <claim> |
+| Direction | Why it may transfer here | What it would change | Source          |
+| --------- | ------------------------ | -------------------- | --------------- |
+| ...       | ...                      | ...                  | <url> — <claim> |
 
 ### Confidence
+
 HIGH | MEDIUM | LOW — one sentence why.
 ```
 

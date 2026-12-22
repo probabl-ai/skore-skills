@@ -41,24 +41,24 @@ context.
    available catalog; else one-line skip and do not
    invent that skill's steps:
 
-   | User intent                                                                                            | Skill                                                                 |
-   | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-   | exploratory data analysis / explore the data                                                           | `explore-ml-data`                                                     |
-   | evaluate / metrics / CV / run `skore.evaluate`                                                         | `evaluate-ml-pipeline` (child gate may STOP)                          |
-   | audit / open / narrate an existing report                                                              | `audit-ml-pipeline` (child gate may STOP)                             |
-   | build / model a pipeline                                                                               | `build-ml-pipeline`                                                   |
-   | smoke / row-count / why is smoke failing                                                               | `smoke-test-ml-pipeline` (debug; does not start evaluate)             |
-   | I want to try X / here is an idea / what if we / a pasted URL or issue                                 | `manage-ml-backlog` (shape an idea)                                   |
-   | record this result / what should we try next / triage the ideas / pick from the backlog                | `manage-ml-backlog`                                                   |
-   | a Backlog pick or a pipeline fix that another stage returned here                                       | `build-ml-pipeline`, with that proposal or fix                        |
-   | research a methodology question / what do people do for …                                              | `research-ml-practice`                                                |
-   | add or remove a package / the import fails / set up the environment                                    | `sk-env`                                                              |
-   | commit / save this work in git                                                                         | `sk-git`                                                              |
-   | plot / chart, not an existing report Display                                                           | `plot-ml-figure`                                                      |
-   | existing report Display                                                                                | `audit-ml-pipeline`                                                   |
-   | “is this leakage” on the table                                                                         | `explore-ml-data` (even if an analysis exists).                       |
-   | transform or feature question on a modeling design (design note exists or modeling in progress)        | `build-ml-pipeline`                                                   |
-   | which comparison metric / how new rows should be split / which baseline / a problem constraint changed | `frame-ml-problem`. Not a request to run evaluation.                  |
+   | User intent                                                                                            | Skill                                                     |
+   | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+   | exploratory data analysis / explore the data                                                           | `explore-ml-data`                                         |
+   | evaluate / metrics / CV / run `skore.evaluate`                                                         | `evaluate-ml-pipeline` (child gate may STOP)              |
+   | audit / open / narrate an existing report                                                              | `audit-ml-pipeline` (child gate may STOP)                 |
+   | build / model a pipeline                                                                               | `build-ml-pipeline`                                       |
+   | smoke / row-count / why is smoke failing                                                               | `smoke-test-ml-pipeline` (debug; does not start evaluate) |
+   | I want to try X / here is an idea / what if we / a pasted URL or issue                                 | `manage-ml-backlog` (shape an idea)                       |
+   | record this result / what should we try next / triage the ideas / pick from the backlog                | `manage-ml-backlog`                                       |
+   | a Backlog pick or a pipeline fix that another stage returned here                                      | `build-ml-pipeline`, with that proposal or fix            |
+   | research a methodology question / what do people do for …                                              | `research-ml-practice`                                    |
+   | add or remove a package / the import fails / set up the environment                                    | `sk-env`                                                  |
+   | commit / save this work in git                                                                         | `sk-git`                                                  |
+   | plot / chart, not an existing report Display                                                           | `plot-ml-figure`                                          |
+   | existing report Display                                                                                | `audit-ml-pipeline`                                       |
+   | “is this leakage” on the table                                                                         | `explore-ml-data` (even if an analysis exists).           |
+   | transform or feature question on a modeling design (design note exists or modeling in progress)        | `build-ml-pipeline`                                       |
+   | which comparison metric / how new rows should be split / which baseline / a problem constraint changed | `frame-ml-problem`. Not a request to run evaluation.      |
 
    Workspace setup, report export, and Hub sync are not skills here:
    the sk app does them. Say so in one line; do not invent their steps or

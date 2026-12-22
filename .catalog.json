@@ -2,7 +2,7 @@
   "name": "probabl-skills",
   "repository": "probabl-ai/skore-skills",
   "description": "Skills to support Machine Learning experimentation using the Python ecosystem.",
-  "catalog_hash": "a95f8e5893cca6e34dccbcd8af15480cb59a573f800a982ff21897cf86fcbbf4",
+  "catalog_hash": "f529e33d1ccaae329854b994aa3a41864590f65e24b23242f90203f89ef8fe9a",
   "skills": [
     {
       "id": "triage-ml-task",
@@ -11,7 +11,7 @@
       "summary": "Session owner: list installed entry skills and ask which to run.",
       "category": "meta",
       "subcategory": null,
-      "hash": "52e67a27fc15a5afa0a27516d168c57048cdc7fd7ee01dd1a77a68439aa9c6fc"
+      "hash": "37c458d4d657b0eb11cc8a562742b9f1cbcee97ccbbe4f3b53f2fd2ffa289c36"
     },
     {
       "id": "explore-ml-data",
@@ -20,7 +20,7 @@
       "summary": "Explore the dataset before designing any model.",
       "category": "methodology",
       "subcategory": null,
-      "hash": "dba33b97af80605f0d5763cf6e807c8deb0cd8b181eb79fa96d7a3e516cc17aa"
+      "hash": "b105933392d8f817ef0232238be762e92d60e1116e21a618e52931ae067b6f38"
     },
     {
       "id": "frame-ml-problem",
@@ -83,7 +83,7 @@
       "summary": "Literature and web research for an ML methodology concern or a new idea, recorded as one research note (a markdown cell).",
       "category": "methodology",
       "subcategory": null,
-      "hash": "27b07d475adab06fe9eb889ed3d3825c428592e73e13d9f2f55f8a117d15889a"
+      "hash": "3386f087c5050959a6b78f9ca9b2771baba34b846868ae74506b84d400e336a0"
     },
     {
       "id": "plot-ml-figure",

@@ -192,7 +192,7 @@ possible work but do not run it.
    | Choose additional pre-defined option      | Name only items that apply: interactions / pairplot, PCA, hypothesis tests, subgroup, time-series, text or geo, join keys / coverage (2+ families) |
    | Provide a query to extend the exploration | Describe an analysis to add (table, test, or plot)                                                                                                 |
    | Describe a plot                           | You name a chart and I add it                                                                                                                      |
-   | Research what else to measure             | Search the literature for measurements that apply to this kind of table and problem                                                              |
+   | Research what else to measure             | Search the literature for measurements that apply to this kind of table and problem                                                                |
    | Close                                     | End this stage. Do not add another analysis.                                                                                                       |
 
    Close → End of turn (User-facing close). Do not rewrite the note on Close. The other
